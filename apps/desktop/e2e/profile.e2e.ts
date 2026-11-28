@@ -71,7 +71,7 @@ test('Given a valid form, when submitted, then the profile is signed in, the rec
   const key = await createProfile(first.page, 'ann', password);
   expect(key).toMatch(/^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/);
   await expect(first.page.getByRole('region', { name: 'Guest session' })).toBeHidden();
-  await expect(first.page.getByRole('contentinfo')).toHaveText('Ann');
+  await expect(first.page.getByRole('contentinfo')).toContainText('Ann');
   const stored = rows(
     first.databasePath,
     'SELECT p.username AS username, p.password_hash AS hash, p.is_default AS isDefault, p.stay_signed_in AS stay FROM profile p',

@@ -1,6 +1,7 @@
-import { AppShell, GuestBanner, TabBar } from '@api-client/ui';
+import { GuestBanner } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { FlowProps } from './flow.js';
+import { MainWindow } from '../../shell/main-window.js';
 import { CloseDialog } from './screens.js';
 
 /** The window of a session: the guest banner only for guests, and the close dialog while a close is requested. */
@@ -18,11 +19,9 @@ export function Workbench({ state, send }: Pick<FlowProps, 'state' | 'send'>): R
     );
   return (
     <>
-      <AppShell
-        header={<>API Client {banner}</>}
-        sidebar={null}
-        workbench={<TabBar tabs={[{ id: 'new', title: 'New Request' }]} activeId="new" />}
-        footer={guest ? 'Guest session' : (state.context.snapshot.profile?.name ?? '')}
+      <MainWindow
+        banner={banner}
+        sessionLabel={guest ? 'Guest session' : (state.context.snapshot.profile?.name ?? '')}
       />
       {state.matches({ workbench: 'closing' }) ? (
         <CloseDialog

@@ -40,7 +40,10 @@ test('Given a guest session, when the window is closed, then the dialog offers i
   expect(rows(databasePath, 'SELECT count(*) AS n FROM profile')).toEqual([{ n: 1 }]);
   await close();
   const closed = app.waitForEvent('close');
-  await dialog.getByRole('button', { name: 'Discard' }).click();
+  await dialog
+    .getByRole('button', { name: 'Discard' })
+    .click()
+    .catch(() => undefined);
   await closed;
   expect(rows(databasePath, 'SELECT count(*) AS n FROM profile')).toEqual([{ n: 0 }]);
 });

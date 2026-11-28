@@ -1,0 +1,394 @@
+import { AppShell, Dialog, Tabs, type MenuItem, MenuButton } from '@api-client/ui';
+import { useEffect, useState, type ReactNode } from 'react';
+import { tabCommand, type TabCommand } from './commands.js';
+import { defaultSizes, resize, type LayoutSizes } from './layout-sizes.js';
+import * as store from './tab-store.js';
+import { useCompact } from './use-compact.js';
+
+export interface MainWindowProps {
+  /** The guest banner (or nothing) shown in the header. */
+  readonly banner: ReactNode;
+  /** What the footer says about the session: "Guest session" or the profile name. */
+  readonly sessionLabel?: string;
+  /** Elements the sidebar lists; opening one uses the preview tab. */
+  readonly elements?: readonly store.ElementRef[];
+  /** Subscribes to changes of elements made elsewhere; returns the function that stops listening. */
+  readonly onExternalChange?: (listener: (elementId: string) => void) => () => void;
+}
+
+const ELEMENT_TYPES = ['Collections', 'Environments', 'History'] as const;
+const MORE_TYPES = ['Flows', 'Mock servers', 'APIs'] as const;
+
+function Sidebar({
+  elements,
+  onOpen,
+}: {
+  readonly elements: readonly store.ElementRef[];
+  readonly onOpen: (element: store.ElementRef) => void;
+}): ReactNode {
+  const [type, setType] = useState<string>(ELEMENT_TYPES[0]);
+  const choose = (name: string): MenuItem => ({
+    label: name,
+    onSelect: () => {
+      setType(name);
+    },
+  });
+  return (
+    <div>
+      <div role="tablist" aria-label="Element types" style={{ display: 'flex', flexWrap: 'wrap' }}>
+        {ELEMENT_TYPES.map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={type === name}
+            onClick={() => {
+              setType(name);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+        <MenuButton label="More element types" items={MORE_TYPES.map(choose)}>
+          More
+        </MenuButton>
+      </div>
+      <div role="tabpanel" aria-label={type}>
+        {elements.length === 0 ? (
+          <p style={{ padding: 'var(--space-2)' }}>Nothing here yet.</p>
+        ) : (
+          elements.map((element) => (
+            <button
+              key={element.elementId}
+              type="button"
+              onClick={() => {
+                onOpen(element);
+              }}
+            >
+              {element.method} {element.title}
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Header({ banner }: { readonly banner: ReactNode }): ReactNode {
+  const later = (label: string): MenuItem => ({ label, disabled: true });
+  return (
+    <>
+      <button type="button" aria-label="Back" disabled>
+        ←
+      </button>
+      <button type="button" aria-label="Forward" disabled>
+        →
+      </button>
+      <button type="button">Home</button>
+      <button type="button" aria-label="Workspace switcher" disabled>
+        My Workspace
+      </button>
+      <input type="search" aria-label="Search" placeholder="Search" />
+      <MenuButton label="Profile menu" items={[later('Sign in'), later('Create profile')]}>
+        Profile
+      </MenuButton>
+      <MenuButton label="Settings menu" items={[later('Settings')]}>
+        Settings
+      </MenuButton>
+      {banner}
+    </>
+  );
+}
+
+function CloseQuestion({
+  title,
+  onAnswer,
+}: {
+  readonly title: string;
+  readonly onAnswer: (a: store.CloseAnswer) => void;
+}): ReactNode {
+  return (
+    <Dialog
+      title={`Save changes to ${title}?`}
+      onEscape={() => {
+        onAnswer('cancel');
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          onAnswer('save');
+        }}
+      >
+        Save
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onAnswer('discard');
+        }}
+      >
+        Don&apos;t save
+      </button>
+      <button
+        type="button"
+        data-autofocus
+        onClick={() => {
+          onAnswer('cancel');
+        }}
+      >
+        Cancel
+      </button>
+    </Dialog>
+  );
+}
+
+function TabSearch({
+  state,
+  onPick,
+  onClose,
+}: {
+  readonly state: store.TabState;
+  readonly onPick: (id: string) => void;
+  readonly onClose: () => void;
+}): ReactNode {
+  const [query, setQuery] = useState('');
+  return (
+    <Dialog title="Search open tabs" onEscape={onClose}>
+      <input
+        type="search"
+        aria-label="Search open tabs"
+        data-autofocus
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+        }}
+      />
+      <ul aria-label="Matching tabs">
+        {store.searchTabs(state, query).map((tab) => (
+          <li key={tab.id}>
+            <button
+              type="button"
+              onClick={() => {
+                onPick(tab.id);
+                onClose();
+              }}
+            >
+              {tab.method} {tab.title}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
+  );
+}
+
+function Conflict({ onChoose }: { readonly onChoose: (choice: store.ConflictChoice | 'compare') => void }): ReactNode {
+  return (
+    <section aria-label="Conflict">
+      <span>This request was changed elsewhere.</span>
+      {(
+        [
+          ['Keep mine', 'keepMine'],
+          ['Take theirs', 'takeTheirs'],
+          ['Compare', 'compare'],
+        ] as const
+      ).map(([label, choice]) => (
+        <button
+          key={choice}
+          type="button"
+          onClick={() => {
+            onChoose(choice);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </section>
+  );
+}
+
+function menus(
+  state: store.TabState,
+  apply: (change: (s: store.TabState) => store.TabState) => void,
+): { overflow: MenuItem[]; context: (id: string) => MenuItem[] } {
+  const active = state.activeId ?? '';
+  const item = (label: string, change: (s: store.TabState) => store.TabState, shortcut?: string): MenuItem => ({
+    label,
+    ...(shortcut === undefined ? {} : { shortcut }),
+    onSelect: () => {
+      apply(change);
+    },
+  });
+  return {
+    overflow: [
+      ...(state.recentlyClosed.length === 0
+        ? [{ label: 'Recently Closed Tabs', disabled: true as const }]
+        : state.recentlyClosed.map((tab, index) => item(`Reopen ${tab.title}`, (s) => store.reopenClosed(s, index)))),
+      item('Duplicate', (s) => store.duplicate(s, active)),
+      item('Close', (s) => store.close(s, active), 'Ctrl+W'),
+      item('Force Close', (s) => store.close(s, active, true), 'Ctrl+Alt+W'),
+      item('Close All but Selected', (s) => store.closeOthers(s, active)),
+      item('Close All', (s) => store.closeAll(s)),
+      item('Force Close All', (s) => store.closeAll(s, true)),
+    ],
+    context: (id) => [
+      item('Duplicate', (s) => store.duplicate(s, id)),
+      item('Close', (s) => store.close(s, id)),
+      item('Close others', (s) => store.closeOthers(s, id)),
+      item('Close to the right', (s) => store.closeToTheRight(s, id)),
+      item('Close all', (s) => store.closeAll(s)),
+      { label: 'Copy link', disabled: true },
+      { label: 'Reveal in sidebar', disabled: true },
+    ],
+  };
+}
+
+/** The main window: header, sidebar, tabs with their menus and shortcuts, right rail and footer. */
+export function MainWindow({
+  banner,
+  sessionLabel = 'Guest session',
+  elements = [],
+  onExternalChange,
+}: MainWindowProps): ReactNode {
+  const [state, setState] = useState<store.TabState>(() => store.openNew(store.emptyTabs));
+  const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
+  const [sidebarVisible, setSidebarVisible] = useState(true);
+  const [searching, setSearching] = useState(false);
+  const compact = useCompact();
+  const apply = (change: (s: store.TabState) => store.TabState): void => {
+    setState(change);
+  };
+  useEffect(() => {
+    const run = (command: TabCommand): void => {
+      if (command === 'searchTabs') setSearching(true);
+      else if (command === 'newTab') apply(store.openNew);
+      else if (command === 'reopenClosedTab') apply((s) => store.reopenClosed(s));
+      else apply((s) => (s.activeId === undefined ? s : store.close(s, s.activeId, command === 'forceCloseTab')));
+    };
+    const onKey = (event: KeyboardEvent): void => {
+      const command = tabCommand(event);
+      if (command === undefined) return;
+      event.preventDefault();
+      run(command);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+  useEffect(
+    () =>
+      onExternalChange?.((elementId) => {
+        apply((s) => store.externalChange(s, elementId));
+      }),
+    [onExternalChange],
+  );
+  const menu = menus(state, apply);
+  const active = state.tabs.find((tab) => tab.id === state.activeId);
+  const pending = state.tabs.find((tab) => tab.id === state.pendingClose);
+  return (
+    <>
+      <AppShell
+        header={<Header banner={banner} />}
+        sidebar={
+          sidebarVisible ? (
+            <Sidebar
+              elements={elements}
+              onOpen={(e) => {
+                apply((s) => store.openPreview(s, e));
+              }}
+            />
+          ) : null
+        }
+        sidebarWidth={sidebarVisible ? sizes.leftSidebar : 0}
+        railWidth={sizes.rightRail}
+        onResizeSidebar={(delta) => {
+          setSizes((current) => resize(current, 'leftSidebar', delta));
+        }}
+        onResizeRail={(delta) => {
+          setSizes((current) => resize(current, 'rightRail', delta));
+        }}
+        workbench={
+          <>
+            <Tabs
+              tabs={state.tabs}
+              activeId={state.activeId}
+              compact={compact}
+              onSelect={(id) => {
+                apply((s) => store.select(s, id));
+              }}
+              onNew={() => {
+                apply(store.openNew);
+              }}
+              onClose={(id) => {
+                apply((s) => store.close(s, id));
+              }}
+              onReorder={(from, to) => {
+                apply((s) => store.reorder(s, from, to));
+              }}
+              overflowItems={menu.overflow}
+              contextItems={menu.context}
+            />
+            {active === undefined ? null : (
+              <div role="tabpanel" aria-label={active.title}>
+                {active.conflict ? (
+                  <Conflict
+                    onChoose={(choice) => {
+                      if (choice !== 'compare') apply((s) => store.resolveConflict(s, active.id, choice));
+                    }}
+                  />
+                ) : null}
+                <input
+                  type="text"
+                  aria-label="Request URL"
+                  placeholder="Enter a URL"
+                  onChange={() => {
+                    apply((s) => store.edit(s, active.id));
+                  }}
+                />
+              </div>
+            )}
+          </>
+        }
+        rail={<span aria-hidden="true" />}
+        footer={
+          <>
+            <button
+              type="button"
+              aria-pressed={sidebarVisible}
+              aria-label="Toggle the sidebar"
+              onClick={() => {
+                setSidebarVisible(!sidebarVisible);
+              }}
+            >
+              ☰
+            </button>
+            <button type="button">Console</button>
+            <span style={{ flex: 1 }} />
+            <span>{sessionLabel}</span>
+          </>
+        }
+      />
+      {pending === undefined ? null : (
+        <CloseQuestion
+          title={pending.title}
+          onAnswer={(answer) => {
+            apply((s) => store.answerClose(s, answer));
+          }}
+        />
+      )}
+      {searching ? (
+        <TabSearch
+          state={state}
+          onPick={(id) => {
+            apply((s) => store.select(s, id));
+          }}
+          onClose={() => {
+            setSearching(false);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
