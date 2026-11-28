@@ -1,0 +1,117 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { CorpusCase } from './corpus.js';
+import { buildCorpus, runCase, startCorpusServer, type CorpusServer } from './index.js';
+import type { RunnerLike } from './runner.js';
+
+let server: CorpusServer;
+beforeAll(async () => {
+  server = await startCorpusServer();
+});
+afterAll(async () => {
+  await server.close();
+});
+
+const caseOf = (baseUrl: string, id: string): CorpusCase => {
+  const entry = buildCorpus(baseUrl).find((c) => c.id === id);
+  if (entry === undefined) throw new Error(`No corpus case ${id}`);
+  return entry;
+};
+
+const withPath = (id: string, path: string): CorpusCase =>
+  JSON.parse(JSON.stringify(caseOf(server.baseUrl, id)).replace('/redirect', path)) as CorpusCase;
+
+describe('Postman compatibility corpus seed', () => {
+  it('Given the corpus, when built, then it has one case per pm API group and per authorization type', () => {
+    const ids = buildCorpus(server.baseUrl).map((entry) => entry.id);
+    for (const group of [
+      'pm.info',
+      'pm.request',
+      'pm.response',
+      'pm.environment',
+      'pm.globals',
+      'pm.collectionVariables',
+      'pm.variables',
+      'pm.iterationData',
+      'pm.cookies',
+      'pm.execution',
+      'pm.sendRequest',
+      'pm.visualizer',
+    ]) {
+      expect(ids).toContain(group);
+    }
+    for (const type of [
+      'noauth',
+      'basic',
+      'bearer',
+      'apikey header',
+      'apikey query',
+      'oauth1',
+      'hawk',
+      'awsv4',
+      'digest',
+    ]) {
+      expect(ids).toContain(`auth ${type}`);
+    }
+  });
+
+  it('Given every case, when run through postman-runtime and postman-sandbox, then every assertion passes with no script or request error', async () => {
+    const results = [];
+    for (const entry of buildCorpus(server.baseUrl)) results.push(await runCase(entry));
+    const failed = results.flatMap((r) => [
+      ...r.assertions.filter((a) => !a.passed).map((a) => `${r.id}: ${a.name}`),
+      ...r.errors.map((e) => `${r.id}: ${e}`),
+    ]);
+    expect(failed).toEqual([]);
+    expect(results.every((r) => r.assertions.length >= 2)).toBe(true);
+  });
+
+  it('Given a slow request, when the run is aborted, then it ends early instead of waiting for the response', async () => {
+    const result = await runCase(withPath('redirect', '/delay?ms=3000'), 150);
+    expect(result.durationMs).toBeLessThan(2500);
+  });
+});
+
+describe('runner error reporting', () => {
+  it('Given a request to a closed port, when run, then the request error is reported', async () => {
+    const closed = await startCorpusServer();
+    const url = closed.baseUrl;
+    await closed.close();
+    const result = await runCase(caseOf(url, 'pm.info'));
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it('Given a script that throws, when run, then the script error is reported', async () => {
+    const entry = withPath('redirect', '/echo');
+    const broken = JSON.parse(
+      JSON.stringify(entry).replace("pm.test('followed'", "throw new Error('boom'); pm.test('followed'"),
+    ) as CorpusCase;
+    const result = await runCase(broken);
+    expect(result.errors.join(' ')).toContain('boom');
+  });
+
+  it('Given a runner that cannot create the run, when run, then the promise rejects with its error', async () => {
+    const failing: RunnerLike = {
+      run: (_c, _o, callback) => {
+        callback(new Error('no run'), undefined as never);
+      },
+    };
+    await expect(runCase(withPath('redirect', '/echo'), undefined, failing)).rejects.toThrow('no run');
+  });
+});
+
+describe('corpus server', () => {
+  it('Given the endpoints, when called, then echo, digest challenge, cookie, redirect and default delay behave', async () => {
+    const echo = (await (await fetch(`${server.baseUrl}/echo?q=1`, { method: 'POST', body: 'b' })).json()) as {
+      method: string;
+      body: string;
+    };
+    expect(echo).toMatchObject({ method: 'POST', body: 'b' });
+    const challenge = await fetch(`${server.baseUrl}/digest`);
+    expect(challenge.status).toBe(401);
+    expect(challenge.headers.get('www-authenticate')).toContain('Digest');
+    expect((await fetch(`${server.baseUrl}/digest`, { headers: { authorization: 'Digest x' } })).status).toBe(200);
+    expect((await fetch(`${server.baseUrl}/cookie`)).headers.get('set-cookie')).toContain('session=abc123');
+    expect((await fetch(`${server.baseUrl}/redirect`, { redirect: 'manual' })).status).toBe(302);
+    expect((await fetch(`${server.baseUrl}/delay`)).status).toBe(200);
+  });
+});
