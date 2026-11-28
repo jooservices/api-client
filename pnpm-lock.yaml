@@ -334,7 +334,11 @@ importers:
 
   modules/docs: {}
 
-  modules/execution: {}
+  modules/execution:
+    devDependencies:
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/flows: {}
 
@@ -363,7 +367,15 @@ importers:
         specifier: workspace:*
         version: link:../../platform/testing
 
-  modules/protocols: {}
+  modules/protocols:
+    dependencies:
+      '@api-client/execution':
+        specifier: workspace:*
+        version: link:../execution
+    devDependencies:
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/requests:
     dependencies:

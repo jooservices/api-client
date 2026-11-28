@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 export interface CorpusServer {
@@ -15,7 +15,19 @@ const read = async (request: IncomingMessage): Promise<string> => {
   return Buffer.concat(chunks).toString('utf8');
 };
 
-const NONCE = createHash('md5').update('api-client-corpus').digest('hex');
+const CHUNK = Buffer.alloc(64 * 1024, 97);
+
+/** Writes the given number of megabytes in 64 KiB chunks, waiting for the socket to drain, without keeping them. */
+async function streamMegabytes(response: ServerResponse, megabytes: number): Promise<void> {
+  response.setHeader('content-type', 'application/octet-stream');
+  response.setHeader('content-length', String(megabytes * 1024 * 1024));
+  for (let sent = 0; sent < megabytes * 16; sent++) {
+    await new Promise<void>((resolve) => response.write(CHUNK, () => { resolve(); }));
+  }
+  response.end();
+}
+
+const NONCE =createHash('md5').update('api-client-corpus').digest('hex');
 
 /** A local HTTP server with the few behaviours the corpus needs: echo, digest challenge, cookies, delay and redirect. */
 export async function startCorpusServer(): Promise<CorpusServer> {
@@ -37,6 +49,10 @@ export async function startCorpusServer(): Promise<CorpusServer> {
       if (url.pathname === '/redirect') {
         response.writeHead(302, { location: '/echo' });
         response.end();
+        return;
+      }
+      if (url.pathname === '/stream') {
+        await streamMegabytes(response, Number(url.searchParams.get('mb') ?? '1'));
         return;
       }
       const respond = (): void => {

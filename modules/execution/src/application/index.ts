@@ -1,0 +1,15 @@
+export {
+  DEFAULT_TIMEOUT_MS,
+  RequestPipeline,
+  STAGE_ORDER,
+  policyStage,
+  scopeStage,
+  snapshotOf,
+  valueStage,
+  type PrepareStage,
+  type SendInput,
+  type StageName,
+} from './pipeline.js';
+export type { BodySink, BodySinks, ProtocolAdapter, ResultRecorder } from './ports.js';
+export { ProtocolRegistry } from './registry.js';
+export { SendRequest, type SendRequestDependencies } from './send-request.js';

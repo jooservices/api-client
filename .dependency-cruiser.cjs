@@ -55,7 +55,7 @@ module.exports = {
     {
       name: 'R8-no-test-code-in-production',
       severity: 'error',
-      from: { pathNot: '(\\.test\\.ts$|^tests/|^platform/testing/)' },
+      from: { pathNot: '(\\.test\\.ts$|\\.contract\\.ts$|^tests/|^platform/testing/)' },
       to: { path: '(^platform/testing/|\\.test\\.ts$)' },
     },
   ],

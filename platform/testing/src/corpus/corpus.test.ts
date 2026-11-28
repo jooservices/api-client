@@ -116,4 +116,9 @@ describe('corpus server', () => {
     expect((await fetch(`${server.baseUrl}/redirect`, { redirect: 'manual' })).status).toBe(302);
     expect((await fetch(`${server.baseUrl}/delay`)).status).toBe(200);
   });
+
+  it('Given the stream endpoint, when called with and without a size, then it sends that many megabytes', async () => {
+    expect((await (await fetch(`${server.baseUrl}/stream?mb=2`)).arrayBuffer()).byteLength).toBe(2 * 1024 * 1024);
+    expect((await (await fetch(`${server.baseUrl}/stream`)).arrayBuffer()).byteLength).toBe(1024 * 1024);
+  });
 });

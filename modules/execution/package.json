@@ -3,5 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Request pipeline, protocol port and registry"
+  "description": "Request pipeline, protocol port and registry",
+  "exports": {
+    ".": "./src/index.ts",
+    "./adapters": "./src/adapters/index.ts",
+    "./contract": "./src/contract/protocol.contract.ts"
+  },
+  "devDependencies": {
+    "@api-client/testing": "workspace:*"
+  }
 }
