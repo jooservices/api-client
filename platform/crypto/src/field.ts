@@ -15,7 +15,12 @@ const associatedData = (where: FieldLocation): Buffer =>
 /** Encrypts one value; the location is authenticated so ciphertext cannot be moved to another row or column. */
 export function encryptField(key: Uint8Array, value: string, where: FieldLocation): string {
   const sealed = seal(key, Buffer.from(value, 'utf8'), associatedData(where));
-  return [VERSION, sealed.nonce.toString('base64'), sealed.tag.toString('base64'), sealed.ciphertext.toString('base64')].join(':');
+  return [
+    VERSION,
+    sealed.nonce.toString('base64'),
+    sealed.tag.toString('base64'),
+    sealed.ciphertext.toString('base64'),
+  ].join(':');
 }
 
 /** Decrypts a value written by `encryptField` for the same location. */
@@ -26,7 +31,11 @@ export function decryptField(key: Uint8Array, stored: string, where: FieldLocati
   }
   const plain = open(
     key,
-    { nonce: Buffer.from(nonce, 'base64'), tag: Buffer.from(tag, 'base64'), ciphertext: Buffer.from(ciphertext, 'base64') },
+    {
+      nonce: Buffer.from(nonce, 'base64'),
+      tag: Buffer.from(tag, 'base64'),
+      ciphertext: Buffer.from(ciphertext, 'base64'),
+    },
     associatedData(where),
   );
   return plain.toString('utf8');

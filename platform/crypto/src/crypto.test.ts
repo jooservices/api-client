@@ -17,7 +17,13 @@ import {
   type KdfParams,
 } from './index.js';
 
-const FAST_SCRYPT: KdfParams = { algorithm: 'scrypt', salt: Buffer.from('salt').toString('base64'), n: 1024, r: 8, p: 1 };
+const FAST_SCRYPT: KdfParams = {
+  algorithm: 'scrypt',
+  salt: Buffer.from('salt').toString('base64'),
+  n: 1024,
+  r: 8,
+  p: 1,
+};
 const FAST_ARGON: KdfParams = {
   algorithm: 'argon2id',
   salt: Buffer.from('0123456789abcdef').toString('base64'),
@@ -66,7 +72,9 @@ describe('AES-256-GCM', () => {
   it('Given a sealed value with a wrong nonce or tag size, when opened, then it fails with INVALID_FORMAT', () => {
     const key = generateDataKey();
     const sealed = seal(key, Buffer.from('x'), Buffer.alloc(0));
-    expect(failure(() => open(key, { ...sealed, nonce: Buffer.alloc(5) }, Buffer.alloc(0))).code).toBe('INVALID_FORMAT');
+    expect(failure(() => open(key, { ...sealed, nonce: Buffer.alloc(5) }, Buffer.alloc(0))).code).toBe(
+      'INVALID_FORMAT',
+    );
     expect(failure(() => open(key, { ...sealed, tag: Buffer.alloc(5) }, Buffer.alloc(0))).code).toBe('INVALID_FORMAT');
   });
 
@@ -155,7 +163,11 @@ describe('field encryption', () => {
   it('Given ciphertext moved to another row, column or table, when decrypted, then it fails', () => {
     const key = generateDataKey();
     const stored = encryptField(key, 'secret', WHERE);
-    for (const moved of [{ ...WHERE, rowId: 'row-2' }, { ...WHERE, column: 'other' }, { ...WHERE, table: 'other' }]) {
+    for (const moved of [
+      { ...WHERE, rowId: 'row-2' },
+      { ...WHERE, column: 'other' },
+      { ...WHERE, table: 'other' },
+    ]) {
       expect(failure(() => decryptField(key, stored, moved)).code).toBe('DECRYPT_FAILED');
     }
   });

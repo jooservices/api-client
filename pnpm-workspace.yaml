@@ -20,4 +20,5 @@ minimumReleaseAgeExclude:
   - '@eslint/config-array@0.23.7'
   - eslint@10.16.0
   - knip@6.49.0
-onlyBuiltDependencies: []
+onlyBuiltDependencies:
+  - better-sqlite3

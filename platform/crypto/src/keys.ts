@@ -40,7 +40,12 @@ export function unwrapDataKey(wrapped: WrappedKey, password: string): Buffer {
 }
 
 /** Changing the password re-wraps the same data key; no stored value is re-encrypted. */
-export function rewrapDataKey(wrapped: WrappedKey, oldPassword: string, newPassword: string, params: KdfParams): WrappedKey {
+export function rewrapDataKey(
+  wrapped: WrappedKey,
+  oldPassword: string,
+  newPassword: string,
+  params: KdfParams,
+): WrappedKey {
   const dataKey = unwrapDataKey(wrapped, oldPassword);
   try {
     return wrapDataKey(dataKey, newPassword, params);

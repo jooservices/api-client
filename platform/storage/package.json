@@ -3,5 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "SQLite connection, migrations, unit of work, generated types"
+  "description": "SQLite connection, migrations, unit of work, generated types",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "kysely": "0.29.9"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0"
+  }
 }
