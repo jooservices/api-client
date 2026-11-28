@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   permissionCheck: undefined as (() => boolean) | undefined,
   windowEvents: new Map<string, () => void>(),
   loadedUrl: '',
+  sent: [] as string[],
+  closeHandler: undefined as ((event: { preventDefault(): void }) => void) | undefined,
   openHandler: undefined as ((details: { url: string }) => unknown) | undefined,
   options: undefined as { webPreferences: unknown } | undefined,
   minimized: false,
@@ -32,9 +34,15 @@ vi.mock('electron', () => {
         state.openHandler = handler;
       },
       on: vi.fn(),
+      send: (channel: string) => {
+        state.sent.push(channel);
+      },
     };
     public constructor(options: { webPreferences: unknown }) {
       state.options = options;
+    }
+    public on(event: string, listener: (event: { preventDefault(): void }) => void): void {
+      state.closeHandler = listener;
     }
     public once(event: string, listener: () => void): void {
       state.windowEvents.set(event, listener);
@@ -102,6 +110,11 @@ vi.mock('electron', () => {
 
 const { start } = await import('./start.js');
 
+function ipcCall(channel: string): Promise<unknown> {
+  if (state.ipcHandler === undefined) throw new Error('No ipc handler is registered.');
+  return state.ipcHandler({ senderFrame: { url: 'app://bundle/index.html' } }, channel, {});
+}
+
 function fresh(): string {
   state.lock = true;
   state.listeners.clear();
@@ -113,6 +126,8 @@ function fresh(): string {
   state.focused = 0;
   state.minimized = false;
   delete process.env['ELECTRON_RENDERER_URL'];
+  process.env['APICLIENT_DB'] = join(mkdtempSync(join(tmpdir(), 'apic-db-')), 'app.db');
+  state.sent = [];
   const root = mkdtempSync(join(tmpdir(), 'apic-app-'));
   state.appPath = root;
   return root;
@@ -226,5 +241,46 @@ describe('start', () => {
     await start();
     state.listeners.get('window-all-closed')?.();
     expect(state.quit).toBe(1);
+  });
+
+  it('Given the session is a guest, when the window is closed, then the close is stopped and the renderer is asked; otherwise it goes through', async () => {
+    await start();
+    const prevent = vi.fn();
+    state.closeHandler?.({ preventDefault: prevent });
+    expect(prevent).not.toHaveBeenCalled();
+    await state.ipcHandler?.({ senderFrame: { url: 'app://bundle/index.html' } }, 'session.startGuest', {});
+    state.closeHandler?.({ preventDefault: prevent });
+    expect(prevent).toHaveBeenCalledOnce();
+    expect(state.sent).toEqual(['app.closeRequested']);
+  });
+
+  it('Given the session channels, when called from the bundle, then the guest session starts, is read back and is discarded with a quit', async () => {
+    vi.useFakeTimers({ toFake: ['setImmediate'] });
+    await start();
+    const call = ipcCall;
+    expect(await call('session.get')).toMatchObject({ ok: true, value: { state: 'start', abandoned: 0 } });
+    expect(await call('session.startGuest')).toMatchObject({
+      ok: true,
+      value: { state: 'guest', profile: { isTemporary: true } },
+    });
+    expect(await call('session.discardAndQuit')).toMatchObject({ ok: true, value: { state: 'start' } });
+    vi.runAllTimers();
+    expect(state.quit).toBe(1);
+    vi.useRealTimers();
+  });
+
+  it('Given an abandoned session in the database, when the app starts, then it is offered; recovering and declining both work through ipc', async () => {
+    await start();
+    const call = ipcCall;
+    await call('session.startGuest');
+    const path = process.env['APICLIENT_DB'];
+    state.ipcHandler = undefined;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    process.env['APICLIENT_DB'] = path;
+    await start();
+    expect(await call('session.get')).toMatchObject({ ok: true, value: { state: 'start', abandoned: 1 } });
+    expect(await call('session.recover')).toMatchObject({ ok: true, value: { state: 'guest', abandoned: 0 } });
+    await start();
+    expect(await call('session.declineRecovery')).toMatchObject({ ok: true, value: { abandoned: 0 } });
   });
 });

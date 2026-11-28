@@ -1,7 +1,7 @@
 // Composition root of the command line: wires the process to `run`.
 import { homedir } from 'node:os';
 import pkg from '../package.json' with { type: 'json' };
-import { normalizePlatform } from './database-path.js';
+import { normalizePlatform } from '@api-client/storage';
 import { run } from './run.js';
 
 process.exitCode = await run(process.argv.slice(2), {

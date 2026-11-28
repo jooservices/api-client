@@ -2,7 +2,9 @@ export { MemoryKeyStore, SqliteProfileRepository, profileMigrations } from './ad
 export {
   EndGuestSession,
   RecoverGuestSession,
+  SessionService,
   StartGuestSession,
+  type SessionSnapshot,
   type Clock,
   type GuestSessionDependencies,
   type IdGenerator,

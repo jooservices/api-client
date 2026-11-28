@@ -1,15 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Router } from '@api-client/ipc';
-import { sqliteVersion } from '@api-client/storage';
-import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, shell } from 'electron';
-import { versionsChannel } from '../shared/channels.js';
-import { aboutText, type Versions } from './about.js';
-import { APP_ORIGIN, APP_SCHEME, resolveAppFile } from './app-protocol.js';
+import { app, dialog, Menu, protocol, session } from 'electron';
+import { aboutText } from './about.js';
+import { APP_SCHEME, resolveAppFile } from './app-protocol.js';
+import { createSession } from './composition.js';
 import { contentSecurityPolicy } from './csp.js';
+import { registerIpc, versions } from './ipc.js';
 import { buildMenuTemplate } from './menu.js';
-import { guardNavigation } from './navigation.js';
-import { hardenedWebPreferences } from './web-preferences.js';
+import { createWindow } from './window.js';
 
 const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html',
@@ -17,16 +15,6 @@ const MIME: Readonly<Record<string, string>> = {
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
 };
-
-function versions(): Versions {
-  return {
-    app: app.getVersion(),
-    electron: process.versions.electron,
-    node: process.versions.node,
-    chromium: process.versions.chrome,
-    sqlite: sqliteVersion(),
-  };
-}
 
 function registerAppProtocol(root: string, csp: string): void {
   protocol.handle(APP_SCHEME, async (request) => {
@@ -41,37 +29,6 @@ function registerAppProtocol(root: string, csp: string): void {
       return new Response('Not found', { status: 404 });
     }
   });
-}
-
-function registerIpc(devOrigin: string | undefined): void {
-  const router = new Router({
-    isTrustedSender: (sender) =>
-      typeof sender === 'string' && (sender.startsWith(APP_ORIGIN) || sender.startsWith(devOrigin ?? APP_ORIGIN)),
-    onRejected: (channel, code) => {
-      console.error(`ipc rejected ${channel}: ${code}`);
-    },
-  });
-  router.register(versionsChannel, () => Promise.resolve(versions()));
-  ipcMain.handle('ipc', (event, channel: string, request: unknown) =>
-    router.handle(channel, event.senderFrame?.url ?? '', request),
-  );
-}
-
-function createWindow(devUrl: string | undefined, root: string): BrowserWindow {
-  const window = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    show: false,
-    webPreferences: hardenedWebPreferences(join(root, '..', 'preload', 'index.cjs')),
-  });
-  guardNavigation(window.webContents, (url) => {
-    void shell.openExternal(url);
-  });
-  window.once('ready-to-show', () => {
-    window.show();
-  });
-  void window.loadURL(devUrl ?? `${APP_ORIGIN}/index.html`);
-  return window;
 }
 
 /** The composition root of the main process. */
@@ -91,12 +48,13 @@ export async function start(): Promise<void> {
   });
   session.defaultSession.setPermissionCheckHandler(() => false);
   registerAppProtocol(root, contentSecurityPolicy(devUrl !== undefined));
-  registerIpc(devUrl);
+  const sessions = await createSession(process.env);
+  registerIpc(devUrl, sessions);
   const showAbout = (): void => {
     void dialog.showMessageBox({ type: 'info', title: 'About API Client', message: aboutText(versions()) });
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate(showAbout)));
-  const window = createWindow(devUrl, root);
+  const window = createWindow(devUrl, root, sessions);
   app.on('second-instance', () => {
     if (window.isMinimized()) window.restore();
     window.focus();

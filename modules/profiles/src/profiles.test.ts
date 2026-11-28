@@ -6,6 +6,7 @@ import {
   InvalidTransitionError,
   MemoryKeyStore,
   RecoverGuestSession,
+  SessionService,
   SqliteProfileRepository,
   StartGuestSession,
   newGuestProfile,
@@ -171,5 +172,71 @@ describe('memory key store', () => {
     keys.clear('a');
     keys.clear('unknown');
     expect(keys.has('a')).toBe(false);
+  });
+});
+
+describe('session service', () => {
+  const START = new Date('2026-11-28T10:00:00Z');
+
+  async function service(createdAt = '2026-11-28T10:30:00Z'): Promise<{
+    session: SessionService;
+    db: Awaited<ReturnType<typeof createTestDatabase>>;
+    keys: MemoryKeyStore;
+    repository: SqliteProfileRepository;
+  }> {
+    const { repository, keys, db } = await setup();
+    return {
+      session: new SessionService({ profiles: repository, keys, clock: clockAt(createdAt), ids: sequence() }, START),
+      db,
+      keys,
+      repository,
+    };
+  }
+
+  it('Given a new process, when the session is read, then it is at the start with nothing to recover', async () => {
+    const { session, db } = await service();
+    expect(session.snapshot()).toEqual({ state: 'start', profile: undefined, abandoned: 0 });
+    db.dispose();
+  });
+
+  it('Given a started guest session, when it is discarded, then the state returns to the start and the profile is gone', async () => {
+    const { session, db } = await service();
+    expect(session.startGuest()).toMatchObject({ state: 'guest', profile: { isTemporary: true } });
+    expect(session.discard()).toEqual({ state: 'start', profile: undefined, abandoned: 0 });
+    expect(db.connection.prepare('SELECT count(*) AS n FROM profile').get()).toEqual({ n: 0 });
+    db.dispose();
+  });
+
+  it('Given a discard without a profile in a recovered empty session, when discarded, then nothing is deleted and no error is raised', async () => {
+    const { session, db } = await service();
+    session.recover();
+    expect(session.discard().state).toBe('start');
+    db.dispose();
+  });
+
+  it('Given a session already started, when a guest session is started again, then the transition is rejected', async () => {
+    const { session, db } = await service();
+    session.startGuest();
+    expect(() => session.startGuest()).toThrow(InvalidTransitionError);
+    db.dispose();
+  });
+
+  it('Given an abandoned session, when the app starts, then it is counted; recovering brings it back and declining deletes it', async () => {
+    const left = await service('2026-11-28T09:00:00Z');
+    left.session.startGuest();
+    const again = new SessionService(
+      { profiles: left.repository, keys: left.keys, clock: clockAt('2026-11-28T10:30:00Z'), ids: sequence() },
+      START,
+    );
+    expect(again.snapshot().abandoned).toBe(1);
+    expect(again.recover()).toMatchObject({ state: 'guest', abandoned: 0, profile: { id: 'p1' } });
+    const third = new SessionService(
+      { profiles: left.repository, keys: left.keys, clock: clockAt('2026-11-28T10:40:00Z'), ids: sequence() },
+      new Date('2026-11-28T10:35:00Z'),
+    );
+    expect(third.snapshot().abandoned).toBe(1);
+    expect(third.declineRecovery().abandoned).toBe(0);
+    expect(left.db.connection.prepare('SELECT count(*) AS n FROM profile').get()).toEqual({ n: 0 });
+    left.db.dispose();
   });
 });

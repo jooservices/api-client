@@ -7,3 +7,4 @@ export { platformMigrations } from './migrations.js';
 export { isOnNetworkFileSystem, type Platform } from './network-fs.js';
 export { unitOfWork, type RetryOptions } from './unit-of-work.js';
 export { generateSchemaTypes } from './schema-types.js';
+export { defaultDatabasePath, normalizePlatform, type PathEnvironment } from './database-path.js';

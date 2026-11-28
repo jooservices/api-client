@@ -1,0 +1,46 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
+import { packagedExecutable } from './packaged.js';
+
+export interface Launched {
+  readonly app: ElectronApplication;
+  readonly page: Page;
+  readonly databasePath: string;
+  readonly userData: string;
+}
+
+/** Starts the packaged end-to-end build with its own user data folder and database (unless given). */
+export async function launch(existing?: { userData: string; databasePath: string }): Promise<Launched> {
+  const userData = existing?.userData ?? mkdtempSync(join(tmpdir(), 'apic-e2e-'));
+  const databasePath = existing?.databasePath ?? join(userData, 'api-client.db');
+  const app = await electron.launch({
+    executablePath: packagedExecutable('release-e2e'),
+    args: [`--user-data-dir=${userData}`],
+    env: { ...process.env, APICLIENT_DB: databasePath },
+  });
+  const page = await app.firstWindow();
+  await page.waitForSelector('main, [role="dialog"]');
+  return { app, page, databasePath, userData };
+}
+
+/** Ends the app without close events (a guest session would otherwise ask what to do with itself). */
+export async function exit(app: ElectronApplication): Promise<void> {
+  const closed = app.waitForEvent('close');
+  await app.evaluate(({ app: electronApp }) => {
+    electronApp.exit(0);
+  });
+  await closed;
+}
+
+/** Starts a guest session and kills the app so that the session is left behind, as after a crash. */
+export async function crashWithGuestSession(): Promise<Launched> {
+  const first = await launch();
+  await first.page.getByRole('button', { name: 'Continue as guest' }).click();
+  await first.page.getByRole('tab', { name: 'New Request' }).waitFor();
+  const exited = first.app.waitForEvent('close');
+  process.kill(first.app.process().pid ?? 0, 'SIGKILL');
+  await exited;
+  return first;
+}

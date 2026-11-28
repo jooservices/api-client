@@ -1,12 +1,12 @@
 import '@api-client/ui/tokens.css';
 import { createRoot } from 'react-dom/client';
-import { App } from './app.js';
+import { App, type Bridge } from './app.js';
 
 declare global {
   interface Window {
-    apiClient: Parameters<typeof App>[0]['invoke'];
+    apiClient: Bridge;
   }
 }
 
 const root = document.getElementById('root');
-if (root !== null) createRoot(root).render(<App invoke={window.apiClient} />);
+if (root !== null) createRoot(root).render(<App bridge={window.apiClient} />);
