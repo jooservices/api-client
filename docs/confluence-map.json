@@ -1,0 +1,461 @@
+{
+ "br": {
+  "id": "22642882",
+  "title": "Business Requirements",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22642882"
+ },
+ "br-00": {
+  "id": "22708230",
+  "title": "BR \u00b7 0. How to read this document",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708230"
+ },
+ "br-01": {
+  "id": "22577154",
+  "title": "BR \u00b7 1. Understanding Postman: the business it serves",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577154"
+ },
+ "br-02": {
+  "id": "22708250",
+  "title": "BR \u00b7 2. Business goals and principles of API Client",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708250"
+ },
+ "br-03": {
+  "id": "22577174",
+  "title": "BR \u00b7 3. Users (personas)",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577174"
+ },
+ "br-04": {
+  "id": "22708270",
+  "title": "BR \u00b7 4. Global rules",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708270"
+ },
+ "br-05": {
+  "id": "22642922",
+  "title": "BR \u00b7 5. Element model (business view)",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22642922"
+ },
+ "br-06": {
+  "id": "22577194",
+  "title": "BR \u00b7 6. Application shell and user experience",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577194"
+ },
+ "br-07": {
+  "id": "22511618",
+  "title": "BR \u00b7 7. Profiles and workspaces",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511618"
+ },
+ "br-08": {
+  "id": "22708291",
+  "title": "BR \u00b7 8. HTTP requests",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708291"
+ },
+ "br-09": {
+  "id": "22511639",
+  "title": "BR \u00b7 9. Authorization and certificates",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511639"
+ },
+ "br-10": {
+  "id": "22511659",
+  "title": "BR \u00b7 10. Other protocols",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511659"
+ },
+ "br-11": {
+  "id": "22708311",
+  "title": "BR \u00b7 11. Responses and examples",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708311"
+ },
+ "br-12": {
+  "id": "22577214",
+  "title": "BR \u00b7 12. Cookies and network",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577214"
+ },
+ "br-13": {
+  "id": "22577234",
+  "title": "BR \u00b7 13. Variables and environments",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577234"
+ },
+ "br-14": {
+  "id": "22642942",
+  "title": "BR \u00b7 14. Vault",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22642942"
+ },
+ "br-15": {
+  "id": "22642963",
+  "title": "BR \u00b7 15. Collections",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22642963"
+ },
+ "br-16": {
+  "id": "22642983",
+  "title": "BR \u00b7 16. History",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22642983"
+ },
+ "br-17": {
+  "id": "22577254",
+  "title": "BR \u00b7 17. Scripts and tests",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577254"
+ },
+ "br-18": {
+  "id": "22511679",
+  "title": "BR \u00b7 18. Collection runs",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511679"
+ },
+ "br-19": {
+  "id": "22643003",
+  "title": "BR \u00b7 19. Performance testing and datasets",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643003"
+ },
+ "br-20": {
+  "id": "22511699",
+  "title": "BR \u00b7 20. Mocks and simulation",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511699"
+ },
+ "br-21": {
+  "id": "22577275",
+  "title": "BR \u00b7 21. API design",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577275"
+ },
+ "br-22": {
+  "id": "22643023",
+  "title": "BR \u00b7 22. Documentation",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643023"
+ },
+ "br-23": {
+  "id": "22643043",
+  "title": "BR \u00b7 23. Import, export and Git",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643043"
+ },
+ "br-24": {
+  "id": "22708332",
+  "title": "BR \u00b7 23a. Ready-made collections of real APIs",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708332"
+ },
+ "br-25": {
+  "id": "22643063",
+  "title": "BR \u00b7 23b. End-user refinements, production protection and response comparison",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643063"
+ },
+ "br-26": {
+  "id": "22511719",
+  "title": "BR \u00b7 24. Capture traffic",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511719"
+ },
+ "br-27": {
+  "id": "22577296",
+  "title": "BR \u00b7 25. Flows",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577296"
+ },
+ "br-28": {
+  "id": "22511740",
+  "title": "BR \u00b7 26. Command-line interface (CLI)",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511740"
+ },
+ "br-29": {
+  "id": "22511760",
+  "title": "BR \u00b7 27. Platform REST API",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511760"
+ },
+ "br-30": {
+  "id": "22643083",
+  "title": "BR \u00b7 28. Collaboration (deferred)",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643083"
+ },
+ "br-31": {
+  "id": "22643103",
+  "title": "BR \u00b7 29. AI features (deferred)",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643103"
+ },
+ "br-32": {
+  "id": "22511781",
+  "title": "BR \u00b7 30. Governance, observability, publishing, monitoring, administration, integrations (deferred unless stated)",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511781"
+ },
+ "br-33": {
+  "id": "22708352",
+  "title": "BR \u00b7 31. Non-functional requirements",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708352"
+ },
+ "br-34": {
+  "id": "22577316",
+  "title": "BR \u00b7 32. Open decisions for the owner",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577316"
+ },
+ "br-35": {
+  "id": "22708373",
+  "title": "BR \u00b7 33. Glossary",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708373"
+ },
+ "br-36": {
+  "id": "22511801",
+  "title": "BR \u00b7 Appendix A Traceability: every Postman documentation page to a feature",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511801"
+ },
+ "br-37": {
+  "id": "22577336",
+  "title": "BR \u00b7 Appendix B Feature index",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577336"
+ },
+ "design": {
+  "id": "22577436",
+  "title": "Design",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577436"
+ },
+ "home": {
+  "id": "22642802",
+  "title": "API Client Home"
+ },
+ "infra": {
+  "id": "22708393",
+  "title": "Infrastructure (Architecture)",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708393"
+ },
+ "infra-00": {
+  "id": "22577356",
+  "title": "Infra \u00b7 0. Purpose and scope",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577356"
+ },
+ "infra-01": {
+  "id": "22511821",
+  "title": "Infra \u00b7 1. Architecture drivers",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511821"
+ },
+ "infra-02": {
+  "id": "22643123",
+  "title": "Infra \u00b7 2. Architecture overview",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643123"
+ },
+ "infra-03": {
+  "id": "22643143",
+  "title": "Infra \u00b7 3. Technology stack",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643143"
+ },
+ "infra-04": {
+  "id": "22511842",
+  "title": "Infra \u00b7 4. Process model",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511842"
+ },
+ "infra-05": {
+  "id": "22708413",
+  "title": "Infra \u00b7 5. Code organisation",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708413"
+ },
+ "infra-06": {
+  "id": "22577376",
+  "title": "Infra \u00b7 6. Design patterns used on purpose",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577376"
+ },
+ "infra-07": {
+  "id": "22511862",
+  "title": "Infra \u00b7 7. Core domain model",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511862"
+ },
+ "infra-08": {
+  "id": "22643163",
+  "title": "Infra \u00b7 8. Request execution pipeline",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643163"
+ },
+ "infra-09": {
+  "id": "22708434",
+  "title": "Infra \u00b7 9. Script sandbox",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708434"
+ },
+ "infra-10": {
+  "id": "22708454",
+  "title": "Infra \u00b7 9a. Feature engines (added by the audit)",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708454"
+ },
+ "infra-11": {
+  "id": "22643184",
+  "title": "Infra \u00b7 10. Data architecture",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643184"
+ },
+ "infra-12": {
+  "id": "22511882",
+  "title": "Infra \u00b7 11. User interface architecture",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511882"
+ },
+ "infra-13": {
+  "id": "22643205",
+  "title": "Infra \u00b7 12. Local services",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643205"
+ },
+ "infra-14": {
+  "id": "22577396",
+  "title": "Infra \u00b7 13. CLI architecture",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577396"
+ },
+ "infra-15": {
+  "id": "22643225",
+  "title": "Infra \u00b7 14. Security architecture",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643225"
+ },
+ "infra-16": {
+  "id": "22643246",
+  "title": "Infra \u00b7 15. Quality attributes",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643246"
+ },
+ "infra-17": {
+  "id": "22577416",
+  "title": "Infra \u00b7 16. Engineering standards",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577416"
+ },
+ "infra-18": {
+  "id": "22511902",
+  "title": "Infra \u00b7 17. Build, release and distribution",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511902"
+ },
+ "infra-19": {
+  "id": "22511923",
+  "title": "Infra \u00b7 18. Quality gates, local and CI",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511923"
+ },
+ "infra-20": {
+  "id": "22511943",
+  "title": "Infra \u00b7 19. Testing strategy",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511943"
+ },
+ "infra-21": {
+  "id": "22708474",
+  "title": "Infra \u00b7 20. Feasibility: risks and spikes",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708474"
+ },
+ "infra-22": {
+  "id": "22511963",
+  "title": "Infra \u00b7 21. Architecture Decision Records to create",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511963"
+ },
+ "infra-23": {
+  "id": "22643266",
+  "title": "Infra \u00b7 22. Traceability: business requirements to architecture",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643266"
+ },
+ "infra-24": {
+  "id": "22708494",
+  "title": "Infra \u00b7 23. Open points for the owner",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708494"
+ },
+ "infra-25": {
+  "id": "22643286",
+  "title": "Infra \u00b7 24. Audit of 2026-11-28",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643286"
+ },
+ "plan": {
+  "id": "22708514",
+  "title": "Implementation Plan",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708514"
+ },
+ "plan-p00": {
+  "id": "22577456",
+  "title": "Plan \u00b7 P00 \u00b7 Foundation",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577456"
+ },
+ "plan-p01": {
+  "id": "22577477",
+  "title": "Plan \u00b7 P01 \u00b7 First request as a guest",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577477"
+ },
+ "plan-p02": {
+  "id": "22708534",
+  "title": "Plan \u00b7 P02 \u00b7 Profiles, workspaces and collections",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708534"
+ },
+ "plan-p03": {
+  "id": "22708554",
+  "title": "Plan \u00b7 P03 \u00b7 Variables, environments and settings",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708554"
+ },
+ "plan-p04": {
+  "id": "22577497",
+  "title": "Plan \u00b7 P04 \u00b7 Authorization and network",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577497"
+ },
+ "plan-p05": {
+  "id": "22708574",
+  "title": "Plan \u00b7 P05 \u00b7 Scripts and tests",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708574"
+ },
+ "plan-p06": {
+  "id": "22511984",
+  "title": "Plan \u00b7 P06 \u00b7 Collection runner and CLI",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22511984"
+ },
+ "plan-p07": {
+  "id": "22708594",
+  "title": "Plan \u00b7 P07 \u00b7 Import, export and Git",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708594"
+ },
+ "plan-p08": {
+  "id": "22643326",
+  "title": "Plan \u00b7 P08 \u00b7 Vault and secret safety",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643326"
+ },
+ "plan-p09": {
+  "id": "22577518",
+  "title": "Plan \u00b7 P09 \u00b7 GraphQL, SOAP, sockets and event streams",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577518"
+ },
+ "plan-p10": {
+  "id": "22708615",
+  "title": "Plan \u00b7 P10 \u00b7 gRPC",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708615"
+ },
+ "plan-p11": {
+  "id": "22577538",
+  "title": "Plan \u00b7 P11 \u00b7 Real-time messaging",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577538"
+ },
+ "plan-p12": {
+  "id": "22708636",
+  "title": "Plan \u00b7 P12 \u00b7 Kafka, MCP and webhooks",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708636"
+ },
+ "plan-p13": {
+  "id": "22708656",
+  "title": "Plan \u00b7 P13 \u00b7 Mocks and simulation",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708656"
+ },
+ "plan-p14": {
+  "id": "22512004",
+  "title": "Plan \u00b7 P14 \u00b7 API design and documentation",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22512004"
+ },
+ "plan-p15": {
+  "id": "22708676",
+  "title": "Plan \u00b7 P15 \u00b7 Performance, datasets and schedules",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708676"
+ },
+ "plan-p16": {
+  "id": "22512025",
+  "title": "Plan \u00b7 P16 \u00b7 Traffic capture",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22512025"
+ },
+ "plan-p17": {
+  "id": "22643346",
+  "title": "Plan \u00b7 P17 \u00b7 Flows",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643346"
+ },
+ "plan-p18": {
+  "id": "22577558",
+  "title": "Plan \u00b7 P18 \u00b7 Editor extension and developer resources",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22577558"
+ },
+ "plan-p19": {
+  "id": "22643366",
+  "title": "Plan \u00b7 P19 \u00b7 Release readiness",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643366"
+ },
+ "plan-p20": {
+  "id": "22512045",
+  "title": "Plan \u00b7 P20 \u00b7 Ready-made collections of real APIs",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22512045"
+ },
+ "plan-p99": {
+  "id": "22708696",
+  "title": "Plan \u00b7 P99 \u00b7 Deferred backlog",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22708696"
+ },
+ "plan-trace": {
+  "id": "22643306",
+  "title": "Plan \u00b7 Traceability",
+  "url": "https://jooservices.atlassian.net/wiki/spaces/APIC/pages/22643306"
+ }
+}
