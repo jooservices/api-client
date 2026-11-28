@@ -20,8 +20,8 @@ export function defaultParams(
 ): KdfParams {
   const encoded = Buffer.from(salt).toString('base64');
   return hasArgon2
-    ? { algorithm: 'argon2id', salt: encoded, memoryKiB: 65536, passes: 3, parallelism: 4 }
-    : { algorithm: 'scrypt', salt: encoded, n: 131072, r: 8, p: 1 };
+    ? { algorithm: 'argon2id', salt: encoded, memoryKiB: 65536, passes: 32, parallelism: 4 }
+    : { algorithm: 'scrypt', salt: encoded, n: 262144, r: 8, p: 1 };
 }
 
 /** Derives a 256-bit key-encryption key from a password with the stored parameters. */

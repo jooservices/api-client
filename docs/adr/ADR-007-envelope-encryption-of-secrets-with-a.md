@@ -1,6 +1,6 @@
 # ADR-007: Envelope encryption of secrets with a per-profile data key; KDF choice
 
-Status: Proposed (S-04)
+Status: Accepted (spike S-04 done): Argon2id with scrypt fallback
 Date: 2026-11-28
 
 ## Context
@@ -10,6 +10,23 @@ Secrets must never be stored in clear text. See docs/architecture.md section 21 
 ## Decision
 
 Envelope encryption of secrets with a per-profile data key; KDF choice.
+
+## Outcome of the spike (2026-11-28)
+
+`crypto.argon2Sync` is available in Node 24.22.3 on all six targets and inside the Electron 45.5.0 utility process (Node 24.22.3). Time for one derivation on shared CI machines (4 cores), Argon2id with 64 MiB memory and 4 lanes:
+
+| Target | passes for about 0.5 s | measured |
+|---|---|---|
+| macOS arm64 | 32 | 657 ms |
+| Windows x64 | 48 | 644 ms |
+| macOS x64 | 24 | 580 ms |
+| Linux arm64 | 48 | 586 ms |
+| Linux x64 | 32 | 574 ms |
+| Windows arm64 | 48 | 616 ms |
+
+scrypt reached 0.5 s or more at N = 262144 (r = 8, p = 1) on Linux and macOS (510 to 862 ms) and at N = 524288 on Windows (863 and 946 ms).
+
+Decision: new wraps use Argon2id with 64 MiB, 4 lanes and 32 passes (about 0.6 s on these machines; a faster laptop will be quicker); the scrypt fallback uses N = 262144. The parameters are stored with every wrap, so tuning later never breaks existing wraps. A reference laptop was not available; the figures above are CI machines.
 
 ## Consequences
 
