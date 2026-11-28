@@ -9,6 +9,13 @@ export interface KeyValueTableProps {
   readonly label: string;
   readonly rows: readonly Param[];
   readonly onChange: (rows: readonly Param[]) => void;
+  /** Names and common values offered while typing (the Headers tab). */
+  readonly suggestions?: Suggestions;
+}
+
+export interface Suggestions {
+  readonly keys: readonly string[];
+  readonly values: (key: string) => readonly string[];
 }
 
 const isBlank = (row: Param): boolean => row.key === '' && row.value === '' && row.description === '';
@@ -17,7 +24,8 @@ const isBlank = (row: Param): boolean => row.key === '' && row.value === '' && r
  * The table of key-value pairs shared by params, headers and form data: enable checkbox, key, value and description
  * (hideable), a row that is always empty at the end, and a bulk edit view of `key:value` lines.
  */
-export function KeyValueTable({ label, rows, onChange }: KeyValueTableProps): ReactNode {
+export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTableProps): ReactNode {
+  const keyList = `${label}-names`;
   const [bulk, setBulk] = useState(false);
   const [text, setText] = useState('');
   const [description, setDescription] = useState(true);
@@ -69,6 +77,13 @@ export function KeyValueTable({ label, rows, onChange }: KeyValueTableProps): Re
         Bulk Edit
       </button>
       {columns}
+      {suggestions === undefined ? null : (
+        <datalist id={keyList}>
+          {suggestions.keys.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+      )}
       <table>
         <thead>
           <tr>
@@ -101,6 +116,7 @@ export function KeyValueTable({ label, rows, onChange }: KeyValueTableProps): Re
                   aria-label={`Key ${String(index + 1)}`}
                   placeholder="Key"
                   value={row.key}
+                  {...(suggestions === undefined ? {} : { list: keyList })}
                   onChange={(event) => {
                     update(index, { key: event.target.value });
                   }}
@@ -111,10 +127,18 @@ export function KeyValueTable({ label, rows, onChange }: KeyValueTableProps): Re
                   aria-label={`Value ${String(index + 1)}`}
                   placeholder="Value"
                   value={row.value}
+                  {...(suggestions === undefined ? {} : { list: `${label}-values-${String(index)}` })}
                   onChange={(event) => {
                     update(index, { value: event.target.value });
                   }}
                 />
+                {suggestions === undefined ? null : (
+                  <datalist id={`${label}-values-${String(index)}`}>
+                    {suggestions.values(row.key).map((value) => (
+                      <option key={value} value={value} />
+                    ))}
+                  </datalist>
+                )}
               </td>
               {description ? (
                 <td>

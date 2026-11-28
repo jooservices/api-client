@@ -82,7 +82,17 @@ describe('Send, Cancel and Send and Download', () => {
     render(<MainWindow banner={null} execution={f.api} />);
     url('http://h.test/users/:id');
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(f.sent).toEqual([expect.objectContaining({ method: 'GET', url: 'http://h.test/users/:id', headers: [] })]);
+    const generated: unknown = expect.arrayContaining([
+      { name: 'Host', value: 'h.test' },
+      { name: 'User-Agent', value: 'APIClient/1' },
+    ]);
+    expect(f.sent).toEqual([
+      expect.objectContaining({
+        method: 'GET',
+        url: 'http://h.test/users/:id',
+        headers: generated,
+      }),
+    ]);
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('Sending…');
     f.finish(0, done);

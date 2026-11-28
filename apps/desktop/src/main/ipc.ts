@@ -1,4 +1,5 @@
 import type { SessionService } from '@api-client/profiles';
+import type { HeaderPresets } from '@api-client/network';
 import type { CustomMethods } from '@api-client/requests';
 import type { WorkspaceService } from '@api-client/workspaces';
 import { Router } from '@api-client/ipc';
@@ -16,6 +17,7 @@ import { requestMethodsListChannel, requestMethodsRememberChannel } from '../sha
 import { profilesCheckChannel, profilesCreateChannel, profilesListChannel } from '../shared/profile-channels.js';
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
+import { registerNetworkChannels } from './network-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
 import type { ExecutorClient } from './executor/client.js';
@@ -43,6 +45,7 @@ export function registerIpc(
   session: SessionService,
   methods: CustomMethods,
   workspaces: WorkspaceService,
+  presets: HeaderPresets,
   execution: { readonly executor: ExecutorClient; readonly host: ExecutionHost },
 ): void {
   const router = new Router({
@@ -65,6 +68,7 @@ export function registerIpc(
     Promise.resolve({ methods: methods.remember(profileId(session), method) }),
   );
   registerWorkspaceChannels(router, workspaces, () => profileId(session));
+  registerNetworkChannels(router, presets, () => profileId(session));
   registerExecution(router, execution.executor, execution.host);
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();

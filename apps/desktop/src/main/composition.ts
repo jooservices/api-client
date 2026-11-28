@@ -9,6 +9,8 @@ import {
   SqliteProfileRepository,
   profileMigrations,
 } from '@api-client/profiles';
+import { HeaderPresets } from '@api-client/network';
+import { SqliteHeaderPresetRepository, networkMigrations } from '@api-client/network/adapters';
 import { CustomMethods } from '@api-client/requests';
 import { SqliteCustomMethodRepository, requestMigrations } from '@api-client/requests/adapters';
 import {
@@ -38,6 +40,13 @@ export function createCustomMethods(env: Env): CustomMethods {
   return new CustomMethods(new SqliteCustomMethodRepository(openConnection(databasePath(env))));
 }
 
+/** The header presets of the profiles, kept in the same database as the sessions. */
+export function createHeaderPresets(env: Env): HeaderPresets {
+  return new HeaderPresets(new SqliteHeaderPresetRepository(openConnection(databasePath(env))), {
+    next: () => randomUUID(),
+  });
+}
+
 /** The workspaces of the profiles, kept in the same database as the sessions. */
 export function createWorkspaces(env: Env): WorkspaceService {
   const connection = openConnection(databasePath(env));
@@ -56,7 +65,13 @@ export async function createSession(env: Env): Promise<SessionService> {
   const path = databasePath(env);
   mkdirSync(dirname(path), { recursive: true });
   const processStartedAt = new Date();
-  await migrate(path, [...platformMigrations, ...profileMigrations, ...requestMigrations, ...workspaceMigrations]);
+  await migrate(path, [
+    ...platformMigrations,
+    ...profileMigrations,
+    ...requestMigrations,
+    ...workspaceMigrations,
+    ...networkMigrations,
+  ]);
   const connection = openConnection(path);
   return new SessionService(
     {

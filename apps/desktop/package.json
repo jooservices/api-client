@@ -19,7 +19,8 @@
     "@api-client/requests": "workspace:*",
     "@api-client/workspaces": "workspace:*",
     "@api-client/execution": "workspace:*",
-    "@api-client/protocols": "workspace:*"
+    "@api-client/protocols": "workspace:*",
+    "@api-client/network": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.3",

@@ -1,0 +1,113 @@
+import {
+  appendHeaders,
+  resolveHeaders,
+  suggestHeaderNames,
+  suggestHeaderValues,
+  urlToSend,
+  CALCULATED,
+  type DraftChange,
+  type HttpRequest,
+  type Param,
+} from '@api-client/requests';
+import { MenuButton } from '@api-client/ui';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { HiddenHeaders } from './hidden-headers.js';
+import { KeyValueTable, type Suggestions } from './key-value-table.js';
+import type { Preset, PresetsApi } from './presets-api.js';
+import { PresetsManager } from './presets-manager.js';
+
+const SUGGESTIONS: Suggestions = { keys: suggestHeaderNames(''), values: suggestHeaderValues };
+
+export interface HeadersPanelProps {
+  readonly request: HttpRequest;
+  readonly edit: (change: DraftChange) => void;
+  /** Presets of the profile; without it the Presets menu is not offered. */
+  readonly presets?: PresetsApi | undefined;
+}
+
+/** Lines that say which header wins when the user wrote one that the client also generates. */
+function overrides(request: HttpRequest): string[] {
+  return resolveHeaders(request, { url: urlToSend(request), token: CALCULATED })
+    .entries.filter((entry) => entry.status === 'overridden')
+    .map((entry) => `${entry.name}: your value wins over the generated one`);
+}
+
+/** The Headers tab: the table with suggestions, the hidden headers, the override notes and the presets menu. */
+export function HeadersPanel({ request, edit, presets }: HeadersPanelProps): ReactNode {
+  const [hidden, setHidden] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const [saved, setSaved] = useState<readonly Preset[]>([]);
+  const reload = useCallback((): void => {
+    void presets?.list().then(setSaved);
+  }, [presets]);
+  useEffect(reload, [reload]);
+  const notes = overrides(request);
+  return (
+    <div>
+      {presets === undefined ? null : (
+        <MenuButton
+          label="Presets"
+          items={[
+            ...saved.map((preset) => ({
+              label: `Apply ${preset.name}`,
+              onSelect: () => {
+                edit({ kind: 'headers', headers: appendHeaders(request.headers, preset.headers) });
+              },
+            })),
+            {
+              label: 'Manage Presets',
+              onSelect: () => {
+                setManaging(true);
+              },
+            },
+          ]}
+        >
+          Presets
+        </MenuButton>
+      )}
+      <label>
+        <input
+          type="checkbox"
+          checked={hidden}
+          onChange={(event) => {
+            setHidden(event.target.checked);
+          }}
+        />
+        Hidden headers
+      </label>
+      <KeyValueTable
+        label="Headers"
+        rows={request.headers}
+        suggestions={SUGGESTIONS}
+        onChange={(headers: readonly Param[]) => {
+          edit({ kind: 'headers', headers });
+        }}
+      />
+      {notes.length === 0 ? null : (
+        <ul aria-label="Overridden headers">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
+      {hidden ? (
+        <HiddenHeaders
+          request={request}
+          onToggle={(name, disabled) => {
+            edit({ kind: 'generatedHeader', name, disabled });
+          }}
+        />
+      ) : null}
+      {managing && presets !== undefined ? (
+        <PresetsManager
+          api={presets}
+          presets={saved}
+          onChanged={reload}
+          onClose={() => {
+            setManaging(false);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
