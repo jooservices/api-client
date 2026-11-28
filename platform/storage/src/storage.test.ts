@@ -149,9 +149,11 @@ describe('migrations', () => {
 
   it('Given an applied migration this build does not have, when verified, then it fails with UNKNOWN_MIGRATION', () => {
     const known = withChecksums([m1, { ...m2, version: 3 }]);
-    expect(failure(() => verifyApplied([{ version: 2, name: 'x', checksum: 'x' }], known)).code).toBe(
-      'UNKNOWN_MIGRATION',
-    );
+    expect(
+      failure(() => {
+        verifyApplied([{ version: 2, name: 'x', checksum: 'x' }], known);
+      }).code,
+    ).toBe('UNKNOWN_MIGRATION');
   });
 
   it('Given the platform migrations, when applied, then change notices can be recorded and read', async () => {

@@ -3,10 +3,10 @@
   "ignoreBinaries": ["gitleaks"],
   "workspaces": {
     ".": {
-      "entry": ["tools/*.mjs", "tests/**/*.test.mjs"],
+      "entry": ["tools/*.mjs", "tests/**/*.test.mjs", "tools/codegen.ts"],
       "project": ["tools/**", "tests/**"],
-      "ignore": ["tests/fixtures/**"],
-      "ignoreDependencies": ["@commitlint/cli", "dependency-cruiser", "jscpd", "markdownlint-cli2", "prettier"]
+      "ignore": ["tests/fixtures/**", "**/generated/**"],
+      "ignoreDependencies": ["@commitlint/cli", "dependency-cruiser", "jscpd", "tsx", "markdownlint-cli2", "prettier"]
     }
   }
 }

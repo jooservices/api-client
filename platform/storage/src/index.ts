@@ -6,3 +6,4 @@ export { migrate, type Migration, type MigrationResult } from './migrate.js';
 export { platformMigrations } from './migrations.js';
 export { isOnNetworkFileSystem, type Platform } from './network-fs.js';
 export { unitOfWork, type RetryOptions } from './unit-of-work.js';
+export { generateSchemaTypes } from './schema-types.js';
