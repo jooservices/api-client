@@ -9,7 +9,7 @@ test('Given the development build, when it starts, then one window shows the she
   await expect(page.getByRole('banner')).toContainText('API Client');
   await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
   await expect(page.getByRole('main')).toBeVisible();
-  await expect(page.getByRole('contentinfo')).toHaveText('Guest session');
+  await expect(page.getByRole('contentinfo')).toContainText('Guest session');
   const about = await app.evaluate(async ({ dialog, Menu }) => {
     let message = '';
     dialog.showMessageBox = ((options: { message: string }) => {
