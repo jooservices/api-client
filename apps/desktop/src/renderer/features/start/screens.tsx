@@ -1,21 +1,32 @@
 import { Dialog } from '@api-client/ui';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { ProfileSummary } from '../profiles/api.js';
+import { ProfileList } from '../profiles/profile-list.js';
 
-export function StartScreen({ onContinue }: { readonly onContinue: () => void }): ReactNode {
+export interface StartScreenProps {
+  readonly profiles: readonly ProfileSummary[];
+  readonly onContinue: () => void;
+  readonly onCreateProfile: () => void;
+}
+
+/** The first screen: existing profiles (the default one selected), Continue as guest and Create profile. */
+export function StartScreen({ profiles, onContinue, onCreateProfile }: StartScreenProps): ReactNode {
+  const [selected, setSelected] = useState(profiles.find((profile) => profile.isDefault === true)?.id);
   return (
     <main
       aria-labelledby="start-title"
       style={{ maxWidth: 560, margin: '10vh auto', display: 'grid', gap: 'var(--space-3)' }}
     >
       <h1 id="start-title">API Client</h1>
+      <ProfileList profiles={profiles} selected={selected} onSelect={setSelected} />
       <p>Guest work is deleted when the session ends.</p>
       <button type="button" onClick={onContinue}>
         Continue as guest
       </button>
-      <button type="button" disabled title="Available with profiles">
+      <button type="button" disabled title="Available with sign in">
         Sign in
       </button>
-      <button type="button" disabled title="Available with profiles">
+      <button type="button" onClick={onCreateProfile}>
         Create profile
       </button>
     </main>

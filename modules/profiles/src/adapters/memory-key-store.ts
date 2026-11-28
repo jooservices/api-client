@@ -1,12 +1,16 @@
 import { generateDataKey, zero } from '@api-client/crypto';
 import type { KeyStore } from '../application/index.js';
 
-/** Guest data keys in memory only; clearing a key overwrites it. */
+/** Data keys in memory only; clearing a key overwrites it. */
 export class MemoryKeyStore implements KeyStore {
   private readonly keys = new Map<string, Buffer>();
 
   public generate(profileId: string): void {
     this.keys.set(profileId, generateDataKey());
+  }
+
+  public set(profileId: string, key: Uint8Array): void {
+    this.keys.set(profileId, Buffer.from(key));
   }
 
   public has(profileId: string): boolean {

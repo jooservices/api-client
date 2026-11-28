@@ -1,6 +1,6 @@
 # ADR-007: Envelope encryption of secrets with a per-profile data key; KDF choice
 
-Status: Accepted (spike S-04 done): Argon2id with scrypt fallback
+Status: Accepted (spike S-04 done, corrected by APIC-23): scrypt by default, Argon2id when asked for
 Date: 2026-11-28
 
 ## Context
@@ -27,6 +27,8 @@ Envelope encryption of secrets with a per-profile data key; KDF choice.
 scrypt reached 0.5 s or more at N = 262144 (r = 8, p = 1) on Linux and macOS (510 to 862 ms) and at N = 524288 on Windows (863 and 946 ms).
 
 Decision: new wraps use Argon2id with 64 MiB, 4 lanes and 32 passes (about 0.6 s on these machines; a faster laptop will be quicker); the scrypt fallback uses N = 262144. The parameters are stored with every wrap, so tuning later never breaks existing wraps. A reference laptop was not available; the figures above are CI machines.
+
+Correction (APIC-23): Electron's crypto is BoringSSL. In the Electron 45.5.0 main process `crypto.argon2Sync` is a function but a call throws "Argon2 algorithm not supported", so the availability check above was incomplete. The desktop app and the CLI share one database and must derive the same key, so new wraps use scrypt (N = 262144, r = 8, p = 1, about 0.5 to 0.9 s on the measured machines) everywhere. Argon2id stays supported for stored parameters and is selected only on request (`defaultParams(salt, true)`); the stored parameters decide how a wrap is opened.
 
 ## Consequences
 

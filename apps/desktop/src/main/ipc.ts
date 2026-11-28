@@ -10,6 +10,7 @@ import {
   startGuestChannel,
   versionsChannel,
 } from '../shared/channels.js';
+import { profilesCheckChannel, profilesCreateChannel, profilesListChannel } from '../shared/profile-channels.js';
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 
@@ -37,6 +38,9 @@ export function registerIpc(devOrigin: string | undefined, session: SessionServi
   router.register(startGuestChannel, () => Promise.resolve(session.startGuest()));
   router.register(recoverChannel, () => Promise.resolve(session.recover()));
   router.register(declineRecoveryChannel, () => Promise.resolve(session.declineRecovery()));
+  router.register(profilesListChannel, () => Promise.resolve({ profiles: session.listProfiles() }));
+  router.register(profilesCheckChannel, (form) => Promise.resolve(session.checkForm(form)));
+  router.register(profilesCreateChannel, (input) => Promise.resolve(session.createProfile(input)));
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();
     setImmediate(() => {

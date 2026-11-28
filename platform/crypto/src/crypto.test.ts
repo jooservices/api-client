@@ -103,7 +103,7 @@ describe('key derivation', () => {
 
   it('Given a runtime with and without Argon2, when choosing parameters, then Argon2id or scrypt is stored with the salt', () => {
     expect(defaultParams(Buffer.from('s'), true).algorithm).toBe('argon2id');
-    expect(defaultParams(Buffer.from('s'), false).algorithm).toBe('scrypt');
+    expect(defaultParams(Buffer.from('s')).algorithm).toBe('scrypt');
     expect(defaultParams().salt).not.toBe(defaultParams().salt);
   });
 

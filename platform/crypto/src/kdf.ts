@@ -13,13 +13,14 @@ export type KdfParams =
 
 const KEY_BYTES = 32;
 
-/** Parameters for a new wrap: Argon2id when the runtime has it, otherwise scrypt. */
-export function defaultParams(
-  salt: Uint8Array = crypto.randomBytes(16),
-  hasArgon2: boolean = typeof crypto.argon2Sync === 'function',
-): KdfParams {
+/**
+ * Parameters for a new wrap: scrypt, which every runtime of the product has. Electron's crypto (BoringSSL) exposes
+ * `argon2Sync` but throws "Argon2 algorithm not supported", and the desktop app and the CLI share one database, so
+ * Argon2id is used only when asked for (ADR-007).
+ */
+export function defaultParams(salt: Uint8Array = crypto.randomBytes(16), preferArgon2 = false): KdfParams {
   const encoded = Buffer.from(salt).toString('base64');
-  return hasArgon2
+  return preferArgon2
     ? { algorithm: 'argon2id', salt: encoded, memoryKiB: 65536, passes: 32, parallelism: 4 }
     : { algorithm: 'scrypt', salt: encoded, n: 262144, r: 8, p: 1 };
 }

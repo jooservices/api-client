@@ -110,9 +110,9 @@ vi.mock('electron', () => {
 
 const { start } = await import('./start.js');
 
-function ipcCall(channel: string): Promise<unknown> {
+function ipcCall(channel: string, request: unknown = {}): Promise<unknown> {
   if (state.ipcHandler === undefined) throw new Error('No ipc handler is registered.');
-  return state.ipcHandler({ senderFrame: { url: 'app://bundle/index.html' } }, channel, {});
+  return state.ipcHandler({ senderFrame: { url: 'app://bundle/index.html' } }, channel, request);
 }
 
 function fresh(): string {
@@ -282,5 +282,24 @@ describe('start', () => {
     expect(await call('session.recover')).toMatchObject({ ok: true, value: { state: 'guest', abandoned: 0 } });
     await start();
     expect(await call('session.declineRecovery')).toMatchObject({ ok: true, value: { abandoned: 0 } });
+  });
+
+  it('Given the profile channels, when a form is checked and a profile is created, then the reasons come back, the profile is listed and the session is signed in', async () => {
+    await start();
+    const form = { displayName: 'Ann', username: 'ann', password: 'correct horse battery' };
+    expect(await ipcCall('profiles.list')).toEqual({ ok: true, value: { profiles: [] } });
+    expect(await ipcCall('profiles.check', { ...form, password: 'x' })).toMatchObject({
+      ok: true,
+      value: { errors: { password: 'Use at least 8 characters.' } },
+    });
+    const created = await ipcCall('profiles.create', { ...form, staySignedIn: false });
+    expect(created).toMatchObject({
+      ok: true,
+      value: { ok: true, snapshot: { state: 'signedIn', profile: { username: 'ann', isDefault: true } } },
+    });
+    expect(await ipcCall('profiles.create', { ...form, password: 'x', staySignedIn: false })).toMatchObject({
+      ok: false,
+    });
+    expect(await ipcCall('profiles.list')).toMatchObject({ ok: true, value: { profiles: [{ username: 'ann' }] } });
   });
 });

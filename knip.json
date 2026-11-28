@@ -19,7 +19,7 @@
     "apps/desktop": {
       "entry": ["e2e/*.e2e.ts"],
       "project": ["src/**", "e2e/**", "scripts/**"],
-      "ignoreDependencies": ["better-sqlite3", "electron-builder"]
+      "ignoreDependencies": ["electron-builder"]
     }
   }
 }
