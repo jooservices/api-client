@@ -22,6 +22,7 @@ function fake(
   let closeListener: (() => void) | undefined;
   const results: Record<string, unknown> = {
     'profiles.list': { profiles: [] },
+    'workspaces.list': { recent: [], all: [] },
     'session.startGuest': { state: 'guest', profile, abandoned: 0 },
     'session.recover': { state: 'guest', profile, abandoned: 0 },
     'session.declineRecovery': { state: 'start', abandoned: 0 },
