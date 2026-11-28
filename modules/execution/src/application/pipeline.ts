@@ -10,6 +10,8 @@ export interface SendInput {
   readonly url: string;
   readonly headers?: readonly Header[];
   readonly timeoutMs?: number;
+  /** The request body as bytes; the caller supplies Content-Type and Content-Length as headers. */
+  readonly body?: Uint8Array;
 }
 
 export interface PrepareStage {
@@ -29,6 +31,7 @@ export function snapshotOf(input: SendInput): ExecutionContext {
     url: input.url,
     headers: (input.headers ?? []).map((header) => ({ ...header })),
     timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    ...(input.body === undefined ? {} : { body: input.body }),
   };
 }
 

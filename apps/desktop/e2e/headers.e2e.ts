@@ -1,26 +1,7 @@
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { rows } from './database.js';
+import { echoServer } from './echo-server.js';
 import { exit, launch } from './launch.js';
-
-/** A local server that keeps the headers of the last request it received and answers with a short body. */
-async function server(): Promise<{ base: string; last: () => Record<string, string>; close: () => void }> {
-  let received: Record<string, string> = {};
-  const http = createServer((request, response) => {
-    received = Object.fromEntries(Object.entries(request.headers).map(([name, value]) => [name, String(value)]));
-    response.end('ok');
-  });
-  await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
-  return {
-    base: `http://127.0.0.1:${String((http.address() as AddressInfo).port)}`,
-    last: () => received,
-    close: () => {
-      http.closeAllConnections();
-      http.close();
-    },
-  };
-}
 
 async function guestWindow(): Promise<Awaited<ReturnType<typeof launch>>> {
   const launched = await launch();
@@ -55,7 +36,7 @@ test('Given the hidden headers, when they are shown, then each generated header 
 });
 
 test('Given a preset of three headers, a switched-off generated header and an override, when the request is sent, then the server receives exactly those headers and the guest presets go with the session', async () => {
-  const local = await server();
+  const local = await echoServer();
   const { app, page, databasePath } = await guestWindow();
   await page.getByRole('textbox', { name: 'Request URL' }).fill(`${local.base}/echo`);
   await headersTab(page).click();
@@ -81,7 +62,7 @@ test('Given a preset of three headers, a switched-off generated header and an ov
 
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('200 OK');
-  const sent = local.last();
+  const sent = Object.fromEntries(Object.entries(local.last().headers).map(([name, value]) => [name, String(value)]));
   expect(sent['user-agent']).toBe('mine');
   expect(sent['x-one']).toBe('1');
   expect(sent['x-three']).toBe('3');

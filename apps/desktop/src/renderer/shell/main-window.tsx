@@ -249,6 +249,7 @@ function TabPanel({
   onCancel,
   onResolve,
   presets,
+  chooseFiles,
 }: {
   readonly tab: store.Tab;
   readonly request: HttpRequest;
@@ -260,6 +261,7 @@ function TabPanel({
   readonly onCancel: () => void;
   readonly onResolve: (choice: store.ConflictChoice) => void;
   readonly presets?: PresetsApi | undefined;
+  readonly chooseFiles: (multiple: boolean) => Promise<readonly string[]>;
 }): ReactNode {
   return (
     <div role="tabpanel" aria-label={tab.title}>
@@ -279,6 +281,7 @@ function TabPanel({
         onSend={onSend}
         onCancel={onCancel}
         presets={presets}
+        chooseFiles={chooseFiles}
       />
     </div>
   );
@@ -442,6 +445,7 @@ export function MainWindow({
                   apply((s) => store.resolveConflict(s, active.id, choice));
                 }}
                 presets={presets}
+                chooseFiles={executions.chooseFiles}
               />
             )}
             {collectionPage}

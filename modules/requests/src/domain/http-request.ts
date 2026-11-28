@@ -1,3 +1,4 @@
+import { NO_BODY, type Body } from './body.js';
 import { assertValidMethod } from './http-method.js';
 import { mergeQuery, replaceQuery, syncPathVariables, type Param, type PathVariable } from './params.js';
 import { encodeUrl, parseUrl, serializeUrl } from './url.js';
@@ -23,6 +24,8 @@ export interface HttpRequest {
   readonly headers: readonly Param[];
   /** Lower-case names of generated headers the user switched off. */
   readonly disabledGenerated: readonly string[];
+  /** The Body tab: none by default. */
+  readonly body: Body;
   /** After the first save the protocol is fixed. */
   readonly saved: boolean;
 }
@@ -39,6 +42,7 @@ export function newHttpRequest(): HttpRequest {
     encodeUrlAutomatically: true,
     headers: [],
     disabledGenerated: [],
+    body: NO_BODY,
     saved: false,
   };
 }
@@ -71,6 +75,10 @@ export function withGeneratedHeader(request: HttpRequest, name: string, disabled
   const key = name.trim().toLowerCase();
   const others = request.disabledGenerated.filter((candidate) => candidate !== key);
   return { ...request, disabledGenerated: disabled ? [...others, key] : others };
+}
+
+export function withBody(request: HttpRequest, body: Body): HttpRequest {
+  return { ...request, body };
 }
 
 export function withPathVariables(request: HttpRequest, pathVariables: readonly PathVariable[]): HttpRequest {

@@ -24,6 +24,8 @@ export interface RequestEditorProps {
   readonly onCancel?: () => void;
   /** The header presets of the profile (Headers tab). */
   readonly presets?: PresetsApi | undefined;
+  /** Asks the user for files (Body tab). */
+  readonly chooseFiles?: ((multiple: boolean) => Promise<readonly string[]>) | undefined;
 }
 
 const LABELS: Readonly<Record<ProtocolType, string>> = {
@@ -52,6 +54,7 @@ export function RequestEditor({
   onSend,
   onCancel,
   presets,
+  chooseFiles,
 }: RequestEditorProps): ReactNode {
   const edit = (change: DraftChange): void => {
     onChange(updateRequestDraft(request, change));
@@ -137,7 +140,7 @@ export function RequestEditor({
             />
             Encode URL automatically
           </label>
-          <RequestParts request={request} edit={edit} presets={presets} />
+          <RequestParts request={request} edit={edit} presets={presets} chooseFiles={chooseFiles} />
         </>
       ) : (
         <p>The {labelOf(request.protocol)} editor arrives in a later phase.</p>

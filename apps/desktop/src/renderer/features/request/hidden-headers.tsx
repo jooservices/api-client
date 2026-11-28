@@ -1,4 +1,11 @@
-import { CALCULATED, ORIGIN_SOURCES, resolveHeaders, urlToSend, type HttpRequest } from '@api-client/requests';
+import {
+  CALCULATED,
+  ORIGIN_SOURCES,
+  bodyHeaderInfo,
+  resolveHeaders,
+  urlToSend,
+  type HttpRequest,
+} from '@api-client/requests';
 import type { ReactNode } from 'react';
 
 export interface HiddenHeadersProps {
@@ -11,9 +18,11 @@ export interface HiddenHeadersProps {
  * and a mark when a header written by the user wins over the generated one.
  */
 export function HiddenHeaders({ request, onToggle }: HiddenHeadersProps): ReactNode {
-  const generated = resolveHeaders(request, { url: urlToSend(request), token: CALCULATED }).entries.filter(
-    (entry) => entry.origin !== 'user',
-  );
+  const generated = resolveHeaders(request, {
+    url: urlToSend(request),
+    token: CALCULATED,
+    body: bodyHeaderInfo(request.body),
+  }).entries.filter((entry) => entry.origin !== 'user');
   return (
     <table aria-label="Hidden headers">
       <thead>

@@ -1,4 +1,5 @@
 import { copyFile, readFile, rm } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { app, BrowserWindow, dialog, Menu, protocol, session, utilityProcess } from 'electron';
 import { EXECUTION_EVENT } from '../shared/execution-channels.js';
@@ -52,6 +53,14 @@ function executionHost(): ExecutionHost {
       return chosen.canceled ? undefined : chosen.filePath;
     },
     copyFile,
+    readFile,
+    boundary: () => `----APIClientBoundary${randomBytes(12).toString('hex')}`,
+    chooseFiles: async (multiple) => {
+      const chosen = await dialog.showOpenDialog({
+        properties: ['openFile', ...(multiple ? ['multiSelections' as const] : [])],
+      });
+      return chosen.canceled ? [] : chosen.filePaths;
+    },
   };
 }
 

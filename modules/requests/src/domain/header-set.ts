@@ -1,6 +1,9 @@
+import { CALCULATED } from './calculated.js';
 import type { HttpRequest } from './http-request.js';
 import type { Param } from './params.js';
 import { parseUrl } from './url.js';
+
+export { CALCULATED };
 
 /** Who set a header: the user, or the part of the client that generated it. */
 export type HeaderOrigin = 'user' | 'body' | 'auth' | 'cookie' | 'settings' | 'client';
@@ -9,9 +12,6 @@ export interface SentHeader {
   readonly name: string;
   readonly value: string;
 }
-
-/** Shown in place of a value the client computes when the request is sent. */
-export const CALCULATED = '<calculated when request is sent>';
 
 /** Where each origin is set, for the link next to a generated header. */
 export const ORIGIN_SOURCES: Readonly<Record<HeaderOrigin, string>> = {
@@ -28,7 +28,8 @@ export interface HeaderContext {
   readonly url: string;
   /** The client token of this send; `CALCULATED` when the headers are only displayed. */
   readonly token: string;
-  readonly body?: { readonly contentType?: string; readonly length: number };
+  /** Present when the request has a body; the length is unknown (shown as calculated) for multipart and binary. */
+  readonly body?: { readonly contentType?: string; readonly length?: number } | undefined;
   readonly authorization?: string;
   readonly cookie?: string;
 }
@@ -53,7 +54,8 @@ export function generatedHeaders(context: HeaderContext): GeneratedHeader[] {
     if (context.body.contentType !== undefined) {
       list.push({ name: 'Content-Type', value: context.body.contentType, origin: 'body' });
     }
-    list.push({ name: 'Content-Length', value: String(context.body.length), origin: 'body' });
+    const length = context.body.length;
+    list.push({ name: 'Content-Length', value: length === undefined ? CALCULATED : String(length), origin: 'body' });
   }
   if (context.authorization !== undefined) {
     list.push({ name: 'Authorization', value: context.authorization, origin: 'auth' });
