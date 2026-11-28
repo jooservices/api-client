@@ -54,7 +54,7 @@ export async function start(): Promise<void> {
     void dialog.showMessageBox({ type: 'info', title: 'About API Client', message: aboutText(versions()) });
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate(showAbout)));
-  const window = createWindow(devUrl, root, services.session);
+  const window = createWindow(devUrl, root, sessions);
   app.on('second-instance', () => {
     if (window.isMinimized()) window.restore();
     window.focus();

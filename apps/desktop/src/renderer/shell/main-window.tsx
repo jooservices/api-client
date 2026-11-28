@@ -297,7 +297,7 @@ export function MainWindow({
   elements = [],
   onExternalChange,
   methods,
-  workspaces = null,
+  workspaces,
 }: MainWindowProps): ReactNode {
   const [state, setState] = useState<store.TabState>(() => store.openNew(store.emptyTabs));
   const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
