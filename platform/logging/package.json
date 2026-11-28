@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/logging",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Structured logging with redaction"
+}

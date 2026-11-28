@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/capture",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Capture proxy, interceptor bridge, embedded browser, webhook listener"
+}

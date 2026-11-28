@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/process",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Utility-process supervision and message channels"
+}

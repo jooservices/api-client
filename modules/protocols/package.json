@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/protocols",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Protocol adapters: http, graphql, grpc, websocket, socketio, mqtt, kafka, mcp, data, sse, uds"
+}

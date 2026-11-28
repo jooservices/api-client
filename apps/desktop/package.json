@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Electron desktop application: main process, preload, renderer (composition roots and user interface only)"
+}

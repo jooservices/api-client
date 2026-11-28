@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/datasets",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Data sources, views, SQL"
+}

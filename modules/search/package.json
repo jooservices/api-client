@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/search",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Search index and queries"
+}

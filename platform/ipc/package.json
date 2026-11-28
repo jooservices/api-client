@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/ipc",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Typed IPC contracts and router"
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/interop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Importers, exporters, code generators"
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/library",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ready-made collections of real APIs and contract validation"
+}

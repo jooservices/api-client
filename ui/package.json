@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Design system: tokens, primitives, layout, editor wrapper"
+}

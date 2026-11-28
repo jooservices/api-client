@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/storage",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SQLite connection, migrations, unit of work, generated types"
+}

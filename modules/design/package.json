@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/design",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Specifications, validation, generation, sync"
+}

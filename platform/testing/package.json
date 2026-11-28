@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/testing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Test utilities, contract-test harness, fixtures (development only)"
+}
