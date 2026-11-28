@@ -49,7 +49,7 @@ module.exports = {
     {
       name: 'R7-third-party-containment',
       severity: 'error',
-      from: { pathNot: '(/adapters/|^platform/storage/|\\.test\\.ts$)' },
+      from: { pathNot: '(/adapters/|^platform/storage/|^platform/testing/|\\.test\\.ts$)' },
       to: { dependencyTypes: ['npm'], path: LIBS.replace('^', 'node_modules/').replace('$', '') },
     },
     {

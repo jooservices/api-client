@@ -6,13 +6,20 @@
       "entry": ["tools/*.mjs", "tests/**/*.test.mjs", "tools/codegen.ts"],
       "project": ["tools/**", "tests/**"],
       "ignore": ["tests/fixtures/**", "**/generated/**"],
-      "ignoreDependencies": ["@commitlint/cli", "dependency-cruiser", "jscpd", "tsx", "markdownlint-cli2", "prettier"]
+      "ignoreDependencies": [
+        "@commitlint/cli",
+        "dependency-cruiser",
+        "jscpd",
+        "tsx",
+        "markdownlint-cli2",
+        "prettier",
+        "postman-sandbox"
+      ]
     },
     "apps/desktop": {
       "entry": ["e2e/*.e2e.ts"],
       "project": ["src/**", "e2e/**", "scripts/**"],
-      "ignoreDependencies": ["better-sqlite3", "electron-builder"],
-      "ignore": ["stage/**", "out/**"]
+      "ignoreDependencies": ["better-sqlite3", "electron-builder"]
     }
   }
 }

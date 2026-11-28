@@ -19,6 +19,7 @@ export function precheckChecks(root, hasTs = hasTypeScript(root)) {
   const always = [
     { name: 'versions', cmd: 'node', args: ['tools/check-exact-versions.mjs'] },
     { name: 'suppressions', cmd: 'node', args: ['tools/check-suppressions.mjs'] },
+    { name: 'spikes', cmd: 'node', args: ['tools/check-no-spikes.mjs'] },
     { name: 'format', cmd: BIN('prettier'), args: ['--check', '.'] },
     { name: 'markdown', cmd: BIN('markdownlint-cli2'), args: [] },
     { name: 'secrets', cmd: 'gitleaks', args: ['git', '--no-banner', '--redact', '.'] },
