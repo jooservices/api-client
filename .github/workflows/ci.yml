@@ -43,6 +43,8 @@ jobs:
           COMMIT_BASE: origin/${{ github.base_ref }}
         run: make commitlint
       - run: make parity
+      - name: Gate tests on real tools
+        run: make gate-tests
 
   verify:
     name: verify (${{ matrix.os }})

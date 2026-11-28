@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { ROOT, bin, project } from './helpers.mjs';
+import { ROOT, bin, project } from '../helpers.mjs';
 
 const GATES = join(ROOT, 'tests', 'fixtures', 'gates');
 const depcruise = (dir) => bin('depcruise', ['--config', join(ROOT, '.dependency-cruiser.cjs'), '.'], join(GATES, dir));

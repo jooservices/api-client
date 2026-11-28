@@ -1,6 +1,6 @@
 // Fails when a source file contains a suppression comment (hard gate of the engineering principles).
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PATTERNS = [
@@ -15,6 +15,7 @@ const PATTERNS = [
 ];
 const SKIP = new Set(['node_modules', '.git', 'dist', 'out', 'coverage', 'fixtures', 'plan', 'docs', 'design']);
 const SOURCE = /\.(ts|tsx|mjs|js|cjs)$/;
+const posix = (root, file) => relative(root, file).split(sep).join('/');
 const SELF = new Set(['tools/check-suppressions.mjs', 'tests/check-suppressions.test.mjs', 'eslint.config.mjs']);
 
 export function sourceFiles(root, dir = root) {
@@ -22,7 +23,7 @@ export function sourceFiles(root, dir = root) {
     if (SKIP.has(name)) return [];
     const full = join(dir, name);
     if (statSync(full).isDirectory()) return sourceFiles(root, full);
-    return SOURCE.test(name) && !SELF.has(relative(root, full)) ? [full] : [];
+    return SOURCE.test(name) && !SELF.has(posix(root, full)) ? [full] : [];
   });
 }
 
@@ -32,7 +33,7 @@ export function findSuppressions(root) {
     readFileSync(file, 'utf8')
       .split('\n')
       .forEach((line, index) => {
-        if (PATTERNS.some((p) => p.test(line))) found.push(`${relative(root, file)}:${index + 1}: suppression comment`);
+        if (PATTERNS.some((p) => p.test(line))) found.push(`${posix(root, file)}:${index + 1}: suppression comment`);
       });
   }
   return found;
