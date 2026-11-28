@@ -7,10 +7,13 @@
 
 ## Gates
 
-- `make precheck`: exact versions and secret scan. Fast; run before every commit.
-- `make verify`: precheck plus tests with 100 percent line, branch and function coverage.
+- `make precheck`: runs every static gate and prints one digest listing each failure: exact versions, suppression comments, Prettier, markdownlint, Gitleaks, jscpd (100 tokens), knip, and, once TypeScript exists, `tsc`, ESLint (complexity 10, strict type-checked) and dependency-cruiser (rules R1-R8).
+- `make parity`: fails when a CI workflow calls a gate tool directly or a make target that does not exist.
+- `make commitlint`: checks commit messages against the conventional format (base from `COMMIT_BASE`).
+- `make coverage`: tests with 100 percent line, branch and function coverage.
+- `make verify`: precheck, parity and coverage; prints OK. CI runs the same targets.
 
-CI runs the same targets; there is no CI-only check.
+The targets `test-integration`, `smoke`, `e2e`, `sonar` and `codegen` are added by the stories that introduce those stages.
 
 ## Versions
 

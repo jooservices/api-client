@@ -47,36 +47,24 @@
       "name": "unit",
       "group": "test",
       "order": 2,
-      "cmd": "node --test 'tests/**/*.test.mjs'",
-      "changedCmd": "node --test 'tests/**/*.test.mjs'",
+      "cmd": "node --test 'tests/*.test.mjs'",
+      "changedCmd": "node --test 'tests/*.test.mjs'",
       "cwd": ".",
-      "when": [
-        "tools/**",
-        "tests/**",
-        "**/package.json"
-      ],
+      "when": ["tools/**", "tests/**", "**/package.json"],
       "parallel": "",
       "expectedSeconds": 30,
       "requiresServices": []
     }
   ],
-  "testGlobs": [
-    "tests/**/*.test.mjs",
-    "**/*.test.ts"
-  ],
-  "testNamePatterns": [
-    "(?:it|test)\\(\\s*['\"`]([^'\"`]+)['\"`]"
-  ],
+  "testGlobs": ["tests/**/*.test.mjs", "**/*.test.ts"],
+  "testNamePatterns": ["(?:it|test)\\(\\s*['\"`]([^'\"`]+)['\"`]"],
   "commitMessage": {
     "regex": "^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)\\([^()\\r\\n]+\\): [A-Z].*[^.] \\(APIC-[0-9]+\\)$",
     "rules": {
       "requireTicketKeyMatch": true
     }
   },
-  "protectedBranches": [
-    "develop",
-    "main"
-  ],
+  "protectedBranches": ["develop", "main"],
   "ticketKeyRegex": "APIC-[0-9]+",
   "forbiddenPatterns": [
     "//\\s*nolint",
@@ -88,24 +76,9 @@
     "c8 ignore",
     "v8 ignore"
   ],
-  "mechanicalPaths": [
-    "**/*.md",
-    "docs/**",
-    "plan/**"
-  ],
-  "skills": [
-    "engineering-principles",
-    "nodejs-guide",
-    "node-typescript"
-  ],
-  "touchPoints": [
-    "apps/**",
-    "modules/**",
-    "platform/**",
-    "ui/**",
-    "tools/**",
-    "docs/**"
-  ],
+  "mechanicalPaths": ["**/*.md", "docs/**", "plan/**"],
+  "skills": ["engineering-principles", "nodejs-guide", "node-typescript"],
+  "touchPoints": ["apps/**", "modules/**", "platform/**", "ui/**", "tools/**", "docs/**"],
   "reviewers": [
     {
       "provider": "claude",
@@ -128,8 +101,6 @@
     "services": [],
     "envFiles": [],
     "databaseComment": "workspaces-project:api-client",
-    "baselineStages": [
-      "versions"
-    ]
+    "baselineStages": ["versions"]
   }
 }

@@ -1,0 +1,11 @@
+{
+  "threshold": 0,
+  "minTokens": 100,
+  "minLines": 5,
+  "gitignore": true,
+  "absolute": false,
+  "ignore": ["**/node_modules/**", "**/fixtures/**", "pnpm-lock.yaml", "plan/**", "docs/**"],
+  "path": ["apps", "modules", "platform", "ui", "tools", "tests"],
+  "reporters": ["console"],
+  "exitCode": 1
+}

@@ -1,0 +1,48 @@
+import tseslint from 'typescript-eslint';
+
+const TS = ['**/*.ts', '**/*.tsx'];
+const SUPPRESSION = /eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|NOSONAR/;
+
+const noSuppressionComments = {
+  rules: {
+    'no-suppression-comments': {
+      meta: { type: 'problem', schema: [], messages: { found: 'Suppression comments are not allowed.' } },
+      create(context) {
+        return {
+          Program() {
+            for (const comment of context.sourceCode.getAllComments()) {
+              if (SUPPRESSION.test(comment.value)) context.report({ loc: comment.loc, messageId: 'found' });
+            }
+          },
+        };
+      },
+    },
+  },
+};
+
+export default tseslint.config(
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/out/**', 'coverage/**'] },
+  ...[...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked].map((c) => ({
+    ...c,
+    files: TS,
+  })),
+  {
+    files: TS,
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    linterOptions: { reportUnusedDisableDirectives: 'off' },
+    plugins: { local: noSuppressionComments },
+    rules: {
+      complexity: ['error', 10],
+      'local/no-suppression-comments': 'error',
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      'max-depth': ['warn', 4],
+      'max-lines': ['warn', 400],
+      'max-lines-per-function': ['warn', 80],
+      'max-params': ['warn', 4],
+    },
+  },
+);

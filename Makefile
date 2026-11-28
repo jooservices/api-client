@@ -1,21 +1,28 @@
 # Local gates. CI runs exactly these targets (precheck/verify parity).
-.PHONY: precheck verify test coverage versions secrets
+.PHONY: precheck verify test coverage gate-tests commitlint parity
 
-NODE_TEST = node --test --experimental-test-coverage --test-coverage-include='tools/**' \
-	--test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'tests/**/*.test.mjs'
+COVER = node --test --experimental-test-coverage --test-coverage-include='tools/**' \
+	--test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'tests/*.test.mjs'
 
-versions:
-	node tools/check-exact-versions.mjs
-
-secrets:
-	gitleaks git --no-banner --redact .
+precheck:
+	node tools/gates.mjs
 
 test:
-	node --test 'tests/**/*.test.mjs'
+	node --test 'tests/*.test.mjs' 'tests/real/*.test.mjs'
+	npx --no-install vitest run
 
 coverage:
-	$(NODE_TEST)
+	$(COVER)
+	npx --no-install vitest run --coverage
 
-precheck: versions secrets
+gate-tests:
+	node --test 'tests/real/*.test.mjs'
 
-verify: precheck coverage
+parity:
+	node tools/check-parity.mjs
+
+commitlint:
+	npx --no-install commitlint --from "$${COMMIT_BASE:-origin/develop}" --to HEAD
+
+verify: precheck parity coverage gate-tests
+	@echo OK

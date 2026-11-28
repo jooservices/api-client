@@ -34,7 +34,17 @@ jobs:
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${{ steps.versions.outputs.gitleaks }}/gitleaks_${{ steps.versions.outputs.gitleaks }}_linux_x64.tar.gz" | tar -xz gitleaks
           sudo mv gitleaks /usr/local/bin/gitleaks
+      - name: Install dependencies
+        run: npx -y pnpm@12.23.0 install --frozen-lockfile
       - run: make precheck
+      - name: Lint commit messages
+        if: github.event_name == 'pull_request'
+        env:
+          COMMIT_BASE: origin/${{ github.base_ref }}
+        run: make commitlint
+      - run: make parity
+      - name: Gate tests on real tools
+        run: make gate-tests
 
   verify:
     name: verify (${{ matrix.os }})
@@ -53,6 +63,9 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ steps.versions.outputs.node }}
+      - name: Install dependencies
+        shell: bash
+        run: npx -y pnpm@12.23.0 install --frozen-lockfile
       - name: Tests with coverage
         shell: bash
         run: make coverage

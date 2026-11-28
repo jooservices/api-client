@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreBinaries": ["gitleaks"],
+  "workspaces": {
+    ".": {
+      "entry": ["tools/*.mjs", "tests/**/*.test.mjs"],
+      "project": ["tools/**", "tests/**"],
+      "ignore": ["tests/fixtures/**"],
+      "ignoreDependencies": ["@commitlint/cli", "dependency-cruiser", "jscpd", "markdownlint-cli2", "prettier"]
+    }
+  }
+}
