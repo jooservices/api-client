@@ -332,7 +332,18 @@ importers:
 
   modules/performance: {}
 
-  modules/profiles: {}
+  modules/profiles:
+    dependencies:
+      '@api-client/crypto':
+        specifier: workspace:*
+        version: link:../../platform/crypto
+      '@api-client/storage':
+        specifier: workspace:*
+        version: link:../../platform/storage
+    devDependencies:
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/protocols: {}
 
