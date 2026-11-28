@@ -12,6 +12,7 @@ import {
   openConnection,
   platformMigrations,
   readPragmas,
+  sqliteVersion,
   recordChange,
   unitOfWork,
   type Migration,
@@ -73,6 +74,12 @@ describe('connection', () => {
     const connection = openConnection(path, { readonly: true });
     expect(connection.readonly).toBe(true);
     connection.close();
+  });
+});
+
+describe('sqlite version', () => {
+  it('Given the driver, when asked, then the linked SQLite version is a dotted number', () => {
+    expect(sqliteVersion()).toMatch(/^\d+\.\d+\.\d+/);
   });
 });
 

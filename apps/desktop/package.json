@@ -3,5 +3,26 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Electron desktop application: main process, preload, renderer (composition roots and user interface only)"
+  "description": "API Client desktop application",
+  "main": "out/main/index.js",
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@api-client/ipc": "workspace:*",
+    "@api-client/ui": "workspace:*",
+    "@api-client/storage": "workspace:*",
+    "zod": "4.6.7",
+    "better-sqlite3": "13.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron-vite": "6.0.0",
+    "vite": "8.4.0",
+    "@electron/fuses": "2.1.3",
+    "electron-builder": "26.18.0",
+    "@playwright/test": "1.65.1"
+  },
+  "author": "JOOservices"
 }

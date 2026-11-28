@@ -34,3 +34,13 @@ export function readPragmas(connection: Connection): Record<string, string | num
     busy_timeout: read('busy_timeout'),
   };
 }
+
+/** The version of the SQLite library that is linked into the driver. */
+export function sqliteVersion(): string {
+  const connection = new Database(':memory:');
+  try {
+    return (connection.prepare('SELECT sqlite_version() AS v').get() as { v: string }).v;
+  } finally {
+    connection.close();
+  }
+}

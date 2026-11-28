@@ -6,3 +6,7 @@ design
 tests/fixtures
 coverage
 generated
+release
+release-e2e
+out
+test-results
