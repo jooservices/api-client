@@ -9,7 +9,7 @@ export interface ShortcutActions {
 }
 
 /** Runs the command of a key press (tabs, search, Send); the handlers used are always the latest ones. */
-export function runCommand(command: TabCommand, actions: ShortcutActions): void {
+function runCommand(command: TabCommand, actions: ShortcutActions): void {
   if (command === 'searchTabs') actions.search();
   else if (command === 'sendRequest') actions.send();
   else if (command === 'newTab') actions.apply(store.openNew);

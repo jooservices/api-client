@@ -4,7 +4,7 @@ import { z } from 'zod';
 const header = z.object({ name: z.string(), value: z.string() });
 const kind = z.enum(['dns', 'refused', 'timeout', 'tls', 'network', 'invalid']);
 
-export const sendInput = z.object({
+const sendInput = z.object({
   requestId: z.string().min(1),
   method: z.string(),
   url: z.string(),

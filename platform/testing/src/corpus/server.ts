@@ -59,9 +59,12 @@ async function route(request: IncomingMessage, response: ServerResponse, url: UR
   } else if (url.pathname === '/stream') {
     await streamMegabytes(response, Number(url.searchParams.get('mb') ?? '1'));
   } else if (url.pathname === '/delay') {
-    setTimeout(() => {
-      echo(request, response, url, body);
-    }, Number(url.searchParams.get('ms') ?? '100'));
+    setTimeout(
+      () => {
+        echo(request, response, url, body);
+      },
+      Number(url.searchParams.get('ms') ?? '100'),
+    );
   } else {
     if (url.pathname === '/cookie') response.setHeader('set-cookie', ['session=abc123; Path=/']);
     echo(request, response, url, body);

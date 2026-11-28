@@ -22,6 +22,10 @@ The compatibility corpus seed (`platform/testing/src/corpus`: 15 cases, one per 
 - Not covered by the seed: NTLM (needs a challenge exchange), OAuth 2.0 token acquisition and the remaining signature schemes; they are added with the authorization stories (P05).
 - Other operating systems were not measured for S-02; the corpus runs in CI on all three through the unit tests.
 
+## Decision of the execution core (APIC-278)
+
+The HTTP adapter of the request pipeline is written on Node's own `http` and `https` modules (`modules/protocols/src/http`), not on postman-runtime. postman-runtime boots a script sandbox for each run (median 391 ms in the spike), which cannot meet the 10 ms overhead before the socket write, and its `run.abort()` does not stop a request in flight, which the cancel control needs. The adapter streams the body to a file with backpressure (a 200 MB response keeps memory under 150 MB), reports typed errors (dns, refused, timeout, tls, network) and masks credential headers in its events. postman-runtime stays the engine for scripts and authorization, which are added by the script and authorization stories. Every adapter must pass the shared protocol contract (`@api-client/execution/contract`).
+
 ## Consequences
 
 Enforced by the gates of `make verify` where it can be checked mechanically. A change needs a new ADR that supersedes this one. Proposed decisions are confirmed or changed by the spike named in their status before the first code that depends on them.
