@@ -356,7 +356,18 @@ importers:
 
   modules/protocols: {}
 
-  modules/requests: {}
+  modules/requests:
+    dependencies:
+      '@api-client/storage':
+        specifier: workspace:*
+        version: link:../../platform/storage
+    devDependencies:
+      '@api-client/profiles':
+        specifier: workspace:*
+        version: link:../profiles
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/runner: {}
 
