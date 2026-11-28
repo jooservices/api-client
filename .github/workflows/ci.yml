@@ -47,13 +47,44 @@ jobs:
         run: make gate-tests
 
   verify:
-    name: verify (${{ matrix.os }})
+    name: verify (${{ matrix.os }}, ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - { os: ubuntu-latest, node: node }
+          - { os: macos-latest, node: node }
+          - { os: windows-latest, node: node }
+          - { os: ubuntu-latest, node: nodeCli }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read versions
+        id: versions
+        shell: bash
+        env:
+          NODE_KEY: ${{ matrix.node }}
+        run: echo "node=$(node -p "require('./versions.json')[process.env.NODE_KEY]")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.versions.outputs.node }}
+      - name: Install dependencies
+        shell: bash
+        run: npx -y pnpm@12.23.0 install --frozen-lockfile
+      - name: Tests with coverage
+        shell: bash
+        run: make coverage
+
+  verify-arm64:
+    name: verify arm64 (${{ matrix.os }})
+    if: github.event_name == 'push'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, windows-11-arm, macos-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Read versions
@@ -73,10 +104,12 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [precheck, verify]
+    needs: [precheck, verify, verify-arm64]
     runs-on: ubuntu-latest
     steps:
       - name: Every required job succeeded
         run: |
           test "${{ needs.precheck.result }}" = "success"
           test "${{ needs.verify.result }}" = "success"
+          test "${{ needs.verify-arm64.result }}" != "failure"
+          test "${{ needs.verify-arm64.result }}" != "cancelled"

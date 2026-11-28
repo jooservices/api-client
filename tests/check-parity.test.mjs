@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkParity, makeTargets, run, runCommands } from '../tools/check-parity.mjs';
-import { project, tool } from './helpers.mjs';
+import { ROOT, project, tool } from './helpers.mjs';
 
 const makefile = 'precheck:\n\tx\nverify: precheck\n\ty\n.PHONY: precheck\n';
 const workflow = (command) => `jobs:\n  a:\n    steps:\n      - run: ${command}\n`;
@@ -57,4 +57,8 @@ test('Given the command line, when the parity is broken then it exits 1, otherwi
   assert.equal(tool('check-parity.mjs', [bad]).status, 1);
   const good = project({ Makefile: makefile, '.github/workflows/ci.yml': workflow('make verify') });
   assert.equal(tool('check-parity.mjs', [], good).status, 0);
+});
+
+test('Given the real CI definition of this repository, when checked, then it only calls make targets', () => {
+  assert.deepEqual(run(ROOT), []);
 });
