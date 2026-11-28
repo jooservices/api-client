@@ -41,7 +41,8 @@ describe('update request draft', () => {
     request = updateRequestDraft(request, { kind: 'method', method: 'POST' });
     request = updateRequestDraft(request, { kind: 'name', name: 'Create' });
     request = updateRequestDraft(request, { kind: 'encoding', encodeUrlAutomatically: false });
-    expect(request).toMatchObject({ method: 'POST', name: 'Create', encodeUrlAutomatically: false });
+    request = updateRequestDraft(request, { kind: 'verifyTls', verifyTls: false });
+    expect(request).toMatchObject({ method: 'POST', name: 'Create', encodeUrlAutomatically: false, verifyTls: false });
     expect(() => updateRequestDraft(request, { kind: 'method', method: 'no good' })).toThrow(InvalidMethodError);
   });
 });

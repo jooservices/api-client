@@ -1,0 +1,215 @@
+import { CodeView } from '@api-client/ui';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { Engine } from './engine.js';
+import { FilterBar } from './filter-bar.js';
+import type { FilterOutcome } from './filters.js';
+import { FindBar } from './find-bar.js';
+import type { Match } from './find.js';
+import { decodeBody, detectFormat, headerValue, toBase64, type BodyFormat } from './format.js';
+import { Preview } from './previews.js';
+import type { ResponseView } from './response-summary.js';
+import { formatBytes } from './stats.js';
+import { DEFAULT_MAX_BODY_BYTES, useBody, type BodyApi } from './use-body.js';
+import { ViewerToolbar, type ViewName } from './viewer-toolbar.js';
+import { filterXml } from './xpath.js';
+
+export interface BodyPanelProps {
+  readonly api: BodyApi;
+  readonly requestId: string;
+  readonly response: ResponseView;
+  readonly engine: Engine;
+  /** A link of the body was clicked: it opens as a new GET request. */
+  readonly onOpenLink: (url: string) => void;
+}
+
+function TooLarge(props: {
+  readonly sizeBytes: number;
+  readonly onRaise: () => void;
+  readonly onSave: () => void;
+  readonly onCancel: () => void;
+}): ReactNode {
+  return (
+    <section role="alert" aria-label="Large response">
+      <p>
+        The body is {formatBytes(props.sizeBytes)}, more than the maximum response size of{' '}
+        {formatBytes(DEFAULT_MAX_BODY_BYTES)}.
+      </p>
+      <button type="button" onClick={props.onRaise}>
+        Raise the limit for this request
+      </button>
+      <button type="button" onClick={props.onSave}>
+        Save to file
+      </button>
+      <button type="button" onClick={props.onCancel}>
+        Cancel
+      </button>
+    </section>
+  );
+}
+
+/** Pretty text of a body, computed by the engine (a worker in the window); the previous text shows until it is ready. */
+function usePretty(engine: Engine, format: Exclude<BodyFormat, 'auto' | 'base64'>, text: string): string | undefined {
+  const [pretty, setPretty] = useState<{ readonly key: string; readonly text: string } | undefined>();
+  useEffect(() => {
+    let current = true;
+    void engine.pretty(format, text).then((formatted) => {
+      if (current) setPretty({ key: `${format}:${String(text.length)}`, text: formatted });
+    });
+    return () => {
+      current = false;
+    };
+  }, [engine, format, text]);
+  return pretty?.key === `${format}:${String(text.length)}` ? pretty.text : undefined;
+}
+
+type TextFormat = Exclude<BodyFormat, 'auto' | 'base64'>;
+
+/** The text of the body in the chosen format and encoding; Base64 shows the bytes encoded. */
+function useBodyText(
+  bytes: Uint8Array,
+  contentType: string | undefined,
+  format: BodyFormat,
+  encoding: string | undefined,
+) {
+  const decoded = useMemo(() => decodeBody(bytes, contentType, encoding), [bytes, contentType, encoding]);
+  const asBase64 = format === 'base64';
+  const detected: TextFormat = format === 'auto' || asBase64 ? detectFormat(contentType, decoded.text) : format;
+  const raw = useMemo(() => (asBase64 ? toBase64(bytes) : decoded.text), [asBase64, bytes, decoded.text]);
+  return { decoded, detected, asBase64, raw };
+}
+
+const filterKindOf = (format: TextFormat): 'json' | 'xml' | undefined => {
+  if (format === 'json') return 'json';
+  return format === 'xml' || format === 'html' ? 'xml' : undefined;
+};
+
+/** The filter of the body: JSONPath runs in the engine, XPath in the window (it needs a DOM). */
+function useFilter(engine: Engine, raw: string, detected: TextFormat) {
+  const [filtered, setFiltered] = useState<FilterOutcome | undefined>();
+  const apply = (expression: string): void => {
+    if (expression.trim() === '') {
+      setFiltered(undefined);
+    } else if (detected === 'json') {
+      void engine.jsonPath(raw, expression).then(setFiltered);
+    } else {
+      setFiltered(filterXml(raw, expression, detected === 'html' ? 'html' : 'xml'));
+    }
+  };
+  return {
+    filtered,
+    apply,
+    clear: () => {
+      setFiltered(undefined);
+    },
+  };
+}
+
+/** What the viewer shows: the filter result, else the pretty text (while it is ready) or the raw text. */
+function textToShow(
+  filtered: FilterOutcome | undefined,
+  view: ViewName,
+  pretty: string | undefined,
+  raw: string,
+): string {
+  if (filtered?.ok === true) return filtered.text;
+  return view === 'pretty' ? (pretty ?? raw) : raw;
+}
+
+/** The Pretty view waits for the formatted text unless a filter result is shown. */
+const isFormatting = (view: ViewName, filtered: FilterOutcome | undefined, pretty: string | undefined): boolean =>
+  view === 'pretty' && filtered?.ok !== true && pretty === undefined;
+
+function LoadedBody({
+  bytes,
+  ...props
+}: Omit<BodyPanelProps, 'api' | 'requestId'> & {
+  readonly bytes: Uint8Array;
+  readonly onSave: () => void;
+}): ReactNode {
+  const contentType = headerValue(props.response.headers, 'content-type');
+  const [view, setView] = useState<ViewName>('pretty');
+  const [format, setFormat] = useState<BodyFormat>('auto');
+  const [encoding, setEncoding] = useState<string | undefined>();
+  const [wrap, setWrap] = useState(false);
+  const [reveal, setReveal] = useState<Match | undefined>();
+  const { decoded, detected, asBase64, raw } = useBodyText(bytes, contentType, format, encoding);
+  const pretty = usePretty(props.engine, asBase64 ? 'text' : detected, raw);
+  const filter = useFilter(props.engine, raw, detected);
+  const shown = textToShow(filter.filtered, view, pretty, raw);
+  const formatting = isFormatting(view, filter.filtered, pretty);
+  return (
+    <div>
+      <ViewerToolbar
+        view={view}
+        format={format}
+        encoding={decoded.encoding}
+        wrap={wrap}
+        onView={setView}
+        onFormat={(next) => {
+          setFormat(next);
+          filter.clear();
+        }}
+        onEncoding={setEncoding}
+        onWrap={setWrap}
+        onCopy={() => {
+          void navigator.clipboard.writeText(shown);
+        }}
+        onSave={props.onSave}
+      />
+      {view === 'preview' ? (
+        <Preview bytes={bytes} text={decoded.text} contentType={contentType} onSave={props.onSave} />
+      ) : (
+        <>
+          <FilterBar
+            kind={filterKindOf(detected)}
+            error={filter.filtered?.ok === false ? filter.filtered.error : undefined}
+            active={filter.filtered !== undefined}
+            onApply={filter.apply}
+            onClear={filter.clear}
+          />
+          <FindBar text={shown} onReveal={setReveal} />
+          {formatting ? (
+            <p aria-live="polite">Formatting the body…</p>
+          ) : (
+            <CodeView
+              text={shown}
+              language={view === 'pretty' && !asBase64 ? detected : 'text'}
+              label="Response body"
+              wrap={wrap}
+              reveal={reveal}
+              onOpenLink={props.onOpenLink}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The body of a response: views, format, filter, search, encoding, copy and save, or the large-response choices. */
+export function BodyPanel({ api, requestId, response, engine, onOpenLink }: BodyPanelProps): ReactNode {
+  const [limit, setLimit] = useState(DEFAULT_MAX_BODY_BYTES);
+  const [dismissed, setDismissed] = useState(false);
+  const body = useBody(api, requestId, limit);
+  const save = (): void => {
+    void api.saveBody(requestId);
+  };
+  if (dismissed) return <p aria-live="polite">The body was not opened.</p>;
+  if (body.status === 'loading') return <p aria-live="polite">Loading the body…</p>;
+  if (body.status === 'missing') return <p aria-live="polite">The body is no longer available.</p>;
+  if (body.status === 'tooLarge') {
+    return (
+      <TooLarge
+        sizeBytes={body.sizeBytes}
+        onRaise={() => {
+          setLimit(body.sizeBytes);
+        }}
+        onSave={save}
+        onCancel={() => {
+          setDismissed(true);
+        }}
+      />
+    );
+  }
+  return <LoadedBody bytes={body.bytes} response={response} engine={engine} onOpenLink={onOpenLink} onSave={save} />;
+}

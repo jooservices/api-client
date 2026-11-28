@@ -1,4 +1,4 @@
-import type { HttpRequest } from '@api-client/requests';
+import { newHttpRequest, withUrl, withVerifyTls, type HttpRequest } from '@api-client/requests';
 import { AppShell, Dialog, Tabs, type MenuItem, MenuButton } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { MethodsApi } from '../features/request/api.js';
@@ -7,11 +7,13 @@ import type { PresetsApi } from '../features/request/presets-api.js';
 import { type RunState } from '../features/request/run-status.js';
 import { NewDialog } from '../features/request/new-dialog.js';
 import { RequestEditor } from '../features/request/request-editor.js';
+import { localEngine, type Engine } from '../features/response/engine.js';
+import { ResponseLayout } from '../features/response/response-pane.js';
 import { defaultSizes, resize, type LayoutSizes } from './layout-sizes.js';
 import * as store from './tab-store.js';
 import { useCompact } from './use-compact.js';
 import { requestOfTab, useDrafts } from './use-drafts.js';
-import { useExecutions } from './use-executions.js';
+import { unavailableExecution, useExecutions } from './use-executions.js';
 import { useShortcuts } from './use-shortcuts.js';
 
 export interface MainWindowProps {
@@ -29,6 +31,8 @@ export interface MainWindowProps {
   readonly workspaces?: ReactNode;
   /** Sending, cancelling and saving requests; without it the Send button does nothing. */
   readonly execution?: ExecutionApi;
+  /** Formats and filters large bodies; the window passes one that runs in a worker. */
+  readonly engine?: Engine;
   /** The header presets of the profile; without it the Presets menu of the Headers tab is not offered. */
   readonly presets?: PresetsApi | undefined;
   /** The Collections panel of the sidebar; it receives the function that opens a request in the preview tab. */
@@ -238,6 +242,22 @@ function Conflict({ onChoose }: { readonly onChoose: (choice: store.ConflictChoi
   );
 }
 
+/** What the response of a tab needs from the window. */
+interface ResponseSources {
+  readonly api: ExecutionApi;
+  readonly engine: Engine;
+  readonly onOpenLink: (url: string) => void;
+}
+
+/** The execution API and the engine of the window, with the defaults of a window that has neither. */
+function responseSources(
+  execution: ExecutionApi | undefined,
+  engine: Engine | undefined,
+  onOpenLink: (url: string) => void,
+): ResponseSources {
+  return { api: execution ?? unavailableExecution, engine: engine ?? localEngine, onOpenLink };
+}
+
 function TabPanel({
   tab,
   request,
@@ -250,6 +270,7 @@ function TabPanel({
   onResolve,
   presets,
   chooseFiles,
+  responses,
 }: {
   readonly tab: store.Tab;
   readonly request: HttpRequest;
@@ -257,11 +278,12 @@ function TabPanel({
   readonly onChange: (request: HttpRequest) => void;
   readonly onRememberMethod: (method: string) => void;
   readonly run: RunState;
-  readonly onSend: (download: boolean) => void;
+  readonly onSend: (download: boolean, request?: HttpRequest) => void;
   readonly onCancel: () => void;
   readonly onResolve: (choice: store.ConflictChoice) => void;
   readonly presets?: PresetsApi | undefined;
   readonly chooseFiles: (multiple: boolean) => Promise<readonly string[]>;
+  readonly responses: ResponseSources;
 }): ReactNode {
   return (
     <div role="tabpanel" aria-label={tab.title}>
@@ -272,17 +294,30 @@ function TabPanel({
           }}
         />
       ) : null}
-      <RequestEditor
-        request={request}
-        customMethods={customMethods}
-        onChange={onChange}
-        onRememberMethod={onRememberMethod}
+      <ResponseLayout
         run={run}
-        onSend={onSend}
-        onCancel={onCancel}
-        presets={presets}
-        chooseFiles={chooseFiles}
-      />
+        api={responses.api}
+        engine={responses.engine}
+        verifyTls={request.verifyTls}
+        onDisableVerification={() => {
+          const changed = withVerifyTls(request, false);
+          onChange(changed);
+          onSend(false, changed);
+        }}
+        onOpenLink={responses.onOpenLink}
+      >
+        <RequestEditor
+          request={request}
+          customMethods={customMethods}
+          onChange={onChange}
+          onRememberMethod={onRememberMethod}
+          run={run}
+          onSend={onSend}
+          onCancel={onCancel}
+          presets={presets}
+          chooseFiles={chooseFiles}
+        />
+      </ResponseLayout>
     </div>
   );
 }
@@ -338,6 +373,7 @@ export function MainWindow({
   methods,
   workspaces,
   execution,
+  engine,
   presets,
   collections,
   collectionPage,
@@ -361,6 +397,12 @@ export function MainWindow({
   );
   const { drafts, customMethods, changeDraft, rememberMethod } = useDrafts(apply, methods);
   const executions = useExecutions(execution);
+  /** A link in a response opens as a new GET request in a new tab. */
+  const openLink = (url: string): void => {
+    const next = store.openNew(state);
+    apply(() => next);
+    changeDraft(String(next.activeId), withUrl(newHttpRequest(), url));
+  };
   const menu = menus(state, apply);
   const active = state.tabs.find((tab) => tab.id === state.activeId);
   useShortcuts({
@@ -435,8 +477,8 @@ export function MainWindow({
                 }}
                 onRememberMethod={rememberMethod}
                 run={executions.runOf(active.id)}
-                onSend={(download) => {
-                  executions.send(active.id, drafts[active.id] ?? requestOfTab(active), download);
+                onSend={(download, changed) => {
+                  executions.send(active.id, changed ?? drafts[active.id] ?? requestOfTab(active), download);
                 }}
                 onCancel={() => {
                   executions.cancel(active.id);
@@ -446,6 +488,7 @@ export function MainWindow({
                 }}
                 presets={presets}
                 chooseFiles={executions.chooseFiles}
+                responses={responseSources(execution, engine, openLink)}
               />
             )}
             {collectionPage}

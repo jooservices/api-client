@@ -140,6 +140,17 @@ export function RequestEditor({
             />
             Encode URL automatically
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={request.verifyTls}
+              onChange={(event) => {
+                edit({ kind: 'verifyTls', verifyTls: event.target.checked });
+              }}
+            />
+            Verify the SSL certificate
+          </label>
+          {request.verifyTls ? null : <p role="status">SSL certificate verification is off for this request.</p>}
           <RequestParts request={request} edit={edit} presets={presets} chooseFiles={chooseFiles} />
         </>
       ) : (

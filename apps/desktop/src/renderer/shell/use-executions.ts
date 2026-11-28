@@ -24,6 +24,7 @@ export const unavailableExecution: ExecutionApi = {
   cancel: () => Promise.resolve(false),
   saveBody: () => Promise.resolve(false),
   chooseFiles: () => Promise.resolve([]),
+  readBody: () => Promise.resolve({ status: 'missing' }),
   onProgress: () => () => undefined,
 };
 
@@ -73,6 +74,7 @@ export function useExecutions(execution?: ExecutionApi): Executions {
           headers: sentEntries.filter((entry) => entry.origin !== 'body').map(({ name, value }) => ({ name, value })),
           body: request.body,
           generated: { contentType: generated('Content-Type'), contentLength: generated('Content-Length') },
+          verifyTls: request.verifyTls,
         })
         .then(async (outcome) => {
           tabOfRequest.current.delete(requestId);

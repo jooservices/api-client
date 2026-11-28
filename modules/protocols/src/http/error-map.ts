@@ -26,3 +26,8 @@ export function errorKind(error: unknown): ErrorKind {
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
+
+/** The Node error code (for example `CERT_HAS_EXPIRED`), when there is one. */
+export function errorCode(error: unknown): string | undefined {
+  return typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : undefined;
+}

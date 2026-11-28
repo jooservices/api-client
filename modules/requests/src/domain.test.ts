@@ -202,6 +202,7 @@ describe('request model', () => {
       params: [],
       pathVariables: [],
       encodeUrlAutomatically: true,
+      verifyTls: true,
       headers: [],
       disabledGenerated: [],
       body: { schemaVersion: 1, mode: 'none' },

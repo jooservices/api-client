@@ -1,13 +1,15 @@
 import { request as httpRequest, type IncomingMessage } from 'node:http';
+import type { TLSSocket } from 'node:tls';
 import { request as httpsRequest } from 'node:https';
 import {
   maskSensitiveHeaders,
   type ExecutionContext,
   type ExecutionEvent,
   type Header,
+  type NetworkInfo,
   type ProtocolAdapter,
 } from '@api-client/execution';
-import { errorKind, errorMessage } from './error-map.js';
+import { errorCode, errorKind, errorMessage } from './error-map.js';
 import { EventQueue } from './event-queue.js';
 
 /** Chunks held between the socket and the consumer; beyond this the socket is paused. */
@@ -20,6 +22,41 @@ const headersOf = (response: IncomingMessage): Header[] => {
   }
   return headers;
 };
+
+const failure = (error: unknown): ExecutionEvent => ({
+  type: 'error',
+  kind: errorKind(error),
+  message: errorMessage(error),
+  code: errorCode(error),
+});
+
+const names = (value: string | string[] | undefined): string => [value].flat().join(', ');
+
+const isTls = (socket: IncomingMessage['socket']): socket is TLSSocket => 'getPeerCertificate' in socket;
+
+/** Addresses of the connection and, for HTTPS, the TLS session and the server certificate. */
+function networkOf(response: IncomingMessage): NetworkInfo {
+  const { socket } = response;
+  const addresses = {
+    localAddress: `${String(socket.localAddress)}:${String(socket.localPort)}`,
+    remoteAddress: `${String(socket.remoteAddress)}:${String(socket.remotePort)}`,
+  };
+  if (!isTls(socket)) return addresses;
+  const certificate = socket.getPeerCertificate();
+  const protocol = socket.getProtocol();
+  return {
+    ...addresses,
+    tlsProtocol: String(protocol),
+    cipher: socket.getCipher().name,
+    certificate: {
+      subject: names(certificate.subject.CN),
+      issuer: names(certificate.issuer.CN),
+      validFrom: certificate.valid_from,
+      validTo: certificate.valid_to,
+      fingerprint: certificate.fingerprint256,
+    },
+  };
+}
 
 /**
  * HTTP and HTTPS on Node's own stack. postman-runtime boots a script sandbox per run (about 400 ms, ADR-005) and its
@@ -49,7 +86,11 @@ export class HttpAdapter implements ProtocolAdapter {
     const hasHost = context.headers.some((header) => header.name.toLowerCase() === 'host');
     const sent = hasHost ? context.headers : [{ name: 'Host', value: url.host }, ...context.headers];
     const flat = sent.flatMap((header) => [header.name, header.value]);
-    const request = send(url, { method: context.method, headers: flat });
+    const request = send(url, {
+      method: context.method,
+      headers: flat,
+      ...(context.verifyTls === false ? { rejectUnauthorized: false } : {}),
+    });
     let finished = false;
     const finish = (event: ExecutionEvent): void => {
       if (finished) return;
@@ -80,6 +121,9 @@ export class HttpAdapter implements ProtocolAdapter {
       socket.once('connect', () => {
         queue.push({ type: 'timing', phase: 'connect', ms: Math.round(performance.now() - started) });
       });
+      socket.once('secureConnect', () => {
+        queue.push({ type: 'timing', phase: 'tls', ms: Math.round(performance.now() - started) });
+      });
     });
     request.on('response', (response) => {
       queue.push({
@@ -88,6 +132,8 @@ export class HttpAdapter implements ProtocolAdapter {
         statusMessage: String(response.statusMessage),
         httpVersion: response.httpVersion,
         headers: maskSensitiveHeaders(headersOf(response)),
+        firstByteMs: Math.round(performance.now() - started),
+        network: networkOf(response),
       });
       let size = 0;
       queue.onDrain = () => {
@@ -102,11 +148,11 @@ export class HttpAdapter implements ProtocolAdapter {
         finish({ type: 'completed', totalMs: Math.round(performance.now() - started), sizeBytes: size });
       });
       response.on('error', (error) => {
-        finish({ type: 'error', kind: errorKind(error), message: errorMessage(error) });
+        finish(failure(error));
       });
     });
     request.on('error', (error) => {
-      finish({ type: 'error', kind: errorKind(error), message: errorMessage(error) });
+      finish(failure(error));
     });
     if (context.body === undefined) request.end();
     else request.end(context.body);

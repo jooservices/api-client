@@ -5,6 +5,8 @@ export {
   type ExecutionEvent,
   type ExecutionResult,
   type Header,
+  type NetworkInfo,
   type ResponseSummary,
+  type Timings,
 } from './events.js';
 export { maskSensitiveHeaders } from './headers.js';

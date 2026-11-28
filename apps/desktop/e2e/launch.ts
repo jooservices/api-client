@@ -66,3 +66,13 @@ export async function crashWithGuestSession(): Promise<Launched> {
   await exited;
   return first;
 }
+
+/** A window with a guest session and one empty request tab. */
+export async function guestWindow(): Promise<Launched> {
+  const launched = await launch();
+  await launched.page.getByRole('button', { name: 'Continue as guest' }).click();
+  await launched.page.getByRole('tab', { name: /Untitled Request/ }).waitFor();
+  return launched;
+}
+
+export const urlBox = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('textbox', { name: 'Request URL' });

@@ -418,6 +418,7 @@ describe('start', () => {
           sizeBytes: 13,
           totalMs: 4,
           bodyFile,
+          timings: {},
         },
       },
     });
@@ -549,6 +550,28 @@ describe('start', () => {
       state.savePath = target;
       expect(await ipcCall('execution.saveBody', { requestId: 'r1' })).toEqual({ ok: true, value: { saved: true } });
       expect(readFileSync(target, 'utf8')).toBe('response body');
+    });
+
+    it('Given a finished request, when the viewer reads its body, then the bytes come back; over the limit only the size does', async () => {
+      await start();
+      expect(await ipcCall('execution.readBody', { requestId: 'r1', maxBytes: 100 })).toEqual({
+        ok: true,
+        value: { status: 'missing' },
+      });
+      const reply = ipcCall('execution.send', { ...sendInput, verifyTls: false });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(state.child?.sent.at(-1)).toEqual({ type: 'send', input: { ...sendInput, verifyTls: false } });
+      state.child?.respond(completed('r1', body()));
+      await reply;
+      const read = (await ipcCall('execution.readBody', { requestId: 'r1', maxBytes: 100 })) as {
+        value: { status: string; bytes: Uint8Array };
+      };
+      expect(read.value.status).toBe('ok');
+      expect(new TextDecoder().decode(read.value.bytes)).toBe('response body');
+      expect(await ipcCall('execution.readBody', { requestId: 'r1', maxBytes: 5 })).toEqual({
+        ok: true,
+        value: { status: 'tooLarge', sizeBytes: 13 },
+      });
     });
 
     it('Given the app quits, when will-quit fires, then the executor is stopped and the body folder is removed', async () => {

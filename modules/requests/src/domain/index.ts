@@ -55,6 +55,7 @@ export {
   newHttpRequest,
   urlToSend,
   withEncoding,
+  withVerifyTls,
   withGeneratedHeader,
   withHeaders,
   withMethod,

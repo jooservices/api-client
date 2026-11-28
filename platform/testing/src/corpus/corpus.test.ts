@@ -122,3 +122,38 @@ describe('corpus server', () => {
     expect((await (await fetch(`${server.baseUrl}/stream`)).arrayBuffer()).byteLength).toBe(1024 * 1024);
   });
 });
+
+describe('response fixtures', () => {
+  const get = async (name: string, query = ''): Promise<{ status: number; type: string | null; body: Buffer }> => {
+    const response = await fetch(`${server.baseUrl}/fixture/${name}${query}`);
+    return {
+      status: response.status,
+      type: response.headers.get('content-type'),
+      body: Buffer.from(await response.arrayBuffer()),
+    };
+  };
+
+  it('Given each named fixture, when fetched, then it has the type and content the viewer tests rely on', async () => {
+    expect(JSON.parse((await get('json')).body.toString())).toEqual({ args: { foo: 'bar' }, other: 1 });
+    expect((JSON.parse((await get('links')).body.toString()) as { next: string }).next).toBe(
+      `${server.baseUrl}/echo?via=link`,
+    );
+    expect((await get('html')).body.toString()).toContain('<script>');
+    expect((await get('xml')).type).toBe('application/xml');
+    expect((await get('png')).body.subarray(1, 4).toString()).toBe('PNG');
+    expect((await get('pdf')).body.toString()).toContain('%PDF');
+    expect((await get('binary')).type).toBe('application/octet-stream');
+    expect((await get('latin1')).body).toEqual(Buffer.from([0x63, 0x61, 0x66, 0xe9]));
+  });
+
+  it('Given the big JSON fixture, when fetched, then it is valid JSON of about the size asked', async () => {
+    const { body } = await get('bigjson', '?mb=1');
+    expect(body.length).toBeGreaterThan(1024 * 1024);
+    expect(JSON.parse(body.toString())).toBeInstanceOf(Array);
+    expect((await get('bigjson')).body.length).toBeGreaterThan(1024 * 1024);
+  });
+
+  it('Given a fixture that does not exist, when fetched, then the answer is 404', async () => {
+    expect((await get('nope')).status).toBe(404);
+  });
+});
