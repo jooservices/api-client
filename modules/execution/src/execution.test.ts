@@ -79,6 +79,12 @@ describe('pipeline', () => {
     });
   });
 
+  it('Given a body, when snapshotted, then the bytes are carried to the context; without a body there is no body key', () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    expect(snapshotOf({ requestId: 'r', method: 'POST', url: 'http://x', body: bytes }).body).toBe(bytes);
+    expect('body' in snapshotOf({ requestId: 'r', method: 'GET', url: 'http://x' })).toBe(false);
+  });
+
   it('Given custom stages, when preparing, then each runs once in the given order on the result of the one before', () => {
     const calls: string[] = [];
     const stage = (name: 'scope' | 'value' | 'policy') => ({

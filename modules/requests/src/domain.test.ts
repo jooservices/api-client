@@ -204,6 +204,7 @@ describe('request model', () => {
       encodeUrlAutomatically: true,
       headers: [],
       disabledGenerated: [],
+      body: { schemaVersion: 1, mode: 'none' },
       saved: false,
     });
   });
