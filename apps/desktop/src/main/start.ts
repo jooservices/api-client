@@ -1,10 +1,13 @@
-import { readFile } from 'node:fs/promises';
+import { copyFile, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, dialog, Menu, protocol, session } from 'electron';
+import { app, BrowserWindow, dialog, Menu, protocol, session, utilityProcess } from 'electron';
+import { EXECUTION_EVENT } from '../shared/execution-channels.js';
 import { aboutText } from './about.js';
 import { APP_SCHEME, resolveAppFile } from './app-protocol.js';
 import { createCustomMethods, createSession, createWorkspaces } from './composition.js';
 import { contentSecurityPolicy } from './csp.js';
+import type { ExecutionHost } from './execution-ipc.js';
+import { ExecutorClient } from './executor/client.js';
 import { registerIpc, versions } from './ipc.js';
 import { buildMenuTemplate } from './menu.js';
 import { createWindow } from './window.js';
@@ -31,6 +34,21 @@ function registerAppProtocol(root: string, csp: string): void {
   });
 }
 
+/** The window side of request execution: progress events, the save dialog and the file copy. */
+function executionHost(): ExecutionHost {
+  return {
+    emit: (requestId, event) => {
+      for (const window of BrowserWindow.getAllWindows())
+        window.webContents.send(EXECUTION_EVENT, { requestId, event });
+    },
+    chooseSavePath: async () => {
+      const chosen = await dialog.showSaveDialog({ defaultPath: 'response' });
+      return chosen.canceled ? undefined : chosen.filePath;
+    },
+    copyFile,
+  };
+}
+
 /** The composition root of the main process. */
 export async function start(): Promise<void> {
   if (!app.requestSingleInstanceLock()) {
@@ -49,7 +67,20 @@ export async function start(): Promise<void> {
   session.defaultSession.setPermissionCheckHandler(() => false);
   registerAppProtocol(root, contentSecurityPolicy(devUrl !== undefined));
   const sessions = await createSession(process.env);
-  registerIpc(devUrl, sessions, createCustomMethods(process.env), createWorkspaces(process.env));
+  const bodies = join(app.getPath('temp'), 'api-client-bodies');
+  const executor = new ExecutorClient(() =>
+    utilityProcess.fork(join(app.getAppPath(), 'out', 'main', 'executor.js'), [], {
+      env: { ...process.env, EXECUTOR_BODY_DIR: bodies },
+    }),
+  );
+  registerIpc(devUrl, sessions, createCustomMethods(process.env), createWorkspaces(process.env), {
+    executor,
+    host: executionHost(),
+  });
+  app.on('will-quit', () => {
+    executor.stop();
+    void rm(bodies, { recursive: true, force: true });
+  });
   const showAbout = (): void => {
     void dialog.showMessageBox({ type: 'info', title: 'About API Client', message: aboutText(versions()) });
   };

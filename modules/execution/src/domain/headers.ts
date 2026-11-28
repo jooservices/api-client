@@ -5,5 +5,7 @@ const MASK = '***';
 
 /** Events and logs never carry the value of a header that holds a credential. */
 export function maskSensitiveHeaders(headers: readonly Header[]): Header[] {
-  return headers.map((header) => (SENSITIVE.has(header.name.toLowerCase()) ? { name: header.name, value: MASK } : header));
+  return headers.map((header) =>
+    SENSITIVE.has(header.name.toLowerCase()) ? { name: header.name, value: MASK } : header,
+  );
 }

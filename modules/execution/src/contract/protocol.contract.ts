@@ -81,7 +81,12 @@ export function defineProtocolContract(name: string, create: () => ProtocolAdapt
         headers: { 'x-one': '1', authorization: 'Bearer very-private-value' },
       });
       expect(JSON.stringify(events)).not.toContain('very-private-value');
-      expect(events[0]).toMatchObject({ headers: [{ name: 'X-One', value: '1' }, { name: 'Authorization', value: '***' }] });
+      expect(events[0]).toMatchObject({
+        headers: [
+          { name: 'X-One', value: '1' },
+          { name: 'Authorization', value: '***' },
+        ],
+      });
     });
 
     it('Given a custom method, when it runs, then it is sent as it is', async () => {
@@ -132,7 +137,12 @@ export function defineProtocolContract(name: string, create: () => ProtocolAdapt
     });
 
     it('Given a 200 MB response, when it is streamed, then every byte arrives and memory stays bounded', async () => {
-      const { events, bytes, peakRss } = await collect(create(), context(`${server.baseUrl}/stream?mb=200`), undefined, false);
+      const { events, bytes, peakRss } = await collect(
+        create(),
+        context(`${server.baseUrl}/stream?mb=200`),
+        undefined,
+        false,
+      );
       expect(events.at(-1)).toMatchObject({ type: 'completed', sizeBytes: 200 * MEGABYTE });
       expect(bytes).toBe(200 * MEGABYTE);
       expect(peakRss).toBeLessThan(150 * MEGABYTE);

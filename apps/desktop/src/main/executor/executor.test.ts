@@ -1,0 +1,204 @@
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { ExecutionEvent } from '@api-client/execution';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ExecutorClient, type Child } from './client.js';
+import type { FromExecutor, MessagePort, ToExecutor } from './messages.js';
+import { startWorker } from './worker.js';
+
+class FakeChild implements Child {
+  public readonly sent: ToExecutor[] = [];
+  public killed = false;
+  private readonly listeners = new Map<string, (message?: unknown) => void>();
+
+  public postMessage(message: unknown): void {
+    this.sent.push(message as ToExecutor);
+  }
+
+  public on(event: 'message' | 'exit', listener: (message?: never) => void): void {
+    this.listeners.set(event, listener as (message?: unknown) => void);
+  }
+
+  public kill(): boolean {
+    this.killed = true;
+    return true;
+  }
+
+  public say(message: FromExecutor): void {
+    this.listeners.get('message')?.(message);
+  }
+
+  public exit(): void {
+    this.listeners.get('exit')?.();
+  }
+}
+
+const input = (requestId: string): { requestId: string; method: string; url: string } => ({
+  requestId,
+  method: 'GET',
+  url: 'http://x/',
+});
+
+describe('ExecutorClient', () => {
+  it('Given no request yet, when the first one is sent, then the process starts once and events and the result are routed by request id', async () => {
+    const children: FakeChild[] = [];
+    const client = new ExecutorClient(() => {
+      const child = new FakeChild();
+      children.push(child);
+      return child;
+    });
+    const events: ExecutionEvent[] = [];
+    const first = client.send(input('a'), (event) => events.push(event));
+    const second = client.send(input('b'), () => undefined);
+    expect(children).toHaveLength(1);
+    expect(children[0]?.sent).toEqual([
+      { type: 'send', input: input('a') },
+      { type: 'send', input: input('b') },
+    ]);
+    children[0]?.say({ type: 'event', requestId: 'a', event: { type: 'cancelled' } });
+    children[0]?.say({ type: 'event', requestId: 'unknown', event: { type: 'cancelled' } });
+    children[0]?.say({ type: 'result', result: { requestId: 'b', outcome: 'cancelled' } });
+    children[0]?.say({ type: 'result', result: { requestId: 'a', outcome: 'cancelled' } });
+    children[0]?.say({ type: 'result', result: { requestId: 'a', outcome: 'cancelled' } });
+    expect(events).toEqual([{ type: 'cancelled' }]);
+    expect(await first).toEqual({ requestId: 'a', outcome: 'cancelled' });
+    expect(await second).toEqual({ requestId: 'b', outcome: 'cancelled' });
+  });
+
+  it('Given a request in flight, when it is cancelled, then the process is told; an unknown or finished request is not', async () => {
+    const child = new FakeChild();
+    const client = new ExecutorClient(() => child);
+    const running = client.send(input('a'), () => undefined);
+    expect(client.cancel('a')).toBe(true);
+    expect(client.cancel('b')).toBe(false);
+    expect(child.sent.at(-1)).toEqual({ type: 'cancel', requestId: 'a' });
+    child.say({ type: 'result', result: { requestId: 'a', outcome: 'cancelled' } });
+    await running;
+    expect(client.cancel('a')).toBe(false);
+  });
+
+  it('Given the process dies with requests in flight, when it exits, then each fails with a typed error and the next request starts a new process', async () => {
+    const children: FakeChild[] = [];
+    const client = new ExecutorClient(() => {
+      const child = new FakeChild();
+      children.push(child);
+      return child;
+    });
+    const events: ExecutionEvent[] = [];
+    const running = client.send(input('a'), (event) => events.push(event));
+    children[0]?.exit();
+    expect(await running).toMatchObject({ outcome: 'failed', error: { kind: 'network' } });
+    expect(events).toEqual([expect.objectContaining({ type: 'error', kind: 'network' })]);
+    void client.send(input('b'), () => undefined);
+    expect(children).toHaveLength(2);
+  });
+
+  it('Given an old process that exits after a new one started, when it exits, then the new process stays', () => {
+    const children: FakeChild[] = [];
+    const client = new ExecutorClient(() => {
+      const child = new FakeChild();
+      children.push(child);
+      return child;
+    });
+    void client.send(input('a'), () => undefined);
+    client.stop();
+    void client.send(input('b'), () => undefined);
+    children[0]?.exit();
+    void client.send(input('c'), () => undefined);
+    expect(children).toHaveLength(2);
+  });
+
+  it('Given a running process, when it is stopped, then it is killed; stopping without a process is harmless', () => {
+    const child = new FakeChild();
+    const client = new ExecutorClient(() => child);
+    client.stop();
+    void client.send(input('a'), () => undefined);
+    client.stop();
+    expect(child.killed).toBe(true);
+  });
+});
+
+describe('executor worker', () => {
+  let server: Server | undefined;
+  afterEach(() => {
+    server?.close();
+    server = undefined;
+  });
+
+  function port(): { port: MessagePort; deliver: (message: ToExecutor) => void; posted: FromExecutor[] } {
+    let listener: (message: { data: unknown }) => void = () => undefined;
+    const posted: FromExecutor[] = [];
+    return {
+      port: {
+        postMessage: (message) => posted.push(message as FromExecutor),
+        on: (_event, next) => {
+          listener = next;
+        },
+      },
+      deliver: (message) => {
+        listener({ data: message });
+      },
+      posted,
+    };
+  }
+
+  async function slowServer(): Promise<string> {
+    server = createServer((request, response) => {
+      response.setHeader('content-type', 'text/plain');
+      if (request.url === '/slow') setTimeout(() => response.end('late'), 3000);
+      else response.end('hello');
+    });
+    const listening = server;
+    await new Promise<void>((resolve) => listening.listen(0, '127.0.0.1', resolve));
+    return `http://127.0.0.1:${String((listening.address() as AddressInfo).port)}`;
+  }
+
+  it('Given a send message, when the request completes, then events and the result are posted and the body is in the body folder', async () => {
+    const url = await slowServer();
+    const directory = mkdtempSync(join(tmpdir(), 'apic-worker-'));
+    const { port: parent, deliver, posted } = port();
+    startWorker(parent, directory);
+    deliver({ type: 'send', input: { requestId: 'r1', method: 'GET', url: `${url}/`, headers: [] } });
+    await vi.waitFor(() => {
+      expect(posted.at(-1)?.type).toBe('result');
+    });
+    const result = posted.at(-1);
+    expect(result).toMatchObject({ type: 'result', result: { outcome: 'completed', response: { statusCode: 200 } } });
+    const file = result?.type === 'result' ? (result.result.response?.bodyFile ?? '') : '';
+    expect(readFileSync(file, 'utf8')).toBe('hello');
+    expect(posted.filter((message) => message.type === 'event').length).toBeGreaterThan(1);
+  });
+
+  it('Given a request in flight, when a cancel message arrives, then the result is cancelled', async () => {
+    const url = await slowServer();
+    const { port: parent, deliver, posted } = port();
+    startWorker(parent, mkdtempSync(join(tmpdir(), 'apic-worker-')));
+    deliver({ type: 'send', input: { requestId: 'r1', method: 'GET', url: `${url}/slow`, headers: [] } });
+    await vi.waitFor(() => {
+      expect(posted.some((message) => message.type === 'event')).toBe(true);
+    });
+    deliver({ type: 'cancel', requestId: 'r1' });
+    await vi.waitFor(() => {
+      expect(posted.at(-1)).toEqual({ type: 'result', result: { requestId: 'r1', outcome: 'cancelled' } });
+    });
+  });
+});
+
+describe('executor entry', () => {
+  it('Given the parent port and the body folder variable, when the entry is loaded, then the worker starts on that port', async () => {
+    const received: string[] = [];
+    const parentPort: MessagePort = {
+      postMessage: () => undefined,
+      on: (event) => {
+        received.push(event);
+      },
+    };
+    Object.defineProperty(process, 'parentPort', { value: parentPort, configurable: true });
+    process.env['EXECUTOR_BODY_DIR'] = mkdtempSync(join(tmpdir(), 'apic-entry-'));
+    await import('./entry.js');
+    expect(received).toEqual(['message']);
+  });
+});

@@ -257,12 +257,18 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@api-client/execution':
+        specifier: workspace:*
+        version: link:../../modules/execution
       '@api-client/ipc':
         specifier: workspace:*
         version: link:../../platform/ipc
       '@api-client/profiles':
         specifier: workspace:*
         version: link:../../modules/profiles
+      '@api-client/protocols':
+        specifier: workspace:*
+        version: link:../../modules/protocols
       '@api-client/requests':
         specifier: workspace:*
         version: link:../../modules/requests

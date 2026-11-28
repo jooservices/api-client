@@ -1,4 +1,4 @@
-export type TabCommand = 'newTab' | 'closeTab' | 'forceCloseTab' | 'reopenClosedTab' | 'searchTabs';
+export type TabCommand = 'newTab' | 'closeTab' | 'forceCloseTab' | 'reopenClosedTab' | 'searchTabs' | 'sendRequest';
 
 export interface KeyLike {
   readonly key: string;
@@ -12,6 +12,7 @@ export interface KeyLike {
 export function tabCommand(event: KeyLike): TabCommand | undefined {
   if (!event.ctrlKey && !event.metaKey) return undefined;
   const key = event.key.toLowerCase();
+  if (key === 'enter') return 'sendRequest';
   if (key === 't') return event.shiftKey ? 'reopenClosedTab' : 'newTab';
   if (key === 'w') return event.altKey ? 'forceCloseTab' : 'closeTab';
   if (key === 'a' && event.shiftKey) return 'searchTabs';

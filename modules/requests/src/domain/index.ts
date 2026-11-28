@@ -11,6 +11,7 @@ export {
   effectiveUrl,
   markSaved,
   newHttpRequest,
+  urlToSend,
   withEncoding,
   withMethod,
   withName,

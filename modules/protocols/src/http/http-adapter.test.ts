@@ -110,7 +110,10 @@ describe('HttpAdapter request bytes', () => {
   it('Given a slow consumer of a large body, when it reads, then the socket is paused and resumed and every byte arrives', async () => {
     const corpus = await startCorpusServer();
     let bytes = 0;
-    for await (const event of new HttpAdapter().execute({ ...base, url: `${corpus.baseUrl}/stream?mb=4` }, new AbortController().signal)) {
+    for await (const event of new HttpAdapter().execute(
+      { ...base, url: `${corpus.baseUrl}/stream?mb=4` },
+      new AbortController().signal,
+    )) {
       if (event.type !== 'chunk') continue;
       bytes += event.bytes.length;
       await new Promise((resolve) => setTimeout(resolve, 2));
@@ -137,7 +140,9 @@ describe('HttpAdapter request bytes', () => {
 
   it('Given a response with timings, when it runs, then the connect timing is reported before the headers', async () => {
     const server = await captureServer();
-    const events = await drain(new HttpAdapter().execute({ ...base, url: `${server.url}/` }, new AbortController().signal));
+    const events = await drain(
+      new HttpAdapter().execute({ ...base, url: `${server.url}/` }, new AbortController().signal),
+    );
     server.close();
     const types = events.map((event) => (event.type === 'timing' ? `timing:${event.phase}` : event.type));
     expect(types.indexOf('timing:connect')).toBeLessThan(types.indexOf('headers'));

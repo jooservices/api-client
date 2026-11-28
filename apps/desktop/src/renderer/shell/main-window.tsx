@@ -2,13 +2,16 @@ import type { HttpRequest } from '@api-client/requests';
 import { AppShell, Dialog, Tabs, type MenuItem, MenuButton } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { MethodsApi } from '../features/request/api.js';
+import type { ExecutionApi } from '../features/request/execution-api.js';
+import { type RunState } from '../features/request/run-status.js';
 import { NewDialog } from '../features/request/new-dialog.js';
 import { RequestEditor } from '../features/request/request-editor.js';
-import { tabCommand, type TabCommand } from './commands.js';
 import { defaultSizes, resize, type LayoutSizes } from './layout-sizes.js';
 import * as store from './tab-store.js';
 import { useCompact } from './use-compact.js';
 import { requestOfTab, useDrafts } from './use-drafts.js';
+import { useExecutions } from './use-executions.js';
+import { useShortcuts } from './use-shortcuts.js';
 
 export interface MainWindowProps {
   /** The guest banner (or nothing) shown in the header. */
@@ -23,6 +26,8 @@ export interface MainWindowProps {
   readonly methods?: MethodsApi;
   /** The workspaces of the profile, shown below the open tab. */
   readonly workspaces?: ReactNode;
+  /** Sending, cancelling and saving requests; without it the Send button does nothing. */
+  readonly execution?: ExecutionApi;
 }
 
 const ELEMENT_TYPES = ['Collections', 'Environments', 'History'] as const;
@@ -226,6 +231,9 @@ function TabPanel({
   customMethods,
   onChange,
   onRememberMethod,
+  run,
+  onSend,
+  onCancel,
   onResolve,
 }: {
   readonly tab: store.Tab;
@@ -233,6 +241,9 @@ function TabPanel({
   readonly customMethods: readonly string[];
   readonly onChange: (request: HttpRequest) => void;
   readonly onRememberMethod: (method: string) => void;
+  readonly run: RunState;
+  readonly onSend: (download: boolean) => void;
+  readonly onCancel: () => void;
   readonly onResolve: (choice: store.ConflictChoice) => void;
 }): ReactNode {
   return (
@@ -249,6 +260,9 @@ function TabPanel({
         customMethods={customMethods}
         onChange={onChange}
         onRememberMethod={onRememberMethod}
+        run={run}
+        onSend={onSend}
+        onCancel={onCancel}
       />
     </div>
   );
@@ -298,6 +312,7 @@ export function MainWindow({
   onExternalChange,
   methods,
   workspaces,
+  execution,
 }: MainWindowProps): ReactNode {
   const [state, setState] = useState<store.TabState>(() => store.openNew(store.emptyTabs));
   const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
@@ -308,24 +323,6 @@ export function MainWindow({
   const apply = (change: (s: store.TabState) => store.TabState): void => {
     setState(change);
   };
-  useEffect(() => {
-    const run = (command: TabCommand): void => {
-      if (command === 'searchTabs') setSearching(true);
-      else if (command === 'newTab') apply(store.openNew);
-      else if (command === 'reopenClosedTab') apply((s) => store.reopenClosed(s));
-      else apply((s) => (s.activeId === undefined ? s : store.close(s, s.activeId, command === 'forceCloseTab')));
-    };
-    const onKey = (event: KeyboardEvent): void => {
-      const command = tabCommand(event);
-      if (command === undefined) return;
-      event.preventDefault();
-      run(command);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, []);
   useEffect(
     () =>
       onExternalChange?.((elementId) => {
@@ -334,8 +331,19 @@ export function MainWindow({
     [onExternalChange],
   );
   const { drafts, customMethods, changeDraft, rememberMethod } = useDrafts(apply, methods);
+  const executions = useExecutions(execution);
   const menu = menus(state, apply);
   const active = state.tabs.find((tab) => tab.id === state.activeId);
+  useShortcuts({
+    apply,
+    search: () => {
+      setSearching(true);
+    },
+    send: () => {
+      if (active === undefined || executions.runOf(active.id).status === 'sending') return;
+      executions.send(active.id, drafts[active.id] ?? requestOfTab(active), false);
+    },
+  });
   const pending = state.tabs.find((tab) => tab.id === state.pendingClose);
   return (
     <>
@@ -396,6 +404,13 @@ export function MainWindow({
                   changeDraft(active.id, request);
                 }}
                 onRememberMethod={rememberMethod}
+                run={executions.runOf(active.id)}
+                onSend={(download) => {
+                  executions.send(active.id, drafts[active.id] ?? requestOfTab(active), download);
+                }}
+                onCancel={() => {
+                  executions.cancel(active.id);
+                }}
                 onResolve={(choice) => {
                   apply((s) => store.resolveConflict(s, active.id, choice));
                 }}

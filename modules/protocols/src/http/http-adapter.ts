@@ -49,7 +49,7 @@ export class HttpAdapter implements ProtocolAdapter {
     const hasHost = context.headers.some((header) => header.name.toLowerCase() === 'host');
     const sent = hasHost ? context.headers : [{ name: 'Host', value: url.host }, ...context.headers];
     const flat = sent.flatMap((header) => [header.name, header.value]);
-    const request = send(url, { method: context.method, headers: flat as unknown as Record<string, string> });
+    const request = send(url, { method: context.method, headers: flat });
     let finished = false;
     const finish = (event: ExecutionEvent): void => {
       if (finished) return;
@@ -63,10 +63,13 @@ export class HttpAdapter implements ProtocolAdapter {
       finish({ type: 'cancelled' });
       request.destroy();
     };
-    const timer = setTimeout(() => {
-      finish({ type: 'error', kind: 'timeout', message: `No response within ${String(context.timeoutMs)} ms.` });
-      request.destroy();
-    }, context.timeoutMs > 0 ? context.timeoutMs : 2 ** 31 - 1);
+    const timer = setTimeout(
+      () => {
+        finish({ type: 'error', kind: 'timeout', message: `No response within ${String(context.timeoutMs)} ms.` });
+        request.destroy();
+      },
+      context.timeoutMs > 0 ? context.timeoutMs : 2 ** 31 - 1,
+    );
     if (context.timeoutMs <= 0) timer.unref();
     signal.addEventListener('abort', onAbort, { once: true });
     if (signal.aborted) onAbort();

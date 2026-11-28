@@ -1,0 +1,41 @@
+import type { ExecutionEvent, ExecutionResult } from '@api-client/execution';
+import type { Router } from '@api-client/ipc';
+import {
+  executionCancelChannel,
+  executionSaveBodyChannel,
+  executionSendChannel,
+} from '../shared/execution-channels.js';
+import type { ExecutorClient } from './executor/client.js';
+
+/** What the executor handlers need from the window system. */
+export interface ExecutionHost {
+  /** Tells the renderer about progress of a request. */
+  emit(requestId: string, event: ExecutionEvent): void;
+  /** Asks where to save a body; undefined when the user cancels. */
+  chooseSavePath(): Promise<string | undefined>;
+  copyFile(from: string, to: string): Promise<void>;
+}
+
+/** Registers send, cancel and save-body behind the router; bodies stay in the temp folder until they are saved. */
+export function registerExecution(router: Router, executor: ExecutorClient, host: ExecutionHost): void {
+  const bodies = new Map<string, string>();
+  router.register(executionSendChannel, async ({ timeoutMs, ...input }) => {
+    const result = await executor.send(timeoutMs === undefined ? input : { ...input, timeoutMs }, (event) => {
+      host.emit(input.requestId, event);
+    });
+    if (result.response === undefined) return result as Omit<ExecutionResult, 'response'>;
+    bodies.set(result.requestId, result.response.bodyFile);
+    return { ...result, response: { ...result.response, headers: [...result.response.headers] } };
+  });
+  router.register(executionCancelChannel, ({ requestId }) =>
+    Promise.resolve({ cancelled: executor.cancel(requestId) }),
+  );
+  router.register(executionSaveBodyChannel, async ({ requestId }) => {
+    const from = bodies.get(requestId);
+    if (from === undefined) return { saved: false };
+    const to = await host.chooseSavePath();
+    if (to === undefined) return { saved: false };
+    await host.copyFile(from, to);
+    return { saved: true };
+  });
+}

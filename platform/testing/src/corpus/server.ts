@@ -22,12 +22,51 @@ async function streamMegabytes(response: ServerResponse, megabytes: number): Pro
   response.setHeader('content-type', 'application/octet-stream');
   response.setHeader('content-length', String(megabytes * 1024 * 1024));
   for (let sent = 0; sent < megabytes * 16; sent++) {
-    await new Promise<void>((resolve) => response.write(CHUNK, () => { resolve(); }));
+    await new Promise<void>((resolve) =>
+      response.write(CHUNK, () => {
+        resolve();
+      }),
+    );
   }
   response.end();
 }
 
-const NONCE =createHash('md5').update('api-client-corpus').digest('hex');
+const NONCE = createHash('md5').update('api-client-corpus').digest('hex');
+
+const digestChallenge = (response: ServerResponse): void => {
+  response.writeHead(401, { 'www-authenticate': `Digest realm="corpus", qop="auth", nonce="${NONCE}", algorithm=MD5` });
+  response.end();
+};
+
+const redirect = (response: ServerResponse): void => {
+  response.writeHead(302, { location: '/echo' });
+  response.end();
+};
+
+const echo = (request: IncomingMessage, response: ServerResponse, url: URL, body: string): void => {
+  response.setHeader('content-type', 'application/json');
+  response.end(
+    JSON.stringify({ method: request.method, path: url.pathname, query: url.search, headers: request.headers, body }),
+  );
+};
+
+/** One handler per path; anything else is echoed. */
+async function route(request: IncomingMessage, response: ServerResponse, url: URL, body: string): Promise<void> {
+  if (url.pathname === '/digest' && !(request.headers.authorization ?? '').startsWith('Digest ')) {
+    digestChallenge(response);
+  } else if (url.pathname === '/redirect') {
+    redirect(response);
+  } else if (url.pathname === '/stream') {
+    await streamMegabytes(response, Number(url.searchParams.get('mb') ?? '1'));
+  } else if (url.pathname === '/delay') {
+    setTimeout(() => {
+      echo(request, response, url, body);
+    }, Number(url.searchParams.get('ms') ?? '100'));
+  } else {
+    if (url.pathname === '/cookie') response.setHeader('set-cookie', ['session=abc123; Path=/']);
+    echo(request, response, url, body);
+  }
+}
 
 /** A local HTTP server with the few behaviours the corpus needs: echo, digest challenge, cookies, delay and redirect. */
 export async function startCorpusServer(): Promise<CorpusServer> {
@@ -37,38 +76,7 @@ export async function startCorpusServer(): Promise<CorpusServer> {
       const url = new URL(String(request.url), 'http://localhost');
       for (const resolve of waiting.get(url.pathname) ?? []) resolve();
       waiting.delete(url.pathname);
-      const body = await read(request);
-      if (url.pathname === '/digest' && !(request.headers.authorization ?? '').startsWith('Digest ')) {
-        response.writeHead(401, {
-          'www-authenticate': `Digest realm="corpus", qop="auth", nonce="${NONCE}", algorithm=MD5`,
-        });
-        response.end();
-        return;
-      }
-      if (url.pathname === '/cookie') response.setHeader('set-cookie', ['session=abc123; Path=/']);
-      if (url.pathname === '/redirect') {
-        response.writeHead(302, { location: '/echo' });
-        response.end();
-        return;
-      }
-      if (url.pathname === '/stream') {
-        await streamMegabytes(response, Number(url.searchParams.get('mb') ?? '1'));
-        return;
-      }
-      const respond = (): void => {
-        response.setHeader('content-type', 'application/json');
-        response.end(
-          JSON.stringify({
-            method: request.method,
-            path: url.pathname,
-            query: url.search,
-            headers: request.headers,
-            body,
-          }),
-        );
-      };
-      if (url.pathname === '/delay') setTimeout(respond, Number(url.searchParams.get('ms') ?? '100'));
-      else respond();
+      await route(request, response, url, await read(request));
     })();
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

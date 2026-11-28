@@ -2,6 +2,7 @@ import { GuestBanner } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { FlowProps } from './flow.js';
 import type { MethodsApi } from '../request/api.js';
+import type { ExecutionApi } from '../request/execution-api.js';
 import { MainWindow } from '../../shell/main-window.js';
 import type { WorkspacesApi } from '../workspaces/api.js';
 import { WorkspacesPane } from '../workspaces/workspaces-pane.js';
@@ -13,9 +14,11 @@ export function Workbench({
   send,
   methods,
   workspaces,
+  execution,
 }: Pick<FlowProps, 'state' | 'send'> & {
   readonly methods: MethodsApi;
   readonly workspaces: WorkspacesApi;
+  readonly execution: ExecutionApi;
 }): ReactNode {
   const guest = state.context.snapshot.state !== 'signedIn';
   const banner =
@@ -32,6 +35,7 @@ export function Workbench({
     <>
       <MainWindow
         methods={methods}
+        execution={execution}
         banner={banner}
         sessionLabel={guest ? 'Guest session' : (state.context.snapshot.profile?.name ?? '')}
         workspaces={<WorkspacesPane api={workspaces} />}

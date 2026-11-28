@@ -17,6 +17,8 @@ import { profilesCheckChannel, profilesCreateChannel, profilesListChannel } from
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
+import { registerExecution, type ExecutionHost } from './execution-ipc.js';
+import type { ExecutorClient } from './executor/client.js';
 
 export function versions(): Versions {
   return {
@@ -41,6 +43,7 @@ export function registerIpc(
   session: SessionService,
   methods: CustomMethods,
   workspaces: WorkspaceService,
+  execution: { readonly executor: ExecutorClient; readonly host: ExecutionHost },
 ): void {
   const router = new Router({
     isTrustedSender: (sender) =>
@@ -62,6 +65,7 @@ export function registerIpc(
     Promise.resolve({ methods: methods.remember(profileId(session), method) }),
   );
   registerWorkspaceChannels(router, workspaces, () => profileId(session));
+  registerExecution(router, execution.executor, execution.host);
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();
     setImmediate(() => {

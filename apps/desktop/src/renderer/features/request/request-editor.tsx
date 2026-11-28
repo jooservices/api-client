@@ -10,6 +10,7 @@ import { MenuButton, type MenuItem } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import { KeyValueTable } from './key-value-table.js';
 import { MethodSelector } from './method-selector.js';
+import { describeRun, IDLE, type RunState } from './run-status.js';
 import { UrlBar } from './url-bar.js';
 
 export interface RequestEditorProps {
@@ -17,6 +18,10 @@ export interface RequestEditorProps {
   readonly customMethods: readonly string[];
   readonly onChange: (request: HttpRequest) => void;
   readonly onRememberMethod: (method: string) => void;
+  /** The last Send of this request; without it the request cannot be sent. */
+  readonly run?: RunState;
+  readonly onSend?: (download: boolean) => void;
+  readonly onCancel?: () => void;
 }
 
 const LABELS: Readonly<Record<ProtocolType, string>> = {
@@ -36,7 +41,15 @@ const PROTOCOLS = Object.entries(LABELS) as [ProtocolType, string][];
 const labelOf = (protocol: ProtocolType): string => LABELS[protocol];
 
 /** The request builder: name, protocol, method, URL, Params and Path Variables. */
-export function RequestEditor({ request, customMethods, onChange, onRememberMethod }: RequestEditorProps): ReactNode {
+export function RequestEditor({
+  request,
+  customMethods,
+  onChange,
+  onRememberMethod,
+  run = IDLE,
+  onSend,
+  onCancel,
+}: RequestEditorProps): ReactNode {
   const [tab, setTab] = useState<'params' | 'path'>('params');
   const edit = (change: DraftChange): void => {
     onChange(updateRequestDraft(request, change));
@@ -82,7 +95,37 @@ export function RequestEditor({ request, customMethods, onChange, onRememberMeth
                 edit({ kind: 'url', url });
               }}
             />
+            {run.status === 'sending' ? (
+              <button type="button" onClick={onCancel}>
+                Cancel
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSend?.(false);
+                  }}
+                >
+                  Send
+                </button>
+                <MenuButton
+                  label="Send options"
+                  items={[
+                    {
+                      label: 'Send and Download',
+                      onSelect: () => {
+                        onSend?.(true);
+                      },
+                    },
+                  ]}
+                >
+                  ▾
+                </MenuButton>
+              </>
+            )}
           </div>
+          <p role="status">{describeRun(run)}</p>
           <label>
             <input
               type="checkbox"

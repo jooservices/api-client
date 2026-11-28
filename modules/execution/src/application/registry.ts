@@ -11,7 +11,8 @@ export class ProtocolRegistry {
 
   public get(protocol: string): ProtocolAdapter {
     const adapter = this.adapters.get(protocol);
-    if (adapter === undefined) throw new ExecutionError('invalid', `There is no adapter for the protocol "${protocol}".`);
+    if (adapter === undefined)
+      throw new ExecutionError('invalid', `There is no adapter for the protocol "${protocol}".`);
     return adapter;
   }
 }

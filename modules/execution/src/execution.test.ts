@@ -131,7 +131,13 @@ describe('SendRequest', () => {
     expect(seen).toEqual(['started', 'headers', 'completed']);
     expect(result).toMatchObject({
       outcome: 'completed',
-      response: { statusCode: 200, statusMessage: 'OK', sizeBytes: 11, totalMs: 5, headers: [{ name: 'a', value: 'b' }] },
+      response: {
+        statusCode: 200,
+        statusMessage: 'OK',
+        sizeBytes: 11,
+        totalMs: 5,
+        headers: [{ name: 'a', value: 'b' }],
+      },
     });
     expect(readFileSync(result.response?.bodyFile ?? '', 'utf8')).toBe('hello world');
     expect(recorded).toEqual([result]);
@@ -187,7 +193,10 @@ describe('SendRequest', () => {
         throw new Error('boom');
       },
     };
-    expect(await sender(adapter).execute(input())).toMatchObject({ outcome: 'failed', error: { kind: 'network', message: 'boom' } });
+    expect(await sender(adapter).execute(input())).toMatchObject({
+      outcome: 'failed',
+      error: { kind: 'network', message: 'boom' },
+    });
   });
 
   it('Given a throw that is not an Error, when sent, then its text is the message', async () => {
@@ -269,6 +278,12 @@ describe('file body sink', () => {
     await sink.write(Buffer.from('one '));
     await sink.write(Buffer.from('two'));
     expect(readFileSync(await sink.finish(), 'utf8')).toBe('one two');
+  });
+
+  it('Given a request id with path characters, when the sink is opened, then the file stays inside the folder', async () => {
+    const directory = folder();
+    const path = await new FileBodySinks(directory).open('../../evil/x').finish();
+    expect(path).toBe(join(directory, '______evil_x.body'));
   });
 
   it('Given an empty body, when finished, then an empty file exists', async () => {

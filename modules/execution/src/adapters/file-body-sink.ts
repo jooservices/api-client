@@ -53,6 +53,7 @@ export class FileBodySinks implements BodySinks {
   public constructor(private readonly directory: string) {}
 
   public open(requestId: string): BodySink {
-    return new FileBodySink(this.directory, join(this.directory, `${requestId}.body`));
+    // The id comes from outside: only safe characters reach the file name.
+    return new FileBodySink(this.directory, join(this.directory, `${requestId.replace(/[^A-Za-z0-9_-]/g, '_')}.body`));
   }
 }
