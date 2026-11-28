@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const COMPACT_QUERY = '(max-width: 760px)';
+const COMPACT_QUERY = '(max-width: 760px)';
 
 /** True while the window is narrow enough that tab rows collapse into dropdowns. */
 export function useCompact(): boolean {
