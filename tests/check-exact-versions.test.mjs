@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { checkManifest, checkPins, findManifests, run } from '../tools/check-exact-versions.mjs';
 
 const versions = { node: '24.22.3', pnpm: '12.23.0' };
@@ -60,7 +61,7 @@ test('Given a project with a range in a nested manifest, when run, then it is re
 });
 
 test('Given the command line, when the project is clean, then it exits 0 and when not, 1, and 2 without versions.json', () => {
-  const script = new URL('../tools/check-exact-versions.mjs', import.meta.url).pathname;
+  const script = fileURLToPath(new URL('../tools/check-exact-versions.mjs', import.meta.url));
   assert.equal(spawnSync('node', [script, project(good)]).status, 0);
   const bad = project({ ...good, 'package.json': JSON.stringify({ packageManager: 'pnpm@1.0.0' }) });
   assert.equal(spawnSync('node', [script, bad]).status, 1);
@@ -68,6 +69,6 @@ test('Given the command line, when the project is clean, then it exits 0 and whe
 });
 
 test('Given no path argument, when the command runs, then it checks the current directory', () => {
-  const script = new URL('../tools/check-exact-versions.mjs', import.meta.url).pathname;
+  const script = fileURLToPath(new URL('../tools/check-exact-versions.mjs', import.meta.url));
   assert.equal(spawnSync('node', [script], { cwd: project(good) }).status, 0);
 });
