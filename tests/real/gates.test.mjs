@@ -33,6 +33,13 @@ test('Given a domain importing an adapter and a module importing the internals o
   assert.match(out.stdout, /R2-module-boundary/);
 });
 
+test('Given modules with a src folder, when a domain imports an adapter and a module imports the internals of another, then R1 and R2 still fail', () => {
+  const out = depcruise('layering-src');
+  assert.notEqual(out.status, 0);
+  assert.match(out.stdout, /R1-domain-inward/);
+  assert.match(out.stdout, /R2-module-boundary/);
+});
+
 test('Given an application front end that imports module internals and production code that imports test helpers, when checked, then R5 and R8 fail', () => {
   const out = depcruise('frontend');
   assert.notEqual(out.status, 0);

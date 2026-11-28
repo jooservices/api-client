@@ -1,4 +1,4 @@
-const MODULE = '^modules/([^/]+)/';
+const MODULE = '^modules/([^/]+)/(src/)?';
 const LIBS =
   '^(better-sqlite3|kysely|postman-runtime|postman-sandbox|postman-collection|ws|mqtt|socket\\.io-client|@grpc/.*|@confluentinc/.*)$';
 
@@ -10,21 +10,21 @@ module.exports = {
       severity: 'error',
       comment: 'domain imports only its own domain',
       from: { path: MODULE + 'domain/' },
-      to: { path: '^(modules/[^/]+/(application|adapters)/|platform/|apps/)' },
+      to: { path: '^(modules/[^/]+/(src/)?(application|adapters)/|platform/|apps/)' },
     },
     {
       name: 'R1-application-inward',
       severity: 'error',
       comment: 'application never imports adapters',
       from: { path: MODULE + 'application/' },
-      to: { path: '^modules/[^/]+/adapters/' },
+      to: { path: '^modules/[^/]+/(src/)?adapters/' },
     },
     {
       name: 'R2-module-boundary',
       severity: 'error',
       comment: 'other modules only through index.ts',
       from: { path: MODULE },
-      to: { path: '^modules/[^/]+/(?!index\\.ts$)', pathNot: '^modules/$1/' },
+      to: { path: '^modules/[^/]+/(src/)?(?!index\\.ts$)', pathNot: '^modules/$1/' },
     },
     { name: 'R3-no-cycles', severity: 'error', from: {}, to: { circular: true } },
     { name: 'R4-platform-business-free', severity: 'error', from: { path: '^platform/' }, to: { path: '^modules/' } },
@@ -32,7 +32,7 @@ module.exports = {
       name: 'R5-front-ends-thin',
       severity: 'error',
       from: { path: '^apps/' },
-      to: { path: '^modules/[^/]+/(domain|application|adapters)/' },
+      to: { path: '^modules/[^/]+/(src/)?(domain|application|adapters)/' },
     },
     {
       name: 'R6-renderer-isolation',

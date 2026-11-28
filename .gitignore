@@ -4,6 +4,7 @@
 *.db-wal
 *.log
 .DS_Store
+.claude/
 .env
 .env.*
 .phpunit.cache/
@@ -13,6 +14,7 @@ __pycache__/
 apps/desktop/out
 apps/desktop/release
 apps/desktop/release-e2e
+apps/desktop/stage
 apps/desktop/test-results
 coverage
 coverage/
@@ -20,4 +22,3 @@ dist/
 node_modules
 node_modules/
 out/
-apps/desktop/stage
