@@ -38,7 +38,7 @@ export async function exit(app: ElectronApplication): Promise<void> {
 export async function crashWithGuestSession(): Promise<Launched> {
   const first = await launch();
   await first.page.getByRole('button', { name: 'Continue as guest' }).click();
-  await first.page.getByRole('tab', { name: 'New Request' }).waitFor();
+  await first.page.getByRole('tab', { name: 'Untitled Request' }).waitFor();
   const exited = first.app.waitForEvent('close');
   // process.crash() ends the main process abruptly on every operating system, without any close event.
   await first.app

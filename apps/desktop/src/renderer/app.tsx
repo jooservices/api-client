@@ -2,6 +2,7 @@ import type { Invoke } from '@api-client/ipc';
 import { useMachine } from '@xstate/react';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { createProfilesApi } from './features/profiles/api.js';
+import { createMethodsApi } from './features/request/api.js';
 import { createSessionApi } from './features/start/api.js';
 import { createSessionMachine } from './features/start/machine.js';
 import { Flow } from './features/start/flow.js';
@@ -15,6 +16,7 @@ export interface Bridge {
 /** The window: start screen, recovery prompt or the workbench of the session. */
 export function App({ bridge }: { readonly bridge: Bridge }): ReactNode {
   const profiles = useMemo(() => createProfilesApi(bridge.invoke), [bridge]);
+  const methods = useMemo(() => createMethodsApi(bridge.invoke), [bridge]);
   const machine = useMemo(() => createSessionMachine(createSessionApi(bridge.invoke), profiles), [bridge, profiles]);
   const [state, send] = useMachine(machine);
   useEffect(
@@ -27,5 +29,5 @@ export function App({ bridge }: { readonly bridge: Bridge }): ReactNode {
   if (!state.matches('workbench') && !state.matches('discarding')) {
     return <Flow state={state} send={send} profiles={profiles} />;
   }
-  return <Workbench state={state} send={send} />;
+  return <Workbench state={state} send={send} methods={methods} />;
 }

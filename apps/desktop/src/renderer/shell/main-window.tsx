@@ -1,9 +1,14 @@
+import type { HttpRequest } from '@api-client/requests';
 import { AppShell, Dialog, Tabs, type MenuItem, MenuButton } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
+import type { MethodsApi } from '../features/request/api.js';
+import { NewDialog } from '../features/request/new-dialog.js';
+import { RequestEditor } from '../features/request/request-editor.js';
 import { tabCommand, type TabCommand } from './commands.js';
 import { defaultSizes, resize, type LayoutSizes } from './layout-sizes.js';
 import * as store from './tab-store.js';
 import { useCompact } from './use-compact.js';
+import { requestOfTab, useDrafts } from './use-drafts.js';
 
 export interface MainWindowProps {
   /** The guest banner (or nothing) shown in the header. */
@@ -14,6 +19,8 @@ export interface MainWindowProps {
   readonly elements?: readonly store.ElementRef[];
   /** Subscribes to changes of elements made elsewhere; returns the function that stops listening. */
   readonly onExternalChange?: (listener: (elementId: string) => void) => () => void;
+  /** The custom HTTP methods of the profile; without it they are only kept while the window is open. */
+  readonly methods?: MethodsApi;
 }
 
 const ELEMENT_TYPES = ['Collections', 'Environments', 'History'] as const;
@@ -74,7 +81,7 @@ function Sidebar({
   );
 }
 
-function Header({ banner }: { readonly banner: ReactNode }): ReactNode {
+function Header({ banner, onNew }: { readonly banner: ReactNode; readonly onNew: () => void }): ReactNode {
   const later = (label: string): MenuItem => ({ label, disabled: true });
   return (
     <>
@@ -85,6 +92,9 @@ function Header({ banner }: { readonly banner: ReactNode }): ReactNode {
         →
       </button>
       <button type="button">Home</button>
+      <button type="button" onClick={onNew}>
+        New
+      </button>
       <button type="button" aria-label="Workspace switcher" disabled>
         My Workspace
       </button>
@@ -208,6 +218,40 @@ function Conflict({ onChoose }: { readonly onChoose: (choice: store.ConflictChoi
   );
 }
 
+function TabPanel({
+  tab,
+  request,
+  customMethods,
+  onChange,
+  onRememberMethod,
+  onResolve,
+}: {
+  readonly tab: store.Tab;
+  readonly request: HttpRequest;
+  readonly customMethods: readonly string[];
+  readonly onChange: (request: HttpRequest) => void;
+  readonly onRememberMethod: (method: string) => void;
+  readonly onResolve: (choice: store.ConflictChoice) => void;
+}): ReactNode {
+  return (
+    <div role="tabpanel" aria-label={tab.title}>
+      {tab.conflict ? (
+        <Conflict
+          onChoose={(choice) => {
+            if (choice !== 'compare') onResolve(choice);
+          }}
+        />
+      ) : null}
+      <RequestEditor
+        request={request}
+        customMethods={customMethods}
+        onChange={onChange}
+        onRememberMethod={onRememberMethod}
+      />
+    </div>
+  );
+}
+
 function menus(
   state: store.TabState,
   apply: (change: (s: store.TabState) => store.TabState) => void,
@@ -250,11 +294,13 @@ export function MainWindow({
   sessionLabel = 'Guest session',
   elements = [],
   onExternalChange,
+  methods,
 }: MainWindowProps): ReactNode {
   const [state, setState] = useState<store.TabState>(() => store.openNew(store.emptyTabs));
   const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [searching, setSearching] = useState(false);
+  const [creating, setCreating] = useState(false);
   const compact = useCompact();
   const apply = (change: (s: store.TabState) => store.TabState): void => {
     setState(change);
@@ -284,13 +330,21 @@ export function MainWindow({
       }),
     [onExternalChange],
   );
+  const { drafts, customMethods, changeDraft, rememberMethod } = useDrafts(apply, methods);
   const menu = menus(state, apply);
   const active = state.tabs.find((tab) => tab.id === state.activeId);
   const pending = state.tabs.find((tab) => tab.id === state.pendingClose);
   return (
     <>
       <AppShell
-        header={<Header banner={banner} />}
+        header={
+          <Header
+            banner={banner}
+            onNew={() => {
+              setCreating(true);
+            }}
+          />
+        }
         sidebar={
           sidebarVisible ? (
             <Sidebar
@@ -331,23 +385,18 @@ export function MainWindow({
               contextItems={menu.context}
             />
             {active === undefined ? null : (
-              <div role="tabpanel" aria-label={active.title}>
-                {active.conflict ? (
-                  <Conflict
-                    onChoose={(choice) => {
-                      if (choice !== 'compare') apply((s) => store.resolveConflict(s, active.id, choice));
-                    }}
-                  />
-                ) : null}
-                <input
-                  type="text"
-                  aria-label="Request URL"
-                  placeholder="Enter a URL"
-                  onChange={() => {
-                    apply((s) => store.edit(s, active.id));
-                  }}
-                />
-              </div>
+              <TabPanel
+                tab={active}
+                request={drafts[active.id] ?? requestOfTab(active)}
+                customMethods={customMethods}
+                onChange={(request) => {
+                  changeDraft(active.id, request);
+                }}
+                onRememberMethod={rememberMethod}
+                onResolve={(choice) => {
+                  apply((s) => store.resolveConflict(s, active.id, choice));
+                }}
+              />
             )}
           </>
         }
@@ -378,6 +427,17 @@ export function MainWindow({
           }}
         />
       )}
+      {creating ? (
+        <NewDialog
+          onChoose={() => {
+            setCreating(false);
+            apply(store.openNew);
+          }}
+          onClose={() => {
+            setCreating(false);
+          }}
+        />
+      ) : null}
       {searching ? (
         <TabSearch
           state={state}

@@ -15,7 +15,8 @@
     "better-sqlite3": "13.2.0",
     "@api-client/profiles": "workspace:*",
     "xstate": "5.33.4",
-    "@xstate/react": "6.1.0"
+    "@xstate/react": "6.1.0",
+    "@api-client/requests": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.3",

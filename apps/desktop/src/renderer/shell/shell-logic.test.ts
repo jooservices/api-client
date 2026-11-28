@@ -8,6 +8,7 @@ import {
   closeAll,
   closeOthers,
   closeToTheRight,
+  describeTab,
   duplicate,
   edit,
   emptyTabs,
@@ -35,7 +36,7 @@ describe('opening tabs', () => {
   it('Given no tab, when a new tab is opened, then it is an empty GET request and becomes active', () => {
     const state = openNew(emptyTabs);
     expect(state.tabs).toHaveLength(1);
-    expect(state.tabs[0]).toMatchObject({ title: 'New Request', method: 'GET', preview: false, dirty: false });
+    expect(state.tabs[0]).toMatchObject({ title: 'Untitled Request', method: 'GET', preview: false, dirty: false });
     expect(state.activeId).toBe('tab-1');
   });
 
@@ -55,7 +56,7 @@ describe('opening tabs', () => {
   it('Given a permanent tab before the preview tab, when another element is opened, then only the preview tab is replaced', () => {
     const state = openPreview(openNew(emptyTabs), element(1));
     const next = openPreview(state, element(2));
-    expect(next.tabs.map((tab) => tab.title)).toEqual(['New Request', 'Request 2']);
+    expect(next.tabs.map((tab) => tab.title)).toEqual(['Untitled Request', 'Request 2']);
   });
 
   it('Given a preview tab, when it is edited, then it becomes permanent and unsaved, and the next preview adds a tab', () => {
@@ -156,7 +157,7 @@ describe('recently closed, duplicate and order', () => {
   it('Given closed tabs, when one is reopened, then it returns at the end with a new id and leaves the list', () => {
     const closed = close(close(three(), 'tab-3'), 'tab-2');
     const reopened = reopenClosed(closed);
-    expect(reopened.tabs.at(-1)).toMatchObject({ title: 'New Request', id: 'tab-4' });
+    expect(reopened.tabs.at(-1)).toMatchObject({ title: 'Untitled Request', id: 'tab-4' });
     expect(reopened.activeId).toBe('tab-4');
     expect(reopened.recentlyClosed.map((tab) => tab.id)).toEqual(['tab-3']);
     expect(reopenClosed(closed, 1).recentlyClosed.map((tab) => tab.id)).toEqual(['tab-2']);
@@ -247,5 +248,14 @@ describe('pane sizes and shortcuts', () => {
     expect(tabCommand(key({ ctrlKey: false }))).toBeUndefined();
     expect(tabCommand(key({ key: 'a' }))).toBeUndefined();
     expect(tabCommand(key({ key: 'x' }))).toBeUndefined();
+  });
+});
+
+describe('tab follows its request', () => {
+  it('Given a tab, when it is described, then its title and method change and nothing else', () => {
+    const state = openNew(emptyTabs);
+    const id = state.activeId ?? '';
+    const next = describeTab(state, id, { title: 'List users', method: 'DELETE' });
+    expect(next.tabs[0]).toMatchObject({ title: 'List users', method: 'DELETE', dirty: false, preview: false });
   });
 });

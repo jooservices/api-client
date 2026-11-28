@@ -1,4 +1,5 @@
 import type { SessionService } from '@api-client/profiles';
+import type { CustomMethods } from '@api-client/requests';
 import { Router } from '@api-client/ipc';
 import { sqliteVersion } from '@api-client/storage';
 import { app, ipcMain } from 'electron';
@@ -10,6 +11,7 @@ import {
   startGuestChannel,
   versionsChannel,
 } from '../shared/channels.js';
+import { requestMethodsListChannel, requestMethodsRememberChannel } from '../shared/request-channels.js';
 import { profilesCheckChannel, profilesCreateChannel, profilesListChannel } from '../shared/profile-channels.js';
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
@@ -24,8 +26,15 @@ export function versions(): Versions {
   };
 }
 
+/** The profile of the running session; request data is always scoped to it. */
+function profileId(session: SessionService): string {
+  const profile = session.snapshot().profile;
+  if (profile === undefined) throw new Error('There is no session.');
+  return profile.id;
+}
+
 /** Registers every IPC channel behind one router that validates the sender and the request. */
-export function registerIpc(devOrigin: string | undefined, session: SessionService): void {
+export function registerIpc(devOrigin: string | undefined, session: SessionService, methods: CustomMethods): void {
   const router = new Router({
     isTrustedSender: (sender) =>
       typeof sender === 'string' && (sender.startsWith(APP_ORIGIN) || sender.startsWith(devOrigin ?? APP_ORIGIN)),
@@ -41,6 +50,10 @@ export function registerIpc(devOrigin: string | undefined, session: SessionServi
   router.register(profilesListChannel, () => Promise.resolve({ profiles: session.listProfiles() }));
   router.register(profilesCheckChannel, (form) => Promise.resolve(session.checkForm(form)));
   router.register(profilesCreateChannel, (input) => Promise.resolve(session.createProfile(input)));
+  router.register(requestMethodsListChannel, () => Promise.resolve({ methods: methods.list(profileId(session)) }));
+  router.register(requestMethodsRememberChannel, ({ method }) =>
+    Promise.resolve({ methods: methods.remember(profileId(session), method) }),
+  );
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();
     setImmediate(() => {

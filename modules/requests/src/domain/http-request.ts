@@ -1,0 +1,84 @@
+import { assertValidMethod } from './http-method.js';
+import { mergeQuery, replaceQuery, syncPathVariables, type Param, type PathVariable } from './params.js';
+import { encodeUrl, parseUrl } from './url.js';
+
+export type ProtocolType = 'http' | 'graphql' | 'grpc' | 'websocket' | 'socketio' | 'mqtt' | 'kafka' | 'mcp' | 'data';
+
+export class ProtocolLockedError extends Error {
+  public constructor() {
+    super('The protocol of a saved request cannot be changed.');
+    this.name = 'ProtocolLockedError';
+  }
+}
+
+export interface HttpRequest {
+  readonly protocol: ProtocolType;
+  readonly name: string;
+  readonly method: string;
+  readonly url: string;
+  readonly params: readonly Param[];
+  readonly pathVariables: readonly PathVariable[];
+  readonly encodeUrlAutomatically: boolean;
+  /** After the first save the protocol is fixed. */
+  readonly saved: boolean;
+}
+
+/** A new unsaved request: "Untitled Request", GET and an empty URL. */
+export function newHttpRequest(): HttpRequest {
+  return {
+    protocol: 'http',
+    name: 'Untitled Request',
+    method: 'GET',
+    url: '',
+    params: [],
+    pathVariables: [],
+    encodeUrlAutomatically: true,
+    saved: false,
+  };
+}
+
+/** The user edited the URL: the table follows the query string and the path variables follow the path. */
+export function withUrl(request: HttpRequest, url: string): HttpRequest {
+  return {
+    ...request,
+    url,
+    params: mergeQuery(request.params, parseUrl(url).query),
+    pathVariables: syncPathVariables(request.pathVariables, url),
+  };
+}
+
+/** The user edited the Params table: the URL follows the enabled rows. */
+export function withParams(request: HttpRequest, params: readonly Param[]): HttpRequest {
+  return { ...request, params, url: replaceQuery(request.url, params) };
+}
+
+export function withMethod(request: HttpRequest, method: string): HttpRequest {
+  return { ...request, method: assertValidMethod(method) };
+}
+
+export function withPathVariables(request: HttpRequest, pathVariables: readonly PathVariable[]): HttpRequest {
+  return { ...request, pathVariables };
+}
+
+export function withName(request: HttpRequest, name: string): HttpRequest {
+  return { ...request, name };
+}
+
+export function withEncoding(request: HttpRequest, encodeUrlAutomatically: boolean): HttpRequest {
+  return { ...request, encodeUrlAutomatically };
+}
+
+/** Switch request type: only before the first save. */
+export function withProtocol(request: HttpRequest, protocol: ProtocolType): HttpRequest {
+  if (request.saved) throw new ProtocolLockedError();
+  return { ...request, protocol };
+}
+
+export function markSaved(request: HttpRequest): HttpRequest {
+  return { ...request, saved: true };
+}
+
+/** The URL that is sent: encoded per component when "Encode URL automatically" is on. */
+export function effectiveUrl(request: HttpRequest): string {
+  return request.encodeUrlAutomatically ? encodeUrl(request.url) : request.url;
+}

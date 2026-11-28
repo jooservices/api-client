@@ -39,7 +39,7 @@ export interface ElementRef {
 function created(state: TabState, fields: Partial<Tab>): TabState {
   const tab: Tab = {
     id: `tab-${String(state.nextId)}`,
-    title: 'New Request',
+    title: 'Untitled Request',
     method: 'GET',
     elementId: undefined,
     preview: false,
@@ -74,6 +74,11 @@ const update = (state: TabState, id: string, change: Partial<Tab>): TabState => 
   ...state,
   tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, ...change } : tab)),
 });
+
+/** The tab follows its request: the title and the method change, nothing else. */
+export function describeTab(state: TabState, id: string, fields: { title: string; method: string }): TabState {
+  return update(state, id, fields);
+}
 
 /** An edit makes the tab permanent and marks it unsaved. */
 export function edit(state: TabState, id: string): TabState {

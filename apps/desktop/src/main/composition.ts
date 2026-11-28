@@ -9,6 +9,8 @@ import {
   SqliteProfileRepository,
   profileMigrations,
 } from '@api-client/profiles';
+import { CustomMethods } from '@api-client/requests';
+import { SqliteCustomMethodRepository, requestMigrations } from '@api-client/requests/adapters';
 import {
   defaultDatabasePath,
   migrate,
@@ -18,12 +20,22 @@ import {
 } from '@api-client/storage';
 import { randomUUID } from 'node:crypto';
 
+type Env = Readonly<Record<string, string | undefined>>;
+
+const databasePath = (env: Env): string =>
+  defaultDatabasePath({ platform: normalizePlatform(process.platform), home: homedir(), env });
+
+/** The custom methods of the request builder, kept in the same database as the sessions. */
+export function createCustomMethods(env: Env): CustomMethods {
+  return new CustomMethods(new SqliteCustomMethodRepository(openConnection(databasePath(env))));
+}
+
 /** Opens the application database, applies the migrations and builds the session service. */
-export async function createSession(env: Readonly<Record<string, string | undefined>>): Promise<SessionService> {
-  const path = defaultDatabasePath({ platform: normalizePlatform(process.platform), home: homedir(), env });
+export async function createSession(env: Env): Promise<SessionService> {
+  const path = databasePath(env);
   mkdirSync(dirname(path), { recursive: true });
   const processStartedAt = new Date();
-  await migrate(path, [...platformMigrations, ...profileMigrations]);
+  await migrate(path, [...platformMigrations, ...profileMigrations, ...requestMigrations]);
   const connection = openConnection(path);
   return new SessionService(
     {

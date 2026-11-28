@@ -92,12 +92,12 @@ describe('layout', () => {
 describe('tabs', () => {
   it('Given the window, when it opens, then one new request tab is active; + and Ctrl or Cmd+T open more', () => {
     render(<MainWindow banner={null} />);
-    expect(screen.getAllByRole('tab', { name: /New Request/ })).toHaveLength(1);
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
     press({ key: 't', ctrlKey: true });
     press({ key: 't', metaKey: true });
     press({ key: 'x', ctrlKey: true });
-    expect(screen.getAllByRole('tab', { name: /New Request/ })).toHaveLength(4);
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(4);
   });
 
   it('Given sidebar items, when one is clicked, then it opens in the italic preview tab and the next click replaces it', () => {
@@ -122,26 +122,26 @@ describe('tabs', () => {
   it("Given a tab with unsaved edits, when it is closed, then Save, Don't save and Cancel are offered", () => {
     render(<MainWindow banner={null} />);
     type('x');
-    fireEvent.click(screen.getByRole('button', { name: 'Close New Request' }));
-    const question = screen.getByRole('dialog', { name: 'Save changes to New Request?' });
+    fireEvent.click(screen.getByRole('button', { name: 'Close Untitled Request' }));
+    const question = screen.getByRole('dialog', { name: 'Save changes to Untitled Request?' });
     expect(document.activeElement?.textContent).toBe('Cancel');
     fireEvent.click(within(question).getByRole('button', { name: 'Cancel' }));
-    expect(screen.getAllByRole('tab', { name: /New Request/ })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Close New Request' }));
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Close Untitled Request' }));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    fireEvent.click(screen.getByRole('button', { name: 'Close New Request' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close Untitled Request' }));
     fireEvent.click(screen.getByRole('button', { name: "Don't save" }));
-    expect(screen.queryByRole('tab', { name: /New Request/ })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Untitled Request/ })).toBeNull();
   });
 
   it('Given unsaved edits, when Save is chosen, then the tab closes and can be reopened with Ctrl+Shift+T', () => {
     render(<MainWindow banner={null} />);
     type('x');
-    fireEvent.click(screen.getByRole('button', { name: 'Close New Request' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close Untitled Request' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(docTabs()).toHaveLength(0);
     press({ key: 't', ctrlKey: true, shiftKey: true });
-    expect(screen.getAllByRole('tab', { name: /New Request/ })).toHaveLength(1);
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(1);
   });
 
   it('Given Ctrl+W and Ctrl+Alt+W, when pressed, then the active tab closes, with the question unless forced', () => {
@@ -159,14 +159,14 @@ describe('tabs', () => {
   it('Given the overflow menu, when its items are used, then Duplicate, Close, Force Close, Close All but Selected, Close All and Force Close All work', () => {
     render(<MainWindow banner={null} />);
     choose('Tab actions', 'Duplicate');
-    expect(screen.getAllByRole('tab', { name: /New Request/ })).toHaveLength(2);
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(2);
     choose('Tab actions', 'Close All but Selected');
-    expect(screen.getAllByRole('tab', { name: /New Request/ })).toHaveLength(1);
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(1);
     choose('Tab actions', /^Close Ctrl\+W$/);
     expect(docTabs()).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Tab actions' }));
-    expect(screen.getAllByRole('menuitem', { name: 'Reopen New Request' })).toHaveLength(2);
-    fireEvent.click(first(screen.getAllByRole('menuitem', { name: 'Reopen New Request' })));
+    expect(screen.getAllByRole('menuitem', { name: 'Reopen Untitled Request' })).toHaveLength(2);
+    fireEvent.click(first(screen.getAllByRole('menuitem', { name: 'Reopen Untitled Request' })));
     choose('Tab actions', 'Close All');
     expect(docTabs()).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
@@ -293,5 +293,56 @@ describe('conflicts', () => {
     expect(screen.queryByRole('img', { name: 'Unsaved changes' })).toBeNull();
     unmount();
     expect(stop).toHaveBeenCalled();
+  });
+});
+
+describe('requests in tabs', () => {
+  it('Given the New button, when HTTP is chosen, then another Untitled Request tab opens; an item of a later phase and Escape open nothing', () => {
+    render(<MainWindow banner={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kafka' }));
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'HTTP' }));
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(2);
+    expect(screen.queryByRole('dialog', { name: 'New' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'New' }), { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'New' })).toBeNull();
+  });
+
+  it('Given a request, when its method and name change, then the tab shows them and each tab keeps its own request', () => {
+    render(<MainWindow banner={null} />);
+    choose('HTTP method', 'POST');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Request name' }), { target: { value: 'Create user' } });
+    expect(screen.getByRole('tab', { name: /Create user/ }).textContent).toContain('POST');
+    fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
+    expect(screen.getByRole('button', { name: 'HTTP method' }).textContent).toBe('GET');
+    fireEvent.click(screen.getByRole('tab', { name: /Create user/ }));
+    expect(screen.getByRole('button', { name: 'HTTP method' }).textContent).toBe('POST');
+  });
+
+  it('Given a methods api, when the window opens, then the remembered methods are listed and a new one is sent to the api', async () => {
+    const methods = {
+      list: vi.fn(() => Promise.resolve(['PURGE'])),
+      remember: vi.fn(() => Promise.resolve(['PURGE', 'COPY'])),
+    };
+    render(<MainWindow banner={null} methods={methods} />);
+    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    expect(await screen.findByRole('menuitem', { name: 'PURGE' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Type a new method' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'New method' }), { target: { value: 'COPY' } });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'New method' }), { key: 'Enter' });
+    expect(methods.remember).toHaveBeenCalledWith('COPY');
+    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    expect(await screen.findByRole('menuitem', { name: 'COPY' })).toBeTruthy();
+  });
+
+  it('Given no methods api, when a custom method is typed, then it is kept for the window', () => {
+    render(<MainWindow banner={null} />);
+    choose('HTTP method', 'Type a new method');
+    fireEvent.change(screen.getByRole('textbox', { name: 'New method' }), { target: { value: 'LINK' } });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'New method' }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    expect(screen.getByRole('menuitem', { name: 'LINK' })).toBeTruthy();
   });
 });

@@ -4,6 +4,8 @@ export interface ActionItem {
   readonly label: string;
   readonly onSelect: () => void;
   readonly shortcut?: string;
+  /** Colours the label (used by the HTTP methods, which always show their name as text too). */
+  readonly color?: string;
 }
 
 /** A command that exists but is not available yet (it arrives with a later feature). */
@@ -64,7 +66,7 @@ export function Menu({
             }
             style={{ textAlign: 'left', display: 'flex', justifyContent: 'space-between', gap: 'var(--space-4)' }}
           >
-            <span>{item.label}</span>
+            <span style={'color' in item ? { color: item.color, fontWeight: 600 } : undefined}>{item.label}</span>
             {'shortcut' in item ? <span style={{ color: 'var(--color-muted)' }}>{item.shortcut}</span> : null}
           </button>
         ))}

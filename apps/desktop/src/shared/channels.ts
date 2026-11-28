@@ -1,6 +1,7 @@
 import { defineChannel } from '@api-client/ipc';
 import { z } from 'zod';
 import { profileChannels, sessionSchema as session } from './profile-channels.js';
+import { requestChannels } from './request-channels.js';
 
 const versions = z.object({
   app: z.string(),
@@ -27,6 +28,7 @@ export const channels = [
   declineRecoveryChannel,
   discardAndQuitChannel,
   ...profileChannels,
+  ...requestChannels,
 ] as const;
 
 /** Sent by the main process when the user tries to close a window that has a guest session. */

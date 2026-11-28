@@ -302,4 +302,21 @@ describe('start', () => {
     });
     expect(await ipcCall('profiles.list')).toMatchObject({ ok: true, value: { profiles: [{ username: 'ann' }] } });
   });
+
+  it('Given the request method channels, when a guest remembers custom methods, then they are listed per profile; without a session the call fails', async () => {
+    await start();
+    expect(await ipcCall('request.methods.list')).toMatchObject({ ok: false, code: 'HANDLER_FAILED' });
+    await ipcCall('session.startGuest');
+    expect(await ipcCall('request.methods.list')).toEqual({ ok: true, value: { methods: [] } });
+    expect(await ipcCall('request.methods.remember', { method: 'PURGE' })).toEqual({
+      ok: true,
+      value: { methods: ['PURGE'] },
+    });
+    expect(await ipcCall('request.methods.remember', { method: 'GET' })).toEqual({
+      ok: true,
+      value: { methods: ['PURGE'] },
+    });
+    expect(await ipcCall('request.methods.remember', { method: 'not valid' })).toMatchObject({ ok: false });
+    expect(await ipcCall('request.methods.list')).toEqual({ ok: true, value: { methods: ['PURGE'] } });
+  });
 });

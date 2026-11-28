@@ -3,5 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Request model, editing rules, history"
+  "description": "Request model, editing rules, history",
+  "exports": {
+    ".": "./src/index.ts",
+    "./adapters": "./src/adapters/index.ts"
+  },
+  "dependencies": {
+    "@api-client/storage": "workspace:*"
+  },
+  "devDependencies": {
+    "@api-client/profiles": "workspace:*",
+    "@api-client/testing": "workspace:*"
+  }
 }
