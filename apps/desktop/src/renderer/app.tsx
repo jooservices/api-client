@@ -5,6 +5,7 @@ import { createProfilesApi } from './features/profiles/api.js';
 import { createMethodsApi } from './features/request/api.js';
 import { createWorkspacesApi } from './features/workspaces/api.js';
 import { createExecutionApi } from './features/request/execution-api.js';
+import { createPresetsApi } from './features/request/presets-api.js';
 import { createSessionApi } from './features/start/api.js';
 import { createSessionMachine } from './features/start/machine.js';
 import { Flow } from './features/start/flow.js';
@@ -22,6 +23,7 @@ export function App({ bridge }: { readonly bridge: Bridge }): ReactNode {
   const methods = useMemo(() => createMethodsApi(bridge.invoke), [bridge]);
   const workspaces = useMemo(() => createWorkspacesApi(bridge.invoke), [bridge]);
   const execution = useMemo(() => createExecutionApi(bridge), [bridge]);
+  const presets = useMemo(() => createPresetsApi(bridge.invoke), [bridge]);
   const machine = useMemo(() => createSessionMachine(createSessionApi(bridge.invoke), profiles), [bridge, profiles]);
   const [state, send] = useMachine(machine);
   useEffect(
@@ -34,5 +36,14 @@ export function App({ bridge }: { readonly bridge: Bridge }): ReactNode {
   if (!state.matches('workbench') && !state.matches('discarding')) {
     return <Flow state={state} send={send} profiles={profiles} />;
   }
-  return <Workbench state={state} send={send} methods={methods} workspaces={workspaces} execution={execution} />;
+  return (
+    <Workbench
+      state={state}
+      send={send}
+      methods={methods}
+      workspaces={workspaces}
+      execution={execution}
+      presets={presets}
+    />
+  );
 }

@@ -19,6 +19,10 @@ export interface HttpRequest {
   readonly params: readonly Param[];
   readonly pathVariables: readonly PathVariable[];
   readonly encodeUrlAutomatically: boolean;
+  /** The headers the user wrote (the Headers tab). */
+  readonly headers: readonly Param[];
+  /** Lower-case names of generated headers the user switched off. */
+  readonly disabledGenerated: readonly string[];
   /** After the first save the protocol is fixed. */
   readonly saved: boolean;
 }
@@ -33,6 +37,8 @@ export function newHttpRequest(): HttpRequest {
     params: [],
     pathVariables: [],
     encodeUrlAutomatically: true,
+    headers: [],
+    disabledGenerated: [],
     saved: false,
   };
 }
@@ -54,6 +60,17 @@ export function withParams(request: HttpRequest, params: readonly Param[]): Http
 
 export function withMethod(request: HttpRequest, method: string): HttpRequest {
   return { ...request, method: assertValidMethod(method) };
+}
+
+export function withHeaders(request: HttpRequest, headers: readonly Param[]): HttpRequest {
+  return { ...request, headers };
+}
+
+/** Switches a generated header off or on again; names compare case-insensitively. */
+export function withGeneratedHeader(request: HttpRequest, name: string, disabled: boolean): HttpRequest {
+  const key = name.trim().toLowerCase();
+  const others = request.disabledGenerated.filter((candidate) => candidate !== key);
+  return { ...request, disabledGenerated: disabled ? [...others, key] : others };
 }
 
 export function withPathVariables(request: HttpRequest, pathVariables: readonly PathVariable[]): HttpRequest {

@@ -1,4 +1,20 @@
 export { ALLOWED, decodeSelection, encodeComponent, encodeSelection } from './encoding.js';
+export { HEADER_NAMES, suggestHeaderNames, suggestHeaderValues } from './header-catalog.js';
+export {
+  CALCULATED,
+  ORIGIN_SOURCES,
+  appendHeaders,
+  generatedHeaders,
+  headerCount,
+  resolveHeaders,
+  type GeneratedHeader,
+  type HeaderContext,
+  type HeaderEntry,
+  type HeaderOrigin,
+  type HeaderStatus,
+  type ResolvedHeaders,
+  type SentHeader,
+} from './header-set.js';
 export {
   InvalidMethodError,
   STANDARD_METHODS,
@@ -13,6 +29,8 @@ export {
   newHttpRequest,
   urlToSend,
   withEncoding,
+  withGeneratedHeader,
+  withHeaders,
   withMethod,
   withName,
   withParams,

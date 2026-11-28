@@ -14,6 +14,8 @@ const bundled = [
   '@api-client/execution',
   '@api-client/execution/adapters',
   '@api-client/protocols',
+  '@api-client/network',
+  '@api-client/network/adapters',
   '@api-client/ui',
   'zod',
   'kysely',

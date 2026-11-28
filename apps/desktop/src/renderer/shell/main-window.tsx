@@ -3,6 +3,7 @@ import { AppShell, Dialog, Tabs, type MenuItem, MenuButton } from '@api-client/u
 import { useEffect, useState, type ReactNode } from 'react';
 import type { MethodsApi } from '../features/request/api.js';
 import type { ExecutionApi } from '../features/request/execution-api.js';
+import type { PresetsApi } from '../features/request/presets-api.js';
 import { type RunState } from '../features/request/run-status.js';
 import { NewDialog } from '../features/request/new-dialog.js';
 import { RequestEditor } from '../features/request/request-editor.js';
@@ -28,6 +29,8 @@ export interface MainWindowProps {
   readonly workspaces?: ReactNode;
   /** Sending, cancelling and saving requests; without it the Send button does nothing. */
   readonly execution?: ExecutionApi;
+  /** The header presets of the profile; without it the Presets menu of the Headers tab is not offered. */
+  readonly presets?: PresetsApi | undefined;
 }
 
 const ELEMENT_TYPES = ['Collections', 'Environments', 'History'] as const;
@@ -235,6 +238,7 @@ function TabPanel({
   onSend,
   onCancel,
   onResolve,
+  presets,
 }: {
   readonly tab: store.Tab;
   readonly request: HttpRequest;
@@ -245,6 +249,7 @@ function TabPanel({
   readonly onSend: (download: boolean) => void;
   readonly onCancel: () => void;
   readonly onResolve: (choice: store.ConflictChoice) => void;
+  readonly presets?: PresetsApi | undefined;
 }): ReactNode {
   return (
     <div role="tabpanel" aria-label={tab.title}>
@@ -263,6 +268,7 @@ function TabPanel({
         run={run}
         onSend={onSend}
         onCancel={onCancel}
+        presets={presets}
       />
     </div>
   );
@@ -313,6 +319,7 @@ export function MainWindow({
   methods,
   workspaces,
   execution,
+  presets,
 }: MainWindowProps): ReactNode {
   const [state, setState] = useState<store.TabState>(() => store.openNew(store.emptyTabs));
   const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
@@ -414,6 +421,7 @@ export function MainWindow({
                 onResolve={(choice) => {
                   apply((s) => store.resolveConflict(s, active.id, choice));
                 }}
+                presets={presets}
               />
             )}
             {workspaces}

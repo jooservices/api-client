@@ -299,6 +299,20 @@ describe('start', () => {
     expect(state.sent).toEqual(['app.closeRequested']);
   });
 
+  it('Given a guest session, when a header preset is saved and listed through ipc, then it belongs to the session profile', async () => {
+    await start();
+    await ipcCall('session.startGuest');
+    const headers = [{ key: 'X-One', value: '1' }];
+    expect(await ipcCall('network.presets.save', { name: 'One', headers })).toMatchObject({
+      ok: true,
+      value: { ok: true, preset: { name: 'One' } },
+    });
+    expect(await ipcCall('network.presets.list')).toMatchObject({
+      ok: true,
+      value: { presets: [{ name: 'One', headers }] },
+    });
+  });
+
   it('Given the session channels, when called from the bundle, then the guest session starts, is read back and is discarded with a quit', async () => {
     vi.useFakeTimers({ toFake: ['setImmediate'] });
     await start();

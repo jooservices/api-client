@@ -263,6 +263,9 @@ importers:
       '@api-client/ipc':
         specifier: workspace:*
         version: link:../../platform/ipc
+      '@api-client/network':
+        specifier: workspace:*
+        version: link:../../modules/network
       '@api-client/profiles':
         specifier: workspace:*
         version: link:../../modules/profiles
@@ -356,7 +359,18 @@ importers:
 
   modules/mocks: {}
 
-  modules/network: {}
+  modules/network:
+    dependencies:
+      '@api-client/storage':
+        specifier: workspace:*
+        version: link:../../platform/storage
+    devDependencies:
+      '@api-client/profiles':
+        specifier: workspace:*
+        version: link:../profiles
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/performance: {}
 
@@ -379,6 +393,9 @@ importers:
         specifier: workspace:*
         version: link:../execution
     devDependencies:
+      '@api-client/requests':
+        specifier: workspace:*
+        version: link:../requests
       '@api-client/testing':
         specifier: workspace:*
         version: link:../../platform/testing

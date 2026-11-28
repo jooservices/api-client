@@ -3,12 +3,12 @@ import {
   updateRequestDraft,
   type DraftChange,
   type HttpRequest,
-  type Param,
   type ProtocolType,
 } from '@api-client/requests';
 import { MenuButton, type MenuItem } from '@api-client/ui';
-import { useState, type ReactNode } from 'react';
-import { KeyValueTable } from './key-value-table.js';
+import type { ReactNode } from 'react';
+import { RequestParts } from './request-parts.js';
+import type { PresetsApi } from './presets-api.js';
 import { MethodSelector } from './method-selector.js';
 import { describeRun, IDLE, type RunState } from './run-status.js';
 import { UrlBar } from './url-bar.js';
@@ -22,6 +22,8 @@ export interface RequestEditorProps {
   readonly run?: RunState;
   readonly onSend?: (download: boolean) => void;
   readonly onCancel?: () => void;
+  /** The header presets of the profile (Headers tab). */
+  readonly presets?: PresetsApi | undefined;
 }
 
 const LABELS: Readonly<Record<ProtocolType, string>> = {
@@ -49,8 +51,8 @@ export function RequestEditor({
   run = IDLE,
   onSend,
   onCancel,
+  presets,
 }: RequestEditorProps): ReactNode {
-  const [tab, setTab] = useState<'params' | 'path'>('params');
   const edit = (change: DraftChange): void => {
     onChange(updateRequestDraft(request, change));
   };
@@ -60,7 +62,6 @@ export function RequestEditor({
       onChange(switchRequestType(request, id));
     },
   }));
-  const hasParams = request.params.some((param) => param.enabled && (param.key !== '' || param.value !== ''));
   return (
     <div>
       <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
@@ -136,88 +137,11 @@ export function RequestEditor({
             />
             Encode URL automatically
           </label>
-          <div role="tablist" aria-label="Request parts">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'params'}
-              onClick={() => {
-                setTab('params');
-              }}
-            >
-              {hasParams ? 'Params •' : 'Params'}
-            </button>
-            {request.pathVariables.length > 0 ? (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'path'}
-                onClick={() => {
-                  setTab('path');
-                }}
-              >
-                Path Variables
-              </button>
-            ) : null}
-          </div>
-          {tab === 'path' && request.pathVariables.length > 0 ? (
-            <PathVariables request={request} edit={edit} />
-          ) : (
-            <KeyValueTable
-              label="Query Params"
-              rows={request.params}
-              onChange={(params: readonly Param[]) => {
-                edit({ kind: 'params', params });
-              }}
-            />
-          )}
+          <RequestParts request={request} edit={edit} presets={presets} />
         </>
       ) : (
         <p>The {labelOf(request.protocol)} editor arrives in a later phase.</p>
       )}
     </div>
-  );
-}
-
-function PathVariables({
-  request,
-  edit,
-}: {
-  readonly request: HttpRequest;
-  readonly edit: (change: DraftChange) => void;
-}): ReactNode {
-  return (
-    <table aria-label="Path Variables">
-      <thead>
-        <tr>
-          <th scope="col">Key</th>
-          <th scope="col">Value</th>
-          <th scope="col">Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        {request.pathVariables.map((row, index) => (
-          <tr key={row.key}>
-            <td>{row.key}</td>
-            {(['value', 'description'] as const).map((field) => (
-              <td key={field}>
-                <input
-                  aria-label={`${field === 'value' ? 'Value' : 'Description'} of ${row.key}`}
-                  value={row[field]}
-                  onChange={(event) => {
-                    edit({
-                      kind: 'pathVariables',
-                      pathVariables: request.pathVariables.map((candidate, position) =>
-                        position === index ? { ...candidate, [field]: event.target.value } : candidate,
-                      ),
-                    });
-                  }}
-                />
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }

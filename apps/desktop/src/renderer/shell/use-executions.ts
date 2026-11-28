@@ -1,4 +1,4 @@
-import { urlToSend, type HttpRequest } from '@api-client/requests';
+import { resolveHeaders, urlToSend, type HttpRequest } from '@api-client/requests';
 import { useEffect, useRef, useState } from 'react';
 import type { ExecutionApi } from '../features/request/execution-api.js';
 import { IDLE, type RunState } from '../features/request/run-status.js';
@@ -52,8 +52,10 @@ export function useExecutions(execution?: ExecutionApi): Executions {
       tabOfRequest.current.set(requestId, tabId);
       requestOfTab.current.set(tabId, requestId);
       set(tabId, { status: 'sending', requestId });
+      const url = urlToSend(request);
+      const { sent } = resolveHeaders(request, { url, token: globalThis.crypto.randomUUID() });
       void api
-        .send({ requestId, method: request.method, url: urlToSend(request), headers: [] })
+        .send({ requestId, method: request.method, url, headers: sent.map(({ name, value }) => ({ name, value })) })
         .then(async (outcome) => {
           tabOfRequest.current.delete(requestId);
           set(tabId, { status: 'finished', outcome });

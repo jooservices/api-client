@@ -1,6 +1,7 @@
 import { defineChannel } from '@api-client/ipc';
 import { z } from 'zod';
 import { executionChannels } from './execution-channels.js';
+import { networkChannels } from './network-channels.js';
 import { profileChannels, sessionSchema as session } from './profile-channels.js';
 import { requestChannels } from './request-channels.js';
 import { workspaceChannels } from './workspace-channels.js';
@@ -33,6 +34,7 @@ export const channels = [
   ...requestChannels,
   ...workspaceChannels,
   ...executionChannels,
+  ...networkChannels,
 ] as const;
 
 /** Sent by the main process when the user tries to close a window that has a guest session. */

@@ -4,7 +4,7 @@ import { app, BrowserWindow, dialog, Menu, protocol, session, utilityProcess } f
 import { EXECUTION_EVENT } from '../shared/execution-channels.js';
 import { aboutText } from './about.js';
 import { APP_SCHEME, resolveAppFile } from './app-protocol.js';
-import { createCustomMethods, createSession, createWorkspaces } from './composition.js';
+import { createCustomMethods, createHeaderPresets, createSession, createWorkspaces } from './composition.js';
 import { contentSecurityPolicy } from './csp.js';
 import type { ExecutionHost } from './execution-ipc.js';
 import { ExecutorClient } from './executor/client.js';
@@ -73,10 +73,14 @@ export async function start(): Promise<void> {
       env: { ...process.env, EXECUTOR_BODY_DIR: bodies },
     }),
   );
-  registerIpc(devUrl, sessions, createCustomMethods(process.env), createWorkspaces(process.env), {
-    executor,
-    host: executionHost(),
-  });
+  registerIpc(
+    devUrl,
+    sessions,
+    createCustomMethods(process.env),
+    createWorkspaces(process.env),
+    createHeaderPresets(process.env),
+    { executor, host: executionHost() },
+  );
   app.on('will-quit', () => {
     executor.stop();
     void rm(bodies, { recursive: true, force: true });

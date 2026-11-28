@@ -24,6 +24,8 @@ export interface ExecutionContext {
   readonly url: string;
   readonly headers: readonly Header[];
   readonly timeoutMs: number;
+  /** The request body, when there is one; Content-Length and Content-Type are headers the caller supplies. */
+  readonly body?: Uint8Array;
 }
 
 export type ExecutionEvent =
