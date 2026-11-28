@@ -1,7 +1,7 @@
 import type { SessionService } from '@api-client/profiles';
 import type { HeaderPresets } from '@api-client/network';
 import type { CustomMethods } from '@api-client/requests';
-import type { WorkspaceService } from '@api-client/workspaces';
+import type { CollectionService, WorkspaceService } from '@api-client/workspaces';
 import { Router } from '@api-client/ipc';
 import { sqliteVersion } from '@api-client/storage';
 import { app, ipcMain } from 'electron';
@@ -18,6 +18,7 @@ import { profilesCheckChannel, profilesCreateChannel, profilesListChannel } from
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { registerNetworkChannels } from './network-ipc.js';
+import { registerCollectionChannels } from './collections-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
 import type { ExecutorClient } from './executor/client.js';
@@ -47,6 +48,7 @@ export function registerIpc(
   workspaces: WorkspaceService,
   presets: HeaderPresets,
   execution: { readonly executor: ExecutorClient; readonly host: ExecutionHost },
+  collections: CollectionService,
 ): void {
   const router = new Router({
     isTrustedSender: (sender) =>
@@ -70,6 +72,7 @@ export function registerIpc(
   registerWorkspaceChannels(router, workspaces, () => profileId(session));
   registerNetworkChannels(router, presets, () => profileId(session));
   registerExecution(router, execution.executor, execution.host);
+  registerCollectionChannels(router, collections);
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();
     setImmediate(() => {

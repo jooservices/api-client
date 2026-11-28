@@ -14,7 +14,7 @@ import {
 type Outcome<T> = { ok: true; value: T } | { ok: false; code: string; message: string };
 
 /** A refused workspace operation becomes an answer the user interface can show; other errors are real failures. */
-function guard<T>(action: () => T): Outcome<T> {
+export function guard<T>(action: () => T): Outcome<T> {
   try {
     return { ok: true, value: action() };
   } catch (error) {
