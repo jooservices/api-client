@@ -5,5 +5,6 @@
   "typescript": "6.0.3",
   "gitleaks": "8.30.1",
   "shellcheck": "0.11.0",
-  "note": "Single source of tool and runtime versions for local scripts and CI (version policy V3). Latest LTS or stable only; see docs/architecture.md section 3.0."
+  "note": "Single source of tool and runtime versions for local scripts and CI (version policy V3). Latest LTS or stable only; see docs/architecture.md section 3.0.",
+  "nodeCli": "26.13.1"
 }

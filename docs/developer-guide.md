@@ -24,3 +24,12 @@ The targets `test-integration`, `smoke`, `e2e`, `sonar` and `codegen` are added 
 - Branch: `APIC-<n>-short-description`, one pull request per Story or Task; sub-tasks are commits.
 - Commit header: `type(scope): Subject (APIC-<n>)`.
 - No suppression comments, no unused code, no duplication.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` calls only make targets (`make parity` enforces it).
+
+- Every pull request and push: `precheck` (Linux), `verify` on Windows, macOS and Linux with Node 24 LTS, and on Linux with Node 26 LTS for the command-line tool; the `gate` job succeeds only when all of them did.
+- Every push to `develop` or `main`: the same tests on arm64 for Linux, Windows and macOS.
+- Versions of Node and tools come from `versions.json`; actions are pinned to commit SHAs.
+- The default branch requires the `gate` check and the pull request guard before merging.
