@@ -44,4 +44,24 @@ CREATE TABLE workspace_activity (
 );
 CREATE INDEX workspace_activity_workspace ON workspace_activity (workspace_id, id);`,
   },
+  {
+    version: 201,
+    name: 'collection_node',
+    sql: `CREATE TABLE collection_node (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspace (id) ON DELETE CASCADE,
+  parent_id TEXT REFERENCES collection_node (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('collection', 'folder', 'request')),
+  name TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  description TEXT NOT NULL,
+  tags TEXT NOT NULL,
+  status TEXT NOT NULL,
+  method TEXT,
+  protocol TEXT,
+  created_at TEXT NOT NULL,
+  modified_at TEXT NOT NULL
+);
+CREATE INDEX collection_node_level ON collection_node (workspace_id, parent_id, position);`,
+  },
 ];

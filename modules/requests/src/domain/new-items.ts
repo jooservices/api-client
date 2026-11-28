@@ -27,7 +27,7 @@ export const NEW_ITEMS: readonly NewItem[] = [
   item('mcp', 'MCP', 'request', 'Test an MCP server: tools, resources and prompts.'),
   item('data', 'Data', 'request', 'Query a data source with SQL.'),
   item('ai', 'AI', 'request', 'Deferred: AI requests are not part of this version.'),
-  item('collection', 'Collection', 'element', 'Group requests, folders, scripts and variables.'),
+  item('collection', 'Collection', 'element', 'Group requests, folders, scripts and variables.', true),
   item('environment', 'Environment', 'element', 'A set of variables for a target such as staging.'),
   item('specification', 'Specification', 'element', 'Design an API with OpenAPI or AsyncAPI.'),
   item('mock', 'Mock', 'element', 'Serve example responses from a local mock server.'),

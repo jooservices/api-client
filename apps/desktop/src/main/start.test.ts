@@ -480,4 +480,17 @@ describe('start', () => {
       expect(state.listeners.has('will-quit')).toBe(true);
     });
   });
+
+  it('Given the default workspace, when a collection is created through ipc, then it is stored and listed with its tree', async () => {
+    await start();
+    await ipcCall('session.startGuest');
+    const listed = (await ipcCall('workspaces.list', { filter: '' })) as { value: { all: { id: string }[] } };
+    const workspaceId = listed.value.all[0]?.id ?? '';
+    const created = await ipcCall('collections.create', { workspaceId, name: 'Orders' });
+    expect(created).toMatchObject({ ok: true, value: { ok: true, value: { kind: 'collection', name: 'Orders' } } });
+    expect(await ipcCall('collections.tree', { workspaceId })).toMatchObject({
+      ok: true,
+      value: { nodes: [{ name: 'Orders' }] },
+    });
+  });
 });

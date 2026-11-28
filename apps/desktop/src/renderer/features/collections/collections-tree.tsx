@@ -1,0 +1,333 @@
+import { Menu, MenuButton, VirtualList, methodColor, type MenuItem } from '@api-client/ui';
+import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import type { NodeView } from './api.js';
+import { dropTarget, keyTarget, visibleRows, type DropPosition, type KeyMove, type Row } from './tree-model.js';
+import type { CollectionsActions, CollectionsState } from './use-collections.js';
+
+const ROW_HEIGHT = 24;
+const HEIGHT = 480;
+
+const KEY_MOVES: Readonly<Record<string, KeyMove>> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'out',
+  ArrowRight: 'in',
+};
+
+function rowMenu(node: NodeView, actions: CollectionsActions, close: () => void): MenuItem[] {
+  const item = (label: string, run: () => void): MenuItem => ({
+    label,
+    onSelect: () => {
+      close();
+      run();
+    },
+  });
+  const container = node.kind !== 'request';
+  return [
+    ...(container ? [item('Add request', () => void actions.add(node.id, 'request'))] : []),
+    ...(container ? [item('Add folder', () => void actions.add(node.id, 'folder'))] : []),
+    item('Rename', () => {
+      actions.startRename(node.id);
+    }),
+    item('Duplicate', () => void actions.duplicate(node.id)),
+    item('Delete', () => void actions.remove(node.id)),
+  ];
+}
+
+/** Focuses the inline name field and selects its text; React calls it with null when the field goes away. */
+function focusAndSelect(input: HTMLInputElement | null): void {
+  if (input === null) return;
+  input.focus();
+  input.select();
+}
+
+function NameCell({
+  node,
+  renaming,
+  actions,
+}: {
+  node: NodeView;
+  renaming: boolean;
+  actions: CollectionsActions;
+}): ReactNode {
+  if (!renaming) return <span>{node.name}</span>;
+  return (
+    <input
+      aria-label={`Name of ${node.name}`}
+      defaultValue={node.name}
+      ref={focusAndSelect}
+      onClick={(event) => {
+        event.stopPropagation();
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === 'Enter') void actions.rename(node.id, event.currentTarget.value);
+        if (event.key === 'Escape') actions.cancelRename();
+      }}
+      onBlur={(event) => {
+        void actions.rename(node.id, event.currentTarget.value);
+      }}
+    />
+  );
+}
+
+interface RowProps {
+  readonly row: Row;
+  readonly state: CollectionsState;
+  readonly actions: CollectionsActions;
+  readonly focusable: boolean;
+  readonly onDragStart: (node: NodeView) => void;
+  readonly onMenu: (node: NodeView) => void;
+  readonly onDrop: (over: NodeView, position: DropPosition) => void;
+  readonly onKey: (event: KeyboardEvent, row: Row) => void;
+  readonly onOpenRequest: (node: NodeView) => void;
+}
+
+const positionOf = (event: DragEvent<HTMLElement>, container: boolean): DropPosition => {
+  const box = event.currentTarget.getBoundingClientRect();
+  const fraction = (event.clientY - box.top) / box.height;
+  if (container && fraction > 0.25 && fraction < 0.75) return 'inside';
+  return fraction < 0.5 ? 'before' : 'after';
+};
+
+function TreeRow({
+  row,
+  state,
+  actions,
+  focusable,
+  onDragStart,
+  onMenu,
+  onDrop,
+  onKey,
+  onOpenRequest,
+}: RowProps): ReactNode {
+  const { node } = row;
+  const container = node.kind !== 'request';
+  return (
+    <div
+      role="treeitem"
+      aria-level={row.depth + 1}
+      aria-selected={state.selectedId === node.id}
+      aria-expanded={row.hasChildren ? row.expanded : undefined}
+      tabIndex={focusable ? 0 : -1}
+      data-node-id={node.id}
+      data-kind={node.kind}
+      draggable
+      style={{
+        paddingLeft: row.depth * 16,
+        display: 'flex',
+        gap: 'var(--space-2)',
+        alignItems: 'center',
+        height: ROW_HEIGHT,
+      }}
+      onClick={() => {
+        void actions.select(node.id);
+        if (node.kind === 'request') onOpenRequest(node);
+      }}
+      onDoubleClick={() => {
+        if (row.hasChildren) actions.toggle(node.id);
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onMenu(node);
+      }}
+      onDragStart={(event) => {
+        onDragStart(node);
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', node.id);
+      }}
+      onDragOver={(event) => {
+        event.preventDefault();
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        onDrop(node, positionOf(event, container));
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+          event.preventDefault();
+          onMenu(node);
+          return;
+        }
+        onKey(event, row);
+      }}
+    >
+      {row.hasChildren ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={row.expanded ? `Collapse ${node.name}` : `Expand ${node.name}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            actions.toggle(node.id);
+          }}
+        >
+          {row.expanded ? '▾' : '▸'}
+        </button>
+      ) : (
+        <span aria-hidden="true" style={{ width: 20 }} />
+      )}
+      {node.kind === 'request' ? (
+        <>
+          <span
+            data-method={node.method}
+            style={{ color: methodColor(String(node.method)), fontWeight: 600, fontSize: 11 }}
+          >
+            {node.method}
+          </span>
+          <span aria-hidden="true" title={node.protocol}>
+            ⇄
+          </span>
+        </>
+      ) : (
+        <span aria-hidden="true">{node.kind === 'collection' ? '▣' : '▤'}</span>
+      )}
+      <NameCell node={node} renaming={state.renamingId === node.id} actions={actions} />
+    </div>
+  );
+}
+
+interface KeyContext {
+  readonly state: CollectionsState;
+  readonly actions: CollectionsActions;
+  readonly focusIndex: number;
+  readonly focusRow: (index: number) => void;
+  readonly onOpenRequest: (node: NodeView) => void;
+}
+
+/** Alt + arrow moves the node; the arrows alone move the focus and open or close levels; F2, Delete and Enter act. */
+function handleKey(event: KeyboardEvent, row: Row, context: KeyContext): boolean {
+  const { state, actions, focusIndex, focusRow, onOpenRequest } = context;
+  const { node } = row;
+  const move = KEY_MOVES[event.key];
+  if (event.altKey && move !== undefined) {
+    const target = keyTarget(state.nodes, node, move);
+    if (target !== undefined) void actions.move(node.id, target);
+    return true;
+  }
+  const commands: Readonly<Record<string, () => void>> = {
+    ArrowDown: () => {
+      focusRow(focusIndex + 1);
+    },
+    ArrowUp: () => {
+      focusRow(focusIndex - 1);
+    },
+    ArrowRight: () => {
+      if (row.hasChildren && !row.expanded) actions.toggle(node.id);
+    },
+    ArrowLeft: () => {
+      if (row.expanded) actions.toggle(node.id);
+    },
+    F2: () => {
+      actions.startRename(node.id);
+    },
+    Delete: () => void actions.remove(node.id),
+    Enter: () => {
+      void actions.select(node.id);
+      if (node.kind === 'request') onOpenRequest(node);
+    },
+  };
+  const command = commands[event.key];
+  command?.();
+  return command !== undefined;
+}
+
+export interface CollectionsTreeProps {
+  readonly state: CollectionsState;
+  readonly actions: CollectionsActions;
+  /** Opening a request uses the preview tab of the window. */
+  readonly onOpenRequest: (node: NodeView) => void;
+}
+
+/** The Collections sidebar: a virtualised tree with drag and drop, keyboard moves, sorting and a context menu. */
+export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTreeProps): ReactNode {
+  const rows = visibleRows(state.nodes, state.expanded);
+  const dragging = useRef<NodeView | undefined>(undefined);
+  const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
+  const [menuNode, setMenuNode] = useState<NodeView | undefined>(undefined);
+  const focusIndex = Math.max(
+    0,
+    rows.findIndex((row) => row.node.id === (focusedId ?? state.selectedId)),
+  );
+  const focusRow = (index: number): void => {
+    const clamped = Math.max(0, Math.min(index, rows.length - 1));
+    rows.slice(clamped, clamped + 1).forEach((row) => {
+      setFocusedId(row.node.id);
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(`[data-node-id="${row.node.id}"]`)?.focus();
+      });
+    });
+  };
+  const onKey = (event: KeyboardEvent, row: Row): void => {
+    if (handleKey(event, row, { state, actions, focusIndex, focusRow, onOpenRequest })) event.preventDefault();
+  };
+  const selected = state.nodes.find((node) => node.id === state.selectedId);
+  const sortParent = selected !== undefined && selected.kind !== 'request' ? selected.id : undefined;
+  const sortItems: MenuItem[] = [
+    { label: 'Sort by name', onSelect: () => void actions.sort(sortParent, 'name') },
+    { label: 'Sort by method', onSelect: () => void actions.sort(sortParent, 'method') },
+  ];
+  return (
+    <div aria-label="Collections">
+      <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+        <button type="button" onClick={() => void actions.createCollection()}>
+          New collection
+        </button>
+        <button type="button" onClick={actions.expandAll}>
+          Expand all
+        </button>
+        <button type="button" onClick={actions.collapseAll}>
+          Collapse all
+        </button>
+        <MenuButton label="Sort" items={sortItems}>
+          Sort
+        </MenuButton>
+      </div>
+      {state.message === '' ? null : <p role="alert">{state.message}</p>}
+      {rows.length === 0 ? (
+        <p>Nothing here yet.</p>
+      ) : (
+        <VirtualList
+          label="Collections tree"
+          role="tree"
+          items={rows}
+          rowHeight={ROW_HEIGHT}
+          height={HEIGHT}
+          reveal={focusedId === undefined ? undefined : focusIndex}
+          rowKey={(row) => row.node.id}
+          renderRow={(row, index) => (
+            <TreeRow
+              row={row}
+              state={state}
+              actions={actions}
+              focusable={index === focusIndex}
+              onDragStart={(node) => {
+                dragging.current = node;
+              }}
+              onOpenRequest={onOpenRequest}
+              onKey={onKey}
+              onMenu={setMenuNode}
+              onDrop={(over, position) => {
+                const dragged = dragging.current;
+                dragging.current = undefined;
+                if (dragged === undefined || dragged.id === over.id) return;
+                void actions.move(dragged.id, dropTarget(state.nodes, dragged, over, position));
+              }}
+            />
+          )}
+        />
+      )}
+      {menuNode === undefined ? null : (
+        <Menu
+          label={`Actions for ${menuNode.name}`}
+          items={rowMenu(menuNode, actions, () => {
+            setMenuNode(undefined);
+          })}
+          onClose={() => {
+            setMenuNode(undefined);
+          }}
+        />
+      )}
+    </div>
+  );
+}

@@ -4,7 +4,13 @@ import { app, BrowserWindow, dialog, Menu, protocol, session, utilityProcess } f
 import { EXECUTION_EVENT } from '../shared/execution-channels.js';
 import { aboutText } from './about.js';
 import { APP_SCHEME, resolveAppFile } from './app-protocol.js';
-import { createCustomMethods, createHeaderPresets, createSession, createWorkspaces } from './composition.js';
+import {
+  createCollections,
+  createCustomMethods,
+  createHeaderPresets,
+  createSession,
+  createWorkspaces,
+} from './composition.js';
 import { contentSecurityPolicy } from './csp.js';
 import type { ExecutionHost } from './execution-ipc.js';
 import { ExecutorClient } from './executor/client.js';
@@ -80,6 +86,7 @@ export async function start(): Promise<void> {
     createWorkspaces(process.env),
     createHeaderPresets(process.env),
     { executor, host: executionHost() },
+    createCollections(process.env),
   );
   app.on('will-quit', () => {
     executor.stop();

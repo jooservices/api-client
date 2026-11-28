@@ -3,5 +3,6 @@ export {
   SqliteActivityLog,
   SqliteDocumentRepository,
   SqliteElementRepository,
+  SqliteNodeRepository,
   SqliteWorkspaceRepository,
 } from './sqlite-repositories.js';

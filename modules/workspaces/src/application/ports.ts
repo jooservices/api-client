@@ -1,4 +1,12 @@
-import type { Activity, ElementKind, Workspace, WorkspaceDocument, WorkspaceElement } from '../domain/index.js';
+import type {
+  Activity,
+  ElementKind,
+  Placement,
+  TreeNode,
+  Workspace,
+  WorkspaceDocument,
+  WorkspaceElement,
+} from '../domain/index.js';
 
 export interface WorkspaceRepository {
   /** Every workspace of the profile. */
@@ -42,4 +50,17 @@ export interface Clock {
 
 export interface IdGenerator {
   next(): string;
+}
+
+export interface NodeRepository {
+  /** Every node of the workspace, in no particular order. */
+  list(workspaceId: string): TreeNode[];
+  find(id: string): TreeNode | undefined;
+  insert(node: TreeNode): void;
+  /** Changes name, description and modification time. */
+  update(node: TreeNode): void;
+  /** Deletes the node and everything below it. */
+  delete(id: string): void;
+  /** Applies every placement in one transaction, so the order is never half changed. */
+  place(placements: readonly Placement[]): void;
 }

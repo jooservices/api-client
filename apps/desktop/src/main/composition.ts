@@ -21,9 +21,11 @@ import {
   platformMigrations,
 } from '@api-client/storage';
 import {
+  CollectionService,
   SqliteActivityLog,
   SqliteDocumentRepository,
   SqliteElementRepository,
+  SqliteNodeRepository,
   SqliteWorkspaceRepository,
   WorkspaceService,
   workspaceMigrations,
@@ -54,6 +56,17 @@ export function createWorkspaces(env: Env): WorkspaceService {
     workspaces: new SqliteWorkspaceRepository(connection),
     documents: new SqliteDocumentRepository(connection),
     elements: new SqliteElementRepository(connection),
+    activity: new SqliteActivityLog(connection),
+    clock: { now: () => new Date() },
+    ids: { next: () => randomUUID() },
+  });
+}
+
+/** The collections, folders and requests of the workspaces, kept in the same database as the sessions. */
+export function createCollections(env: Env): CollectionService {
+  const connection = openConnection(databasePath(env));
+  return new CollectionService({
+    nodes: new SqliteNodeRepository(connection),
     activity: new SqliteActivityLog(connection),
     clock: { now: () => new Date() },
     ids: { next: () => randomUUID() },

@@ -22,7 +22,24 @@ export async function launch(existing?: { userData: string; databasePath: string
   });
   const page = await app.firstWindow();
   await page.waitForSelector('main, [role="dialog"]');
+  running.add(app);
+  app.on('close', () => running.delete(app));
   return { app, page, databasePath, userData };
+}
+
+const running = new Set<ElectronApplication>();
+
+/** Kills every app a test left running, so a failed test does not wait for the worker teardown. */
+export async function killAll(): Promise<void> {
+  await Promise.all(
+    [...running].map((app) =>
+      app
+        .evaluate(({ app: electronApp }) => {
+          electronApp.exit(0);
+        })
+        .catch(() => undefined),
+    ),
+  );
 }
 
 /** Ends the app without close events (a guest session would otherwise ask what to do with itself). */
