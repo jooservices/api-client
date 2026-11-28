@@ -8,6 +8,7 @@ export function resolveAppFile(root: string, url: string): string | undefined {
   const parsed = new URL(url);
   if (parsed.protocol !== `${APP_SCHEME}:` || parsed.host !== 'bundle') return undefined;
   const relative = decodeURIComponent(parsed.pathname === '/' ? '/index.html' : parsed.pathname);
-  const file = normalize(join(root, relative));
-  return file.startsWith(root + sep) ? file : undefined;
+  const base = normalize(root);
+  const file = normalize(join(base, relative));
+  return file.startsWith(base + sep) ? file : undefined;
 }

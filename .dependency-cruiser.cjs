@@ -62,6 +62,6 @@ module.exports = {
   options: {
     tsConfig: { fileName: 'tsconfig.json' },
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '/(out|release|release-e2e|node_modules)/' },
+    exclude: { path: '/(out|stage|release|release-e2e|node_modules)/' },
   },
 };

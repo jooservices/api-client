@@ -55,6 +55,9 @@ test('Given the renderer, when its web preferences are inspected, then it is iso
     webSecurity: true,
   });
   expect(await page.evaluate(() => typeof (globalThis as { require?: unknown }).require)).toBe('undefined');
+  await app.evaluate(({ shell }) => {
+    shell.openExternal = () => Promise.resolve();
+  });
   await page.evaluate(() => window.open('https://example.com'));
   await page.evaluate(() => {
     window.location.href = 'https://example.com';

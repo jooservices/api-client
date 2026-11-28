@@ -108,7 +108,7 @@ describe('apiclient db info', () => {
   it('Given no --db, when run, then the default path of the platform is used', async () => {
     const { rt, err } = runtime({ home: '/nonexistent-home' });
     await run(['db', 'info'], rt);
-    expect(err.join('')).toContain('/nonexistent-home/.local/share/api-client/api-client.db');
+    expect(err.join('')).toContain(join('/nonexistent-home', '.local', 'share', 'api-client', 'api-client.db'));
   });
 });
 
@@ -118,7 +118,9 @@ describe('default database path', () => {
     expect(defaultDatabasePath({ ...base, platform: 'darwin' })).toBe(
       '/h/Library/Application Support/API Client/api-client.db',
     );
-    expect(defaultDatabasePath({ ...base, platform: 'linux' })).toBe('/h/.local/share/api-client/api-client.db');
+    expect(defaultDatabasePath({ ...base, platform: 'linux' })).toBe(
+      join('/h', '.local', 'share', 'api-client', 'api-client.db'),
+    );
     expect(defaultDatabasePath({ ...base, platform: 'win32' })).toBe(
       join('/h', 'AppData', 'Roaming', 'API Client', 'api-client.db'),
     );

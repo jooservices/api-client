@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { aboutText } from './about.js';
 import { APP_ORIGIN, resolveAppFile } from './app-protocol.js';
@@ -67,12 +68,12 @@ describe('app protocol', () => {
   const root = '/app/out/renderer';
 
   it('Given the bundle origin, when resolved, then the root maps to index.html and files stay inside the folder', () => {
-    expect(resolveAppFile(root, `${APP_ORIGIN}/`)).toBe('/app/out/renderer/index.html');
-    expect(resolveAppFile(root, `${APP_ORIGIN}/assets/a.js`)).toBe('/app/out/renderer/assets/a.js');
+    expect(resolveAppFile(root, `${APP_ORIGIN}/`)).toBe(join(root, 'index.html'));
+    expect(resolveAppFile(root, `${APP_ORIGIN}/assets/a.js`)).toBe(join(root, 'assets', 'a.js'));
   });
 
   it('Given dot segments, the URL parser keeps the file inside the folder', () => {
-    expect(resolveAppFile(root, `${APP_ORIGIN}/../secret`)).toBe('/app/out/renderer/secret');
+    expect(resolveAppFile(root, `${APP_ORIGIN}/../secret`)).toBe(join(root, 'secret'));
   });
 
   it('Given a path that escapes the folder, a wrong host or a wrong scheme, when resolved, then nothing is served', () => {

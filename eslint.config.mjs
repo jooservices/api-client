@@ -23,7 +23,17 @@ const noSuppressionComments = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/out/**', 'coverage/**', '**/generated/**'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/out/**',
+      '**/stage/**',
+      '**/release*/**',
+      'coverage/**',
+      '**/generated/**',
+    ],
+  },
   ...[...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked].map((c) => ({
     ...c,
     files: TS,
