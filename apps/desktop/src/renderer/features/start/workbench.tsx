@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import type { FlowProps } from './flow.js';
 import type { MethodsApi } from '../request/api.js';
 import { MainWindow } from '../../shell/main-window.js';
+import type { WorkspacesApi } from '../workspaces/api.js';
+import { WorkspacesPane } from '../workspaces/workspaces-pane.js';
 import { CloseDialog } from './screens.js';
 
 /** The window of a session: the guest banner only for guests, and the close dialog while a close is requested. */
@@ -10,7 +12,11 @@ export function Workbench({
   state,
   send,
   methods,
-}: Pick<FlowProps, 'state' | 'send'> & { readonly methods: MethodsApi }): ReactNode {
+  workspaces,
+}: Pick<FlowProps, 'state' | 'send'> & {
+  readonly methods: MethodsApi;
+  readonly workspaces: WorkspacesApi;
+}): ReactNode {
   const guest = state.context.snapshot.state !== 'signedIn';
   const banner =
     state.context.bannerCollapsed || !guest ? null : (
@@ -28,6 +34,7 @@ export function Workbench({
         methods={methods}
         banner={banner}
         sessionLabel={guest ? 'Guest session' : (state.context.snapshot.profile?.name ?? '')}
+        workspaces={<WorkspacesPane api={workspaces} />}
       />
       {state.matches({ workbench: 'closing' }) ? (
         <CloseDialog

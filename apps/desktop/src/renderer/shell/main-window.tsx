@@ -21,6 +21,8 @@ export interface MainWindowProps {
   readonly onExternalChange?: (listener: (elementId: string) => void) => () => void;
   /** The custom HTTP methods of the profile; without it they are only kept while the window is open. */
   readonly methods?: MethodsApi;
+  /** The workspaces of the profile, shown below the open tab. */
+  readonly workspaces?: ReactNode;
 }
 
 const ELEMENT_TYPES = ['Collections', 'Environments', 'History'] as const;
@@ -295,6 +297,7 @@ export function MainWindow({
   elements = [],
   onExternalChange,
   methods,
+  workspaces = null,
 }: MainWindowProps): ReactNode {
   const [state, setState] = useState<store.TabState>(() => store.openNew(store.emptyTabs));
   const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
@@ -398,6 +401,7 @@ export function MainWindow({
                 }}
               />
             )}
+            {workspaces}
           </>
         }
         rail={<span aria-hidden="true" />}

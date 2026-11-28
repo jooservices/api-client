@@ -39,7 +39,11 @@ async function harness(serviceOverride?: Partial<WorkspaceService>): Promise<Har
   return { db, call: (channel, request) => router.handle(channel, 'app://bundle/', request) };
 }
 
-interface Reply { ok: boolean; value?: Record<string, unknown> & { id?: string }; code?: string }
+interface Reply {
+  ok: boolean;
+  value?: Record<string, unknown> & { id?: string };
+  code?: string;
+}
 
 async function value(h: Harness, channel: string, request: unknown): Promise<Record<string, unknown> & { id: string }> {
   const reply = (await h.call(channel, request)) as { ok: true; value: Reply };
