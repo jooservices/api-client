@@ -1,5 +1,6 @@
 import {
   appendHeaders,
+  bodyHeaderInfo,
   resolveHeaders,
   suggestHeaderNames,
   suggestHeaderValues,
@@ -27,7 +28,7 @@ export interface HeadersPanelProps {
 
 /** Lines that say which header wins when the user wrote one that the client also generates. */
 function overrides(request: HttpRequest): string[] {
-  return resolveHeaders(request, { url: urlToSend(request), token: CALCULATED })
+  return resolveHeaders(request, { url: urlToSend(request), token: CALCULATED, body: bodyHeaderInfo(request.body) })
     .entries.filter((entry) => entry.status === 'overridden')
     .map((entry) => `${entry.name}: your value wins over the generated one`);
 }

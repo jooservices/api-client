@@ -1,4 +1,4 @@
-import { resolveHeaders, urlToSend, type HttpRequest } from '@api-client/requests';
+import { bodyHeaderInfo, resolveHeaders, urlToSend, type HttpRequest } from '@api-client/requests';
 import { useEffect, useRef, useState } from 'react';
 import type { ExecutionApi } from '../features/request/execution-api.js';
 import { IDLE, type RunState } from '../features/request/run-status.js';
@@ -9,6 +9,8 @@ export interface Executions {
   /** Sends the request of a tab; with `download` the body is saved to a file chosen by the user when it arrives. */
   readonly send: (tabId: string, request: HttpRequest, download: boolean) => void;
   readonly cancel: (tabId: string) => void;
+  /** Asks the user for files (form-data parts and binary bodies). */
+  readonly chooseFiles: (multiple: boolean) => Promise<readonly string[]>;
 }
 
 /** Used when the window has no way to execute requests: Send reports that instead of doing nothing. */
@@ -21,6 +23,7 @@ export const unavailableExecution: ExecutionApi = {
     }),
   cancel: () => Promise.resolve(false),
   saveBody: () => Promise.resolve(false),
+  chooseFiles: () => Promise.resolve([]),
   onProgress: () => () => undefined,
 };
 
@@ -53,9 +56,24 @@ export function useExecutions(execution?: ExecutionApi): Executions {
       requestOfTab.current.set(tabId, requestId);
       set(tabId, { status: 'sending', requestId });
       const url = urlToSend(request);
-      const { sent } = resolveHeaders(request, { url, token: globalThis.crypto.randomUUID() });
+      const { entries } = resolveHeaders(request, {
+        url,
+        token: globalThis.crypto.randomUUID(),
+        body: bodyHeaderInfo(request.body),
+      });
+      const sentEntries = entries.filter((entry) => entry.status === 'sent');
+      // The main process makes the Content-Type (with the multipart boundary) and the Content-Length of the body.
+      const generated = (name: string): boolean =>
+        sentEntries.some((entry) => entry.origin === 'body' && entry.name === name);
       void api
-        .send({ requestId, method: request.method, url, headers: sent.map(({ name, value }) => ({ name, value })) })
+        .send({
+          requestId,
+          method: request.method,
+          url,
+          headers: sentEntries.filter((entry) => entry.origin !== 'body').map(({ name, value }) => ({ name, value })),
+          body: request.body,
+          generated: { contentType: generated('Content-Type'), contentLength: generated('Content-Length') },
+        })
         .then(async (outcome) => {
           tabOfRequest.current.delete(requestId);
           set(tabId, { status: 'finished', outcome });
@@ -65,5 +83,6 @@ export function useExecutions(execution?: ExecutionApi): Executions {
     cancel: (tabId) => {
       void api.cancel(String(requestOfTab.current.get(tabId)));
     },
+    chooseFiles: (multiple) => api.chooseFiles(multiple),
   };
 }

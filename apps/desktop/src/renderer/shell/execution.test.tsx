@@ -2,7 +2,7 @@
 import type { Invoke } from '@api-client/ipc';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ExecutionResultMessage } from '../../shared/execution-channels.js';
+import type { ExecutionResultMessage, SendInputMessage } from '../../shared/execution-channels.js';
 import { createExecutionApi, type ExecutionApi, type ProgressEvent } from '../features/request/execution-api.js';
 import { describeRun } from '../features/request/run-status.js';
 import { MainWindow } from './main-window.js';
@@ -23,7 +23,8 @@ const done: ExecutionResultMessage = { requestId: 'x', outcome: 'completed', res
 
 interface Fake {
   readonly api: ExecutionApi;
-  readonly sent: { requestId: string; method: string; url: string }[];
+  readonly sent: SendInputMessage[];
+  readonly chosen: boolean[];
   readonly cancelled: string[];
   readonly saved: string[];
   finish(index: number, result: ExecutionResultMessage): void;
@@ -34,12 +35,14 @@ interface Fake {
 function fake(): Fake {
   const sent: Fake['sent'] = [];
   const cancelled: string[] = [];
+  const chosen: boolean[] = [];
   const saved: string[] = [];
   const resolvers: ((result: ExecutionResultMessage) => void)[] = [];
   let listener: (requestId: string, event: ProgressEvent) => void = () => undefined;
   return {
     sent,
     cancelled,
+    chosen,
     saved,
     api: {
       send: (input) => {
@@ -53,6 +56,10 @@ function fake(): Fake {
       saveBody: (requestId) => {
         saved.push(requestId);
         return Promise.resolve(true);
+      },
+      chooseFiles: (multiple) => {
+        chosen.push(multiple);
+        return Promise.resolve(['/files/upload.bin']);
       },
       onProgress: (next) => {
         listener = next;
@@ -194,6 +201,7 @@ describe('Send, Cancel and Send and Download', () => {
   it('Given the unavailable api, when its other calls are made, then nothing is cancelled or saved and listening is a no-op', async () => {
     expect(await unavailableExecution.cancel('r')).toBe(false);
     expect(await unavailableExecution.saveBody('r')).toBe(false);
+    expect(await unavailableExecution.chooseFiles(true)).toEqual([]);
     const stop = unavailableExecution.onProgress(() => undefined);
     expect(typeof stop).toBe('function');
     stop();
@@ -237,6 +245,60 @@ describe('run status text', () => {
   });
 });
 
+describe('sending a body', () => {
+  const openBody = (): void => {
+    fireEvent.click(screen.getByRole('tab', { name: /^Body/ }));
+  };
+
+  it('Given a raw JSON body, when Send is clicked, then the body travels with the flags for the headers the main process makes and without the generated body headers', () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/items');
+    openBody();
+    fireEvent.click(screen.getByRole('radio', { name: 'raw' }));
+    fireEvent.change(screen.getByLabelText('Raw language'), { target: { value: 'json' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const message = f.sent[0];
+    expect(message?.body).toMatchObject({ mode: 'raw', language: 'json' });
+    expect(message?.generated).toEqual({ contentType: true, contentLength: true });
+    expect(message?.headers.map((header) => header.name)).not.toContain('Content-Type');
+    expect(message?.headers.map((header) => header.name)).not.toContain('Content-Length');
+  });
+
+  it('Given a Content-Type written by the user, when Send is clicked, then the body does not add its own and the user header is sent', () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/items');
+    fireEvent.click(screen.getByRole('tab', { name: /^Headers/ }));
+    fireEvent.change(screen.getByLabelText('Key 1'), { target: { value: 'Content-Type' } });
+    fireEvent.change(screen.getByLabelText('Value 1'), { target: { value: 'application/vnd.api+json' } });
+    openBody();
+    fireEvent.click(screen.getByRole('radio', { name: 'raw' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(f.sent[0]?.generated).toEqual({ contentType: false, contentLength: true });
+    expect(f.sent[0]?.headers).toContainEqual({ name: 'Content-Type', value: 'application/vnd.api+json' });
+  });
+
+  it('Given a request without a body, when Send is clicked, then no header comes from a body', () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/items');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(f.sent[0]?.body).toMatchObject({ mode: 'none' });
+    expect(f.sent[0]?.generated).toEqual({ contentType: false, contentLength: false });
+  });
+
+  it('Given a binary body, when the file is chosen in the Body tab, then the dialog is asked for one file', async () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    openBody();
+    fireEvent.click(screen.getByRole('radio', { name: 'binary' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select file' }));
+    await screen.findByText('upload.bin');
+    expect(f.chosen).toEqual([false]);
+  });
+});
+
 describe('execution api', () => {
   it('Given the bridge, when calling send, cancel and saveBody, then they go over the channels and answers are unwrapped', async () => {
     const calls: string[] = [];
@@ -245,6 +307,7 @@ describe('execution api', () => {
       if (channel === 'execution.send') {
         return Promise.resolve({ ok: true, value: { requestId: 'r', outcome: 'cancelled' } });
       }
+      if (channel === 'files.choose') return Promise.resolve({ ok: true, value: { paths: ['/a.txt'] } });
       return Promise.resolve({
         ok: true,
         value: channel === 'execution.cancel' ? { cancelled: true } : { saved: false },
@@ -257,7 +320,8 @@ describe('execution api', () => {
     });
     expect(await api.cancel('r')).toBe(true);
     expect(await api.saveBody('r')).toBe(false);
-    expect(calls).toEqual(['execution.send', 'execution.cancel', 'execution.saveBody']);
+    expect(await api.chooseFiles(true)).toEqual(['/a.txt']);
+    expect(calls).toEqual(['execution.send', 'execution.cancel', 'execution.saveBody', 'files.choose']);
   });
 
   it('Given a bridge with and without events, when listening, then messages are unpacked and without events nothing is listened to', () => {

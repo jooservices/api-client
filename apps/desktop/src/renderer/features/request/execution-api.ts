@@ -3,6 +3,7 @@ import {
   executionCancelChannel,
   executionSaveBodyChannel,
   executionSendChannel,
+  filesChooseChannel,
   type ExecutionResultMessage,
   type SendInputMessage,
 } from '../../../shared/execution-channels.js';
@@ -20,6 +21,8 @@ export interface ExecutionApi {
   cancel(requestId: string): Promise<boolean>;
   /** Asks the main process to store the body of a finished request where the user chooses. */
   saveBody(requestId: string): Promise<boolean>;
+  /** Asks the user for files; an empty list when the dialog is cancelled. */
+  chooseFiles(multiple: boolean): Promise<string[]>;
   /** Progress events of requests; returns the function that stops listening. */
   onProgress(listener: (requestId: string, event: ProgressEvent) => void): () => void;
 }
@@ -35,6 +38,7 @@ export function createExecutionApi(bridge: ExecutionBridge): ExecutionApi {
     send: (input) => call(executionSendChannel, input),
     cancel: async (requestId) => (await call(executionCancelChannel, { requestId })).cancelled,
     saveBody: async (requestId) => (await call(executionSaveBodyChannel, { requestId })).saved,
+    chooseFiles: async (multiple) => (await call(filesChooseChannel, { multiple })).paths,
     onProgress: (listener) =>
       bridge.onExecutionEvent?.((message) => {
         const { requestId, event } = message as { requestId: string; event: ProgressEvent };
