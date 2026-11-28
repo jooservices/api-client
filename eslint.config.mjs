@@ -1,3 +1,5 @@
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 const TS = ['**/*.ts', '**/*.tsx'];
@@ -21,11 +23,23 @@ const noSuppressionComments = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/out/**', 'coverage/**', '**/generated/**'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/out/**',
+      '**/stage/**',
+      '**/release*/**',
+      'coverage/**',
+      '**/generated/**',
+    ],
+  },
   ...[...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked].map((c) => ({
     ...c,
     files: TS,
   })),
+  { ...reactHooks.configs.flat['recommended-latest'], files: ['**/*.tsx'] },
+  { ...jsxA11y.flatConfigs.recommended, files: ['**/*.tsx'] },
   {
     files: TS,
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },

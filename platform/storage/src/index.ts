@@ -1,5 +1,5 @@
 export { changesSince, dataVersion, recordChange, type ChangeNotice } from './change-notice.js';
-export { openConnection, readPragmas, type Connection, type OpenOptions } from './connection.js';
+export { openConnection, readPragmas, sqliteVersion, type Connection, type OpenOptions } from './connection.js';
 export { StorageError, type StorageErrorCode } from './errors.js';
 export { createKysely } from './kysely.js';
 export { migrate, type Migration, type MigrationResult } from './migrate.js';

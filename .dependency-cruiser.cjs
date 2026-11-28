@@ -59,5 +59,9 @@ module.exports = {
       to: { path: '(^platform/testing/|\\.test\\.ts$)' },
     },
   ],
-  options: { tsConfig: { fileName: 'tsconfig.json' }, doNotFollow: { path: 'node_modules' } },
+  options: {
+    tsConfig: { fileName: 'tsconfig.json' },
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '/(out|stage|release|release-e2e|node_modules)/' },
+  },
 };

@@ -1,0 +1,17 @@
+appId: com.jooservices.apiclient
+productName: API Client
+directories:
+  app: stage
+  output: release
+asar: true
+npmRebuild: true
+afterPack: scripts/after-pack.cjs
+mac:
+  identity: null
+  target: dir
+linux:
+  target: dir
+  executableName: api-client
+win:
+  target: dir
+  executableName: api-client
