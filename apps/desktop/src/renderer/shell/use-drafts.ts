@@ -20,8 +20,9 @@ export interface Drafts {
 export function useDrafts(
   apply: (change: (s: store.TabState) => store.TabState) => void,
   methods?: MethodsApi,
+  initial: Readonly<Record<string, HttpRequest>> = {},
 ): Drafts {
-  const [drafts, setDrafts] = useState<Readonly<Record<string, HttpRequest>>>({});
+  const [drafts, setDrafts] = useState<Readonly<Record<string, HttpRequest>>>(initial);
   const [customMethods, setCustomMethods] = useState<readonly string[]>([]);
   useEffect(() => {
     void methods?.list().then(setCustomMethods);

@@ -11,12 +11,15 @@ import { WorkspaceMenu } from './workspace-menu.js';
 export function WorkspacesPane({
   api,
   onSelectedChange,
+  initialId,
 }: {
   readonly api: WorkspacesApi;
+  /** The workspace the profile had open; it is selected when the window opens. */
+  readonly initialId?: string | undefined;
   /** Called with the id of the selected workspace whenever it changes. */
   readonly onSelectedChange?: (workspaceId: string | undefined) => void;
 }): ReactNode {
-  const [state, actions] = useWorkspaces(api);
+  const [state, actions] = useWorkspaces(api, initialId);
   const { overview } = state;
   const selected = overview?.workspace.id;
   useEffect(() => {

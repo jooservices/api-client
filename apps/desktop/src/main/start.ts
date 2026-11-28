@@ -16,6 +16,7 @@ import { contentSecurityPolicy } from './csp.js';
 import type { ExecutionHost } from './execution-ipc.js';
 import { ExecutorClient } from './executor/client.js';
 import { registerIpc, versions } from './ipc.js';
+import { SafeStorageKeychain } from './keychain.js';
 import { buildMenuTemplate } from './menu.js';
 import { createWindow } from './window.js';
 
@@ -81,7 +82,8 @@ export async function start(): Promise<void> {
   });
   session.defaultSession.setPermissionCheckHandler(() => false);
   registerAppProtocol(root, contentSecurityPolicy(devUrl !== undefined));
-  const sessions = await createSession(process.env);
+  const sessions = await createSession(process.env, new SafeStorageKeychain());
+  await sessions.resumeStaySignedIn();
   const bodies = join(app.getPath('temp'), 'api-client-bodies');
   const executor = new ExecutorClient(() =>
     utilityProcess.fork(join(app.getAppPath(), 'out', 'main', 'executor.js'), [], {

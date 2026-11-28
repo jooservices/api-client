@@ -50,6 +50,20 @@ function created(state: TabState, fields: Partial<Tab>): TabState {
   return { ...state, tabs: [...state.tabs, tab], activeId: tab.id, nextId: state.nextId + 1 };
 }
 
+export interface RestoredTab {
+  readonly title: string;
+  readonly method: string;
+  readonly elementId?: string | undefined;
+  readonly dirty: boolean;
+}
+
+/** The tabs a profile had open: the tab at `activeIndex` is selected; with no tabs a new empty one opens. */
+export function restoreTabs(tabs: readonly RestoredTab[], activeIndex: number): TabState {
+  const restored = tabs.reduce((state, tab) => created(state, tab), emptyTabs);
+  const active = restored.tabs[activeIndex] ?? restored.tabs.at(-1);
+  return active === undefined ? openNew(emptyTabs) : { ...restored, activeId: active.id };
+}
+
 /** A new empty HTTP request tab (the + button, Ctrl/Cmd+T). */
 export function openNew(state: TabState): TabState {
   return created(state, {});

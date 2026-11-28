@@ -25,7 +25,7 @@ export interface WorkspacesActions {
 const EMPTY: WorkspaceLists = { recent: [], all: [] };
 
 /** Loads the workspaces and the overview of the selected one, and runs the changes the user makes. */
-export function useWorkspaces(api: WorkspacesApi): [WorkspacesState, WorkspacesActions] {
+export function useWorkspaces(api: WorkspacesApi, initialId?: string): [WorkspacesState, WorkspacesActions] {
   const [lists, setLists] = useState<WorkspaceLists>(EMPTY);
   const [overview, setOverview] = useState<OverviewView | undefined>(undefined);
   const [filter, setFilterText] = useState('');
@@ -52,10 +52,11 @@ export function useWorkspaces(api: WorkspacesApi): [WorkspacesState, WorkspacesA
   useEffect(() => {
     void (async () => {
       const loaded = await reload('');
-      const first = loaded.recent[0];
+      const remembered = loaded.all.find((workspace) => workspace.id === initialId);
+      const first = remembered ?? loaded.recent[0];
       if (first !== undefined) await show(first.id);
     })();
-  }, [reload, show]);
+  }, [reload, show, initialId]);
 
   /** Runs a change; on success the lists and the overview are refreshed, on refusal the message is shown. */
   const run = useCallback(
