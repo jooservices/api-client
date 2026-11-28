@@ -13,10 +13,10 @@ export interface AccountMenu {
   readonly onAutoLock: (minutes: number | undefined) => void;
 }
 
-const AUTO_LOCK_CHOICES: readonly (number | undefined)[] = [undefined, 5, 15, 30, 60];
+const AUTO_LOCK_CHOICES: readonly (number | undefined)[] = [undefined, 1, 5, 15, 30, 60];
 
 const choiceLabel = (minutes: number | undefined): string =>
-  minutes === undefined ? 'Off' : `${String(minutes)} minutes`;
+  minutes === undefined ? 'Off' : `${String(minutes)} ${minutes === 1 ? 'minute' : 'minutes'}`;
 
 /** The items of the profile menu: lock, sign out, switch profile, stay signed in and the automatic lock. */
 function accountItems(account: AccountMenu, requestSignOut: () => void): MenuItem[] {

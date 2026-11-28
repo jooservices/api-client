@@ -1,38 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { createProfile, openForm, restart } from './accounts.js';
 import { rows } from './database.js';
-import { exit, launch, type Launched } from './launch.js';
-
-const SLOW = { timeout: 90_000 };
-
-async function openForm(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Create profile' }).click();
-  await expect(page.getByRole('heading', { name: 'Create profile' })).toBeVisible();
-}
-
-async function fillForm(page: Page, username: string, password: string, displayName = 'Ann'): Promise<void> {
-  await page.getByLabel('Display name').fill(displayName);
-  await page.getByLabel('Username').fill(username);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Confirm password').fill(password);
-}
-
-/** Creates a profile through the form and returns the recovery key that was shown. */
-async function createProfile(page: Page, username: string, password: string, displayName?: string): Promise<string> {
-  await openForm(page);
-  await fillForm(page, username, password, displayName);
-  await page.getByRole('button', { name: 'Create profile' }).click();
-  const key = (await page.getByTestId('recovery-key').textContent({ timeout: SLOW.timeout })) ?? '';
-  await page.getByLabel('I saved my recovery key').check();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('tab', { name: 'Untitled Request' })).toBeVisible();
-  return key;
-}
-
-async function restart(first: Launched): Promise<Launched> {
-  await exit(first.app);
-  return launch(first);
-}
+import { exit, launch } from './launch.js';
 
 test('Given the start screen, when Create profile is chosen, then the form has display name, username, password, confirmation, an optional avatar and the stay signed in option', async () => {
   const { app, page } = await launch();

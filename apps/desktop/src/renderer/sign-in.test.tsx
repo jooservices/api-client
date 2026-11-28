@@ -205,6 +205,7 @@ describe('profile menu', () => {
       'Switch profile',
       'Stay signed in: off',
       'Automatic lock: ✓ Off',
+      'Automatic lock: 1 minute',
       'Automatic lock: 5 minutes',
       'Automatic lock: 15 minutes',
       'Automatic lock: 30 minutes',
