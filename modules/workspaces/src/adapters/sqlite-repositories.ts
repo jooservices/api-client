@@ -1,9 +1,17 @@
 import type { Connection } from '@api-client/storage';
-import type { ActivityLog, DocumentRepository, ElementRepository, WorkspaceRepository } from '../application/index.js';
+import type {
+  ActivityLog,
+  DocumentRepository,
+  ElementRepository,
+  NodeRepository,
+  WorkspaceRepository,
+} from '../application/index.js';
 import type {
   Activity,
   ElementKind,
+  Placement,
   TemplateId,
+  TreeNode,
   Workspace,
   WorkspaceDocument,
   WorkspaceElement,
@@ -241,5 +249,96 @@ export class SqliteActivityLog implements ActivityLog {
     return this.connection
       .prepare('SELECT text, at FROM workspace_activity WHERE workspace_id = ? ORDER BY id DESC LIMIT ?')
       .all(workspaceId, limit) as Activity[];
+  }
+}
+
+interface NodeRow {
+  id: string;
+  workspace_id: string;
+  parent_id: string | null;
+  kind: string;
+  name: string;
+  position: number;
+  description: string;
+  tags: string;
+  status: string;
+  method: string | null;
+  protocol: string | null;
+  created_at: string;
+  modified_at: string;
+}
+
+const NODE_COLUMNS =
+  'id, workspace_id, parent_id, kind, name, position, description, tags, status, method, protocol, created_at, modified_at';
+
+const toNode = (row: NodeRow): TreeNode => ({
+  id: row.id,
+  workspaceId: row.workspace_id,
+  parentId: row.parent_id ?? undefined,
+  kind: row.kind as TreeNode['kind'],
+  name: row.name,
+  position: row.position,
+  description: row.description,
+  tags: JSON.parse(row.tags) as string[],
+  status: row.status,
+  method: row.method ?? undefined,
+  protocol: row.protocol ?? undefined,
+  createdAt: row.created_at,
+  modifiedAt: row.modified_at,
+});
+
+/** The tree of collections in SQLite; the order of a level is stored explicitly in `position`. */
+export class SqliteNodeRepository implements NodeRepository {
+  public constructor(private readonly connection: Connection) {}
+
+  public list(workspaceId: string): TreeNode[] {
+    return (
+      this.connection
+        .prepare(`SELECT ${NODE_COLUMNS} FROM collection_node WHERE workspace_id = ? ORDER BY parent_id, position`)
+        .all(workspaceId) as NodeRow[]
+    ).map(toNode);
+  }
+
+  public find(id: string): TreeNode | undefined {
+    const row = this.connection.prepare(`SELECT ${NODE_COLUMNS} FROM collection_node WHERE id = ?`).get(id) as
+      NodeRow | undefined;
+    return row === undefined ? undefined : toNode(row);
+  }
+
+  public insert(node: TreeNode): void {
+    this.connection
+      .prepare(`INSERT INTO collection_node (${NODE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(
+        node.id,
+        node.workspaceId,
+        node.parentId ?? null,
+        node.kind,
+        node.name,
+        node.position,
+        node.description,
+        JSON.stringify(node.tags),
+        node.status,
+        node.method ?? null,
+        node.protocol ?? null,
+        node.createdAt,
+        node.modifiedAt,
+      );
+  }
+
+  public update(node: TreeNode): void {
+    this.connection
+      .prepare('UPDATE collection_node SET name = ?, description = ?, modified_at = ? WHERE id = ?')
+      .run(node.name, node.description, node.modifiedAt, node.id);
+  }
+
+  public delete(id: string): void {
+    this.connection.prepare('DELETE FROM collection_node WHERE id = ?').run(id);
+  }
+
+  public place(placements: readonly Placement[]): void {
+    const statement = this.connection.prepare('UPDATE collection_node SET parent_id = ?, position = ? WHERE id = ?');
+    this.connection.transaction(() => {
+      for (const placement of placements) statement.run(placement.parentId ?? null, placement.position, placement.id);
+    })();
   }
 }

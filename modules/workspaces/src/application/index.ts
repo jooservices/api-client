@@ -1,9 +1,11 @@
+export { CollectionService, type CollectionDependencies, type CollectionOverview } from './collection-service.js';
 export type {
   ActivityLog,
   Clock,
   DocumentRepository,
   ElementRepository,
   IdGenerator,
+  NodeRepository,
   WorkspaceRepository,
 } from './ports.js';
 export {

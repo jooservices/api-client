@@ -2,3 +2,17 @@ export { WorkspaceError, type WorkspaceErrorCode } from './errors.js';
 export { MAX_NAME_LENGTH, cleanName, cleanTags, copyName } from './rules.js';
 export { TEMPLATES, templateById, type Template } from './templates.js';
 export type { Activity, ElementKind, TemplateId, Workspace, WorkspaceDocument, WorkspaceElement } from './workspace.js';
+export {
+  childrenOf,
+  cleanNodeName,
+  descendantsOf,
+  isWithin,
+  mayHold,
+  planMove,
+  renumber,
+  sortedIds,
+  type NodeKind,
+  type Placement,
+  type SortBy,
+  type TreeNode,
+} from './tree.js';
