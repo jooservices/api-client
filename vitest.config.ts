@@ -5,6 +5,7 @@ export default defineConfig({
     include: ['{apps,modules,platform,ui}/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
     testTimeout: 30_000,
+    setupFiles: ['./tests/vitest.setup.ts'],
     coverage: {
       provider: 'v8',
       include: ['{apps,modules,platform,ui}/**/src/**/*.{ts,tsx}'],

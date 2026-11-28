@@ -1,2 +1,2 @@
 // eslint-disable-next-line no-console
-export const a: number = 1;
+export const a = 1;

@@ -72,7 +72,7 @@ describe('start flow', () => {
     const f = fake(START);
     render(<App bridge={f.bridge} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Continue as guest' }));
-    expect(await screen.findByRole('tab', { name: 'New Request' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: /New Request/ })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Guest session' })).toBeTruthy();
     expect(f.calls).toContain('session.startGuest');
   });
@@ -88,7 +88,7 @@ describe('start flow', () => {
   it('Given a guest session, when the window is asked to close, then the dialog offers Sign in, Create profile, Export, Discard and Cancel', async () => {
     const f = fake({ state: 'guest', profile, abandoned: 0 });
     render(<App bridge={f.bridge} />);
-    await screen.findByRole('tab', { name: 'New Request' });
+    await screen.findByRole('tab', { name: /New Request/ });
     act(() => {
       f.close();
     });
@@ -105,7 +105,7 @@ describe('start flow', () => {
   it('Given the close dialog, when Cancel is chosen or Escape is pressed, then the session stays open', async () => {
     const f = fake({ state: 'guest', profile, abandoned: 0 });
     render(<App bridge={f.bridge} />);
-    await screen.findByRole('tab', { name: 'New Request' });
+    await screen.findByRole('tab', { name: /New Request/ });
     act(() => {
       f.close();
     });
@@ -127,7 +127,7 @@ describe('start flow', () => {
   it('Given the close dialog, when Discard is chosen, then the session is discarded and the app is asked to quit', async () => {
     const f = fake({ state: 'guest', profile, abandoned: 0 });
     render(<App bridge={f.bridge} />);
-    await screen.findByRole('tab', { name: 'New Request' });
+    await screen.findByRole('tab', { name: /New Request/ });
     act(() => {
       f.close();
     });
@@ -141,7 +141,7 @@ describe('start flow', () => {
     const recover = fake({ state: 'start', abandoned: 1 });
     render(<App bridge={recover.bridge} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Recover' }));
-    expect(await screen.findByRole('tab', { name: 'New Request' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: /New Request/ })).toBeTruthy();
     cleanup();
     const decline = fake({ state: 'start', abandoned: 2 });
     render(<App bridge={decline.bridge} />);
@@ -170,7 +170,7 @@ describe('start flow', () => {
     render(<App bridge={fake({ state: 'guest', profile, abandoned: 0 }).bridge} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create profile' }));
-    expect(screen.getByRole('tab', { name: 'New Request' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /New Request/ })).toBeTruthy();
   });
 
   it('Given a root element, when the entry runs, then the app is mounted into it', async () => {
