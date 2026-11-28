@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { app, dialog, Menu, protocol, session } from 'electron';
 import { aboutText } from './about.js';
 import { APP_SCHEME, resolveAppFile } from './app-protocol.js';
-import { createCustomMethods, createSession } from './composition.js';
+import { createCustomMethods, createSession, createWorkspaces } from './composition.js';
 import { contentSecurityPolicy } from './csp.js';
 import { registerIpc, versions } from './ipc.js';
 import { buildMenuTemplate } from './menu.js';
@@ -49,7 +49,7 @@ export async function start(): Promise<void> {
   session.defaultSession.setPermissionCheckHandler(() => false);
   registerAppProtocol(root, contentSecurityPolicy(devUrl !== undefined));
   const sessions = await createSession(process.env);
-  registerIpc(devUrl, sessions, createCustomMethods(process.env));
+  registerIpc(devUrl, sessions, createCustomMethods(process.env), createWorkspaces(process.env));
   const showAbout = (): void => {
     void dialog.showMessageBox({ type: 'info', title: 'About API Client', message: aboutText(versions()) });
   };

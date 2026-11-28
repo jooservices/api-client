@@ -1,0 +1,245 @@
+import type { Connection } from '@api-client/storage';
+import type { ActivityLog, DocumentRepository, ElementRepository, WorkspaceRepository } from '../application/index.js';
+import type {
+  Activity,
+  ElementKind,
+  TemplateId,
+  Workspace,
+  WorkspaceDocument,
+  WorkspaceElement,
+} from '../domain/index.js';
+
+interface WorkspaceRow {
+  id: string;
+  profile_id: string;
+  name: string;
+  description: string;
+  template: string;
+  favourite: number;
+  tags: string;
+  default_environment: string | null;
+  theme_color: string | null;
+  created_at: string;
+  last_opened_at: string;
+}
+
+const WORKSPACE_COLUMNS =
+  'id, profile_id, name, description, template, favourite, tags, default_environment, theme_color, created_at, last_opened_at';
+
+const toWorkspace = (row: WorkspaceRow): Workspace => ({
+  id: row.id,
+  profileId: row.profile_id,
+  name: row.name,
+  description: row.description,
+  template: row.template as TemplateId,
+  favourite: row.favourite === 1,
+  tags: JSON.parse(row.tags) as string[],
+  defaultEnvironment: row.default_environment ?? undefined,
+  themeColor: row.theme_color ?? undefined,
+  createdAt: row.created_at,
+  lastOpenedAt: row.last_opened_at,
+});
+
+export class SqliteWorkspaceRepository implements WorkspaceRepository {
+  public constructor(private readonly connection: Connection) {}
+
+  public list(profileId: string): Workspace[] {
+    return (
+      this.connection
+        .prepare(`SELECT ${WORKSPACE_COLUMNS} FROM workspace WHERE profile_id = ? ORDER BY created_at, id`)
+        .all(profileId) as WorkspaceRow[]
+    ).map(toWorkspace);
+  }
+
+  public find(id: string): Workspace | undefined {
+    const row = this.connection.prepare(`SELECT ${WORKSPACE_COLUMNS} FROM workspace WHERE id = ?`).get(id) as
+      WorkspaceRow | undefined;
+    return row === undefined ? undefined : toWorkspace(row);
+  }
+
+  public insert(workspace: Workspace): void {
+    this.connection
+      .prepare(`INSERT INTO workspace (${WORKSPACE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(
+        workspace.id,
+        workspace.profileId,
+        workspace.name,
+        workspace.description,
+        workspace.template,
+        workspace.favourite ? 1 : 0,
+        JSON.stringify(workspace.tags),
+        workspace.defaultEnvironment ?? null,
+        workspace.themeColor ?? null,
+        workspace.createdAt,
+        workspace.lastOpenedAt,
+      );
+  }
+
+  public update(workspace: Workspace): void {
+    this.connection
+      .prepare(
+        `UPDATE workspace SET name = ?, description = ?, favourite = ?, tags = ?, default_environment = ?,
+         theme_color = ?, last_opened_at = ? WHERE id = ?`,
+      )
+      .run(
+        workspace.name,
+        workspace.description,
+        workspace.favourite ? 1 : 0,
+        JSON.stringify(workspace.tags),
+        workspace.defaultEnvironment ?? null,
+        workspace.themeColor ?? null,
+        workspace.lastOpenedAt,
+        workspace.id,
+      );
+  }
+
+  public delete(id: string): void {
+    this.connection.prepare('DELETE FROM workspace WHERE id = ?').run(id);
+  }
+
+  public nameTaken(profileId: string, name: string, exceptId = ''): boolean {
+    return (
+      this.connection
+        .prepare('SELECT 1 AS found FROM workspace WHERE profile_id = ? AND name = ? COLLATE NOCASE AND id <> ?')
+        .get(profileId, name, exceptId) !== undefined
+    );
+  }
+}
+
+interface DocumentRow {
+  id: string;
+  workspace_id: string;
+  title: string;
+  body: string;
+  pinned: number;
+  created_at: string;
+}
+
+const toDocument = (row: DocumentRow): WorkspaceDocument => ({
+  id: row.id,
+  workspaceId: row.workspace_id,
+  title: row.title,
+  body: row.body,
+  pinned: row.pinned === 1,
+  createdAt: row.created_at,
+});
+
+export class SqliteDocumentRepository implements DocumentRepository {
+  public constructor(private readonly connection: Connection) {}
+
+  public list(workspaceId: string): WorkspaceDocument[] {
+    return (
+      this.connection
+        .prepare(
+          'SELECT id, workspace_id, title, body, pinned, created_at FROM workspace_document WHERE workspace_id = ? ORDER BY created_at, id',
+        )
+        .all(workspaceId) as DocumentRow[]
+    ).map(toDocument);
+  }
+
+  public find(id: string): WorkspaceDocument | undefined {
+    const row = this.connection
+      .prepare('SELECT id, workspace_id, title, body, pinned, created_at FROM workspace_document WHERE id = ?')
+      .get(id) as DocumentRow | undefined;
+    return row === undefined ? undefined : toDocument(row);
+  }
+
+  public insert(document: WorkspaceDocument): void {
+    this.connection
+      .prepare(
+        'INSERT INTO workspace_document (id, workspace_id, title, body, pinned, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        document.id,
+        document.workspaceId,
+        document.title,
+        document.body,
+        document.pinned ? 1 : 0,
+        document.createdAt,
+      );
+  }
+
+  public update(document: WorkspaceDocument): void {
+    this.connection
+      .prepare('UPDATE workspace_document SET title = ?, body = ?, pinned = ? WHERE id = ?')
+      .run(document.title, document.body, document.pinned ? 1 : 0, document.id);
+  }
+
+  public unpinAll(workspaceId: string): void {
+    this.connection.prepare('UPDATE workspace_document SET pinned = 0 WHERE workspace_id = ?').run(workspaceId);
+  }
+}
+
+interface ElementRow {
+  id: string;
+  workspace_id: string;
+  kind: string;
+  name: string;
+  created_at: string;
+}
+
+const toElement = (row: ElementRow): WorkspaceElement => ({
+  id: row.id,
+  workspaceId: row.workspace_id,
+  kind: row.kind as ElementKind,
+  name: row.name,
+  createdAt: row.created_at,
+});
+
+export class SqliteElementRepository implements ElementRepository {
+  public constructor(private readonly connection: Connection) {}
+
+  public list(workspaceId: string): WorkspaceElement[] {
+    return (
+      this.connection
+        .prepare(
+          'SELECT id, workspace_id, kind, name, created_at FROM workspace_element WHERE workspace_id = ? ORDER BY created_at, id',
+        )
+        .all(workspaceId) as ElementRow[]
+    ).map(toElement);
+  }
+
+  public findMany(ids: readonly string[]): WorkspaceElement[] {
+    const statement = this.connection.prepare(
+      'SELECT id, workspace_id, kind, name, created_at FROM workspace_element WHERE id = ?',
+    );
+    return ids.flatMap((id) => {
+      const row = statement.get(id) as ElementRow | undefined;
+      return row === undefined ? [] : [toElement(row)];
+    });
+  }
+
+  public insert(element: WorkspaceElement): void {
+    this.connection
+      .prepare('INSERT INTO workspace_element (id, workspace_id, kind, name, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(element.id, element.workspaceId, element.kind, element.name, element.createdAt);
+  }
+
+  public move(ids: readonly string[], workspaceId: string): void {
+    const statement = this.connection.prepare('UPDATE workspace_element SET workspace_id = ? WHERE id = ?');
+    for (const id of ids) statement.run(workspaceId, id);
+  }
+
+  public counts(workspaceId: string): Partial<Record<ElementKind, number>> {
+    const rows = this.connection
+      .prepare('SELECT kind, count(*) AS n FROM workspace_element WHERE workspace_id = ? GROUP BY kind')
+      .all(workspaceId) as { kind: ElementKind; n: number }[];
+    return Object.fromEntries(rows.map((row) => [row.kind, row.n]));
+  }
+}
+
+export class SqliteActivityLog implements ActivityLog {
+  public constructor(private readonly connection: Connection) {}
+
+  public record(workspaceId: string, text: string, at: string): void {
+    this.connection
+      .prepare('INSERT INTO workspace_activity (workspace_id, text, at) VALUES (?, ?, ?)')
+      .run(workspaceId, text, at);
+  }
+
+  public recent(workspaceId: string, limit: number): Activity[] {
+    return this.connection
+      .prepare('SELECT text, at FROM workspace_activity WHERE workspace_id = ? ORDER BY id DESC LIMIT ?')
+      .all(workspaceId, limit) as Activity[];
+  }
+}

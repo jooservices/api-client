@@ -1,0 +1,57 @@
+import type { ReactNode } from 'react';
+import type { WorkspacesApi } from './api.js';
+import { DocumentsPanel } from './documents-panel.js';
+import { Overview } from './overview.js';
+import { SettingsPanel } from './settings-panel.js';
+import { useWorkspaces } from './use-workspaces.js';
+import { WorkspaceDetails } from './workspace-details.js';
+import { WorkspaceMenu } from './workspace-menu.js';
+
+/** The workspaces of the profile: the menu and the page of the selected workspace. */
+export function WorkspacesPane({ api }: { readonly api: WorkspacesApi }): ReactNode {
+  const [state, actions] = useWorkspaces(api);
+  const { overview } = state;
+  return (
+    <div aria-label="Workspaces pane">
+      <WorkspaceMenu
+        lists={state.lists}
+        selectedId={overview?.workspace.id ?? ''}
+        filter={state.filter}
+        message={state.message}
+        onFilter={actions.setFilter}
+        onSelect={(id) => {
+          void actions.select(id);
+        }}
+        onCreate={actions.create}
+      />
+      {overview === undefined ? null : (
+        <>
+          <WorkspaceDetails
+            key={overview.workspace.id}
+            workspace={overview.workspace}
+            message={state.message}
+            onChange={actions.change}
+            onDuplicate={actions.duplicate}
+            onRemove={actions.remove}
+          />
+          <Overview
+            overview={overview}
+            others={state.lists.all.filter((workspace) => workspace.id !== overview.workspace.id)}
+            onTransfer={actions.transfer}
+          />
+          <DocumentsPanel
+            documents={overview.documents}
+            onCreate={actions.createDocument}
+            onUpdate={actions.updateDocument}
+            onPin={actions.pinDocument}
+          />
+          <SettingsPanel
+            key={`settings-${overview.workspace.id}`}
+            workspace={overview.workspace}
+            onChange={actions.change}
+          />
+        </>
+      )}
+    </div>
+  );
+}

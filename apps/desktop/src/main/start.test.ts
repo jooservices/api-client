@@ -319,4 +319,14 @@ describe('start', () => {
     expect(await ipcCall('request.methods.remember', { method: 'not valid' })).toMatchObject({ ok: false });
     expect(await ipcCall('request.methods.list')).toEqual({ ok: true, value: { methods: ['PURGE'] } });
   });
+
+  it('Given a guest session, when the workspaces are listed, then the default workspace of its profile is returned; without a session the call fails', async () => {
+    await start();
+    expect(await ipcCall('workspaces.list', { filter: '' })).toEqual({ ok: false, code: 'HANDLER_FAILED' });
+    await ipcCall('session.startGuest');
+    expect(await ipcCall('workspaces.list', { filter: '' })).toMatchObject({
+      ok: true,
+      value: { all: [{ name: 'My Workspace' }] },
+    });
+  });
 });

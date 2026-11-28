@@ -272,6 +272,9 @@ importers:
       '@api-client/ui':
         specifier: workspace:*
         version: link:../../ui
+      '@api-client/workspaces':
+        specifier: workspace:*
+        version: link:../../modules/workspaces
       '@xstate/react':
         specifier: 6.1.0
         version: 6.1.0(@types/react@19.3.3)(react@19.3.1)(xstate@5.33.4)
@@ -291,6 +294,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
       '@electron/fuses':
         specifier: 2.1.3
         version: 2.1.3
@@ -386,7 +392,18 @@ importers:
 
   modules/vault: {}
 
-  modules/workspaces: {}
+  modules/workspaces:
+    dependencies:
+      '@api-client/storage':
+        specifier: workspace:*
+        version: link:../../platform/storage
+    devDependencies:
+      '@api-client/profiles':
+        specifier: workspace:*
+        version: link:../profiles
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   platform/crypto: {}
 
@@ -432,10 +449,16 @@ importers:
 
   ui:
     dependencies:
+      markdown-it:
+        specifier: 15.0.3
+        version: 15.0.3
       react:
         specifier: 19.3.1
         version: 19.3.1
     devDependencies:
+      '@types/markdown-it':
+        specifier: 14.2.0
+        version: 14.2.0
       '@types/react':
         specifier: 19.3.3
         version: 19.3.3
@@ -1524,6 +1547,15 @@ packages:
 
   '@types/keyv@3.1.4':
     resolution: {integrity: sha512-BQ5aZNSCpj7D6K2ksrRCTmKRLEpnPvWDiLPfoGyhZ++8YtiK9d/3DBKPJgry359X/P1PfruyYwvnvwFjuEiEIg==}
+
+  '@types/linkify-it@5.0.0':
+    resolution: {integrity: sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==}
+
+  '@types/markdown-it@14.2.0':
+    resolution: {integrity: sha512-NoQ2yGlLWj4wpxMs+TYmRKk3thDrQ97agr7sFqfLsAlvoS8SNQuTrlObhFqG9iugdTtgOE9jpJ6FNM4ZGsa5xQ==}
+
+  '@types/mdurl@2.0.0':
+    resolution: {integrity: sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==}
 
   '@types/ms@2.1.0':
     resolution: {integrity: sha512-GsCCIZDE/p3i96vtEqx+7dBUGXrc7zeSK3wwPHIaRThS+9OhWIXRqzs4d6k1SVU8g91DrNRWxWUGhp5KXQb2VA==}
@@ -5373,6 +5405,15 @@ snapshots:
   '@types/keyv@3.1.4':
     dependencies:
       '@types/node': 24.19.4
+
+  '@types/linkify-it@5.0.0': {}
+
+  '@types/markdown-it@14.2.0':
+    dependencies:
+      '@types/linkify-it': 5.0.0
+      '@types/mdurl': 2.0.0
+
+  '@types/mdurl@2.0.0': {}
 
   '@types/ms@2.1.0': {}
 

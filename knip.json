@@ -13,7 +13,8 @@
         "tsx",
         "markdownlint-cli2",
         "prettier",
-        "postman-sandbox"
+        "postman-sandbox",
+        "@types/markdown-it"
       ]
     },
     "apps/desktop": {

@@ -49,6 +49,11 @@ describe('layout', () => {
     expect(screen.getByRole('button', { name: 'Toggle the sidebar' })).toBeTruthy();
   });
 
+  it('Given the workspaces of the profile, when given to the window, then they show below the open tab', () => {
+    render(<MainWindow banner={null} workspaces={<p>Workspaces here</p>} />);
+    expect(screen.getByText('Workspaces here')).toBeTruthy();
+  });
+
   it('Given the search box and the profile and settings menus, when used, then they open without errors', () => {
     render(<MainWindow banner={null} />);
     fireEvent.focus(screen.getByRole('searchbox', { name: 'Search' }));

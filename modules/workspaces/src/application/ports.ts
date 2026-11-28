@@ -1,0 +1,45 @@
+import type { Activity, ElementKind, Workspace, WorkspaceDocument, WorkspaceElement } from '../domain/index.js';
+
+export interface WorkspaceRepository {
+  /** Every workspace of the profile. */
+  list(profileId: string): Workspace[];
+  find(id: string): Workspace | undefined;
+  insert(workspace: Workspace): void;
+  update(workspace: Workspace): void;
+  /** Deletes the workspace with its documents, elements and activity. */
+  delete(id: string): void;
+  /** True when another workspace of the profile has the name (ignoring case). */
+  nameTaken(profileId: string, name: string, exceptId?: string): boolean;
+}
+
+export interface DocumentRepository {
+  list(workspaceId: string): WorkspaceDocument[];
+  find(id: string): WorkspaceDocument | undefined;
+  insert(document: WorkspaceDocument): void;
+  update(document: WorkspaceDocument): void;
+  /** Makes every document of the workspace unpinned. */
+  unpinAll(workspaceId: string): void;
+}
+
+export interface ElementRepository {
+  list(workspaceId: string): WorkspaceElement[];
+  /** The elements with the ids, in the order of the ids; unknown ids are skipped. */
+  findMany(ids: readonly string[]): WorkspaceElement[];
+  insert(element: WorkspaceElement): void;
+  move(ids: readonly string[], workspaceId: string): void;
+  counts(workspaceId: string): Partial<Record<ElementKind, number>>;
+}
+
+export interface ActivityLog {
+  record(workspaceId: string, text: string, at: string): void;
+  /** The latest entries, newest first. */
+  recent(workspaceId: string, limit: number): Activity[];
+}
+
+export interface Clock {
+  now(): Date;
+}
+
+export interface IdGenerator {
+  next(): string;
+}
