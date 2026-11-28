@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/runner",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Collection runs, data files, schedules, reporters"
+}

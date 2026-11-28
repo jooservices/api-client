@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/vault",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Secrets, allowed domains, external vault connectors"
+}

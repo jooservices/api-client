@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/settings",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Typed settings with defaults and overrides"
+}

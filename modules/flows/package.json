@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/flows",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Flow model, blocks registry, FQL, local run"
+}

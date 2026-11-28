@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Documentation model and export"
+}

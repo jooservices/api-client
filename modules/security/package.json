@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/security",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Secret detection and masking"
+}

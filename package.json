@@ -1,0 +1,11 @@
+{
+  "name": "api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API Client monorepo root",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24.22.3 <27"
+  }
+}

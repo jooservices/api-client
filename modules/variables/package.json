@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/variables",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Variable scopes, resolution, dynamic variables, environments"
+}

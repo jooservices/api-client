@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/folder-sync",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "File format, manifest, watcher, lint for Git"
+}

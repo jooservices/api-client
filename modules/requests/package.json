@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/requests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Request model, editing rules, history"
+}

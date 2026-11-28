@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/vscode-extension",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Editor extension (composition root and webview user interface)"
+}

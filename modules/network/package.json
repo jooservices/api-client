@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/network",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cookies, certificates, proxy settings"
+}

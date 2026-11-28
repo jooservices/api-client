@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Authorization types and the OAuth 2.0 token manager"
+}

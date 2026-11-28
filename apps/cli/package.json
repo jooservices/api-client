@@ -1,0 +1,7 @@
+{
+  "name": "@api-client/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Command-line interface apiclient (composition root, commands, output formatters)"
+}
