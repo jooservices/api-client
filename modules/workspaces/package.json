@@ -3,5 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Workspaces, element tree, trash, changelog, documents"
+  "description": "Workspaces, element tree, trash, changelog, documents",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@api-client/storage": "workspace:*"
+  },
+  "devDependencies": {
+    "@api-client/profiles": "workspace:*",
+    "@api-client/testing": "workspace:*"
+  }
 }

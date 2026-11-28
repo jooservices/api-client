@@ -1,0 +1,38 @@
+export {
+  SqliteActivityLog,
+  SqliteDocumentRepository,
+  SqliteElementRepository,
+  SqliteWorkspaceRepository,
+  workspaceMigrations,
+} from './adapters/index.js';
+export {
+  WorkspaceService,
+  type ActivityLog,
+  type Clock,
+  type DocumentRepository,
+  type ElementRepository,
+  type IdGenerator,
+  type NewWorkspace,
+  type Overview,
+  type WorkspaceDependencies,
+  type WorkspaceLists,
+  type WorkspaceRepository,
+  type WorkspaceSettings,
+} from './application/index.js';
+export {
+  MAX_NAME_LENGTH,
+  TEMPLATES,
+  WorkspaceError,
+  cleanName,
+  cleanTags,
+  copyName,
+  templateById,
+  type Activity,
+  type ElementKind,
+  type Template,
+  type TemplateId,
+  type Workspace,
+  type WorkspaceDocument,
+  type WorkspaceElement,
+  type WorkspaceErrorCode,
+} from './domain/index.js';

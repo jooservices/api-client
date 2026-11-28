@@ -16,7 +16,8 @@
     "@api-client/profiles": "workspace:*",
     "xstate": "5.33.4",
     "@xstate/react": "6.1.0",
-    "@api-client/requests": "workspace:*"
+    "@api-client/requests": "workspace:*",
+    "@api-client/workspaces": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.3",
@@ -26,7 +27,8 @@
     "vite": "8.4.0",
     "@electron/fuses": "2.1.3",
     "electron-builder": "26.18.0",
-    "@playwright/test": "1.65.1"
+    "@playwright/test": "1.65.1",
+    "@api-client/testing": "workspace:*"
   },
   "author": "JOOservices"
 }

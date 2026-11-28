@@ -1,5 +1,6 @@
 import type { SessionService } from '@api-client/profiles';
 import type { CustomMethods } from '@api-client/requests';
+import type { WorkspaceService } from '@api-client/workspaces';
 import { Router } from '@api-client/ipc';
 import { sqliteVersion } from '@api-client/storage';
 import { app, ipcMain } from 'electron';
@@ -15,6 +16,7 @@ import { requestMethodsListChannel, requestMethodsRememberChannel } from '../sha
 import { profilesCheckChannel, profilesCreateChannel, profilesListChannel } from '../shared/profile-channels.js';
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
+import { registerWorkspaceChannels } from './workspaces-ipc.js';
 
 export function versions(): Versions {
   return {
@@ -34,7 +36,12 @@ function profileId(session: SessionService): string {
 }
 
 /** Registers every IPC channel behind one router that validates the sender and the request. */
-export function registerIpc(devOrigin: string | undefined, session: SessionService, methods: CustomMethods): void {
+export function registerIpc(
+  devOrigin: string | undefined,
+  session: SessionService,
+  methods: CustomMethods,
+  workspaces: WorkspaceService,
+): void {
   const router = new Router({
     isTrustedSender: (sender) =>
       typeof sender === 'string' && (sender.startsWith(APP_ORIGIN) || sender.startsWith(devOrigin ?? APP_ORIGIN)),
@@ -54,6 +61,7 @@ export function registerIpc(devOrigin: string | undefined, session: SessionServi
   router.register(requestMethodsRememberChannel, ({ method }) =>
     Promise.resolve({ methods: methods.remember(profileId(session), method) }),
   );
+  registerWorkspaceChannels(router, workspaces, () => profileId(session));
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();
     setImmediate(() => {
