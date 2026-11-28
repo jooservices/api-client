@@ -1,0 +1,633 @@
+<title>API Client Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout concept: a three-column developer workbench (element rail + list, tabbed workbench, context rail) framed by a header and a status footer; every screen of the BR is reachable from the Prototype map. */
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --surface-2:#eef1f4; --line:#d9dee4; --fg:#16202b; --muted:#5b6876;
+  --accent:#0d7c74; --accent-fg:#ffffff; --accent-soft:#d9efec; --focus:#0d7c74;
+  --ok:#1d7a3a; --warn:#9a6400; --err:#b42318; --info:#2557a7;
+  --m-get:#1d7a3a; --m-post:#9a6400; --m-put:#2557a7; --m-patch:#6d3fb5; --m-delete:#b42318; --m-head:#1d7a3a; --m-options:#a23b72;
+  --code-bg:#f7f8fa; --code-key:#2557a7; --code-str:#1d7a3a; --code-num:#9a6400; --var-ok:#0d7c74; --var-bad:#b42318;
+  --shadow:0 8px 28px rgba(22,32,43,.16);
+  --font-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-lg:15px; --fs-xl:20px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --surface:#151d25; --surface-2:#1c2630; --line:#2a3642; --fg:#dfe6ec; --muted:#93a1ae;
+  --accent:#34b3a6; --accent-fg:#06201d; --accent-soft:#163a37; --focus:#34b3a6;
+  --ok:#4cc27a; --warn:#e0a63a; --err:#f07067; --info:#7aa7f0;
+  --m-get:#4cc27a; --m-post:#e0a63a; --m-put:#7aa7f0; --m-patch:#b393ef; --m-delete:#f07067; --m-head:#4cc27a; --m-options:#e48ab8;
+  --code-bg:#111921; --code-key:#7aa7f0; --code-str:#4cc27a; --code-num:#e0a63a; --var-ok:#34b3a6; --var-bad:#f07067;
+  --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --surface:#151d25; --surface-2:#1c2630; --line:#2a3642; --fg:#dfe6ec; --muted:#93a1ae;
+  --accent:#34b3a6; --accent-fg:#06201d; --accent-soft:#163a37; --focus:#34b3a6;
+  --ok:#4cc27a; --warn:#e0a63a; --err:#f07067; --info:#7aa7f0;
+  --m-get:#4cc27a; --m-post:#e0a63a; --m-put:#7aa7f0; --m-patch:#b393ef; --m-delete:#f07067; --m-head:#4cc27a; --m-options:#e48ab8;
+  --code-bg:#111921; --code-key:#7aa7f0; --code-str:#4cc27a; --code-num:#e0a63a; --var-ok:#34b3a6; --var-bad:#f07067;
+  --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:var(--fs-md);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.app{height:100%;display:grid;grid-template-rows:auto auto 1fr auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+/* header */
+.hdr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);min-width:0}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.brand-mark{width:22px;height:22px;border-radius:6px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-family:var(--font-mono);font-size:12px;font-weight:600}
+.hdr nav{display:flex;gap:2px}
+.search{flex:1;max-width:420px;margin-inline:auto;display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--muted);cursor:pointer;min-width:0}
+.search kbd{margin-left:auto}
+kbd{font-family:var(--font-mono);font-size:var(--fs-xs);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted);background:var(--surface)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+a.btn,.hdr a,.foot a,a.search,a.prof,.rrail a{text-decoration:none;color:inherit}
+a.btn{display:inline-block}
+a.btn.primary{color:var(--accent-fg)}
+.rrail a.btn{width:32px;text-align:center;padding:5px 0;font-family:var(--font-mono);color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--err);border-color:var(--err)}
+.btn.sm{padding:3px 8px;font-size:var(--fs-sm)}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:var(--fs-sm)}
+/* guest banner */
+.banner{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--accent-soft);border-bottom:1px solid var(--line);font-size:var(--fs-sm)}
+.banner .grow{flex:1}
+/* body */
+.body{display:grid;grid-template-columns:52px 260px minmax(0,1fr) 44px;min-height:0}
+.rail{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;overflow:auto}
+.rail button{width:44px;border:0;background:transparent;border-radius:6px;padding:6px 0;font-size:10px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rail button .ic{font-family:var(--font-mono);font-size:13px;font-weight:600}
+.rail button[aria-current="true"]{background:var(--accent-soft);color:var(--accent)}
+.side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0;min-height:0}
+.side-h{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.side-h h2{font-size:var(--fs-md);margin:0;flex:1}
+.side-f{padding:6px 10px}
+.side-f input{width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--surface)}
+.tree{list-style:none;margin:0;padding:4px 6px;overflow:auto;flex:1}
+.tree li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree li:hover{background:var(--surface-2)}
+.tree li.sel{background:var(--accent-soft)}
+.tree .lvl1{padding-left:18px}.tree .lvl2{padding-left:32px}.tree .lvl3{padding-left:46px}
+.grp{font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.6px;padding:8px 8px 2px}
+.m{font-family:var(--font-mono);font-size:10px;font-weight:600;min-width:38px;display:inline-block}
+.m-GET{color:var(--m-get)}.m-POST{color:var(--m-post)}.m-PUT{color:var(--m-put)}.m-PATCH{color:var(--m-patch)}.m-DELETE{color:var(--m-delete)}.m-HEAD{color:var(--m-head)}.m-OPTIONS{color:var(--m-options)}
+.proto{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--info);min-width:38px;display:inline-block}
+/* main */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.tabbar{display:flex;align-items:stretch;border-bottom:1px solid var(--line);min-width:0}
+.tabs-scroll{display:flex;overflow-x:auto;min-width:0;flex:1}
+.tab{display:flex;align-items:center;gap:6px;padding:7px 12px;border-right:1px solid var(--line);cursor:pointer;white-space:nowrap;font-size:var(--fs-sm);max-width:220px}
+.tab.active{background:var(--surface);box-shadow:inset 0 -2px 0 var(--accent)}
+.tab.preview .t{font-style:italic}
+.tab .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.tab .x{color:var(--muted)}
+.envsel{display:flex;align-items:center;gap:6px;padding:0 10px;border-left:1px solid var(--line);font-size:var(--fs-sm)}
+.envsel select{border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--surface)}
+.envchip{width:8px;height:8px;border-radius:50%;background:var(--err)}
+.work{flex:1;overflow:auto;min-height:0}
+.pad{padding:12px 14px}
+.crumb{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--fs-sm)}
+.crumb b{color:var(--fg)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.urlbar{display:flex;gap:0;margin-top:8px;min-width:0}
+.urlbar select{border:1px solid var(--line);border-right:0;border-radius:6px 0 0 6px;padding:6px 8px;background:var(--surface);font-family:var(--font-mono);font-weight:600;color:var(--m-get)}
+.urlbar .url{flex:1;min-width:0;border:1px solid var(--line);padding:6px 10px;font-family:var(--font-mono);font-size:var(--fs-md);background:var(--surface);overflow-x:auto;white-space:nowrap}
+.send{display:flex}
+.send .btn{border-radius:0}
+.send .btn:last-child{border-radius:0 6px 6px 0;padding-inline:6px}
+.v{color:var(--var-ok);font-weight:500}.v.bad{color:var(--var-bad);text-decoration:underline dotted}
+.st{display:flex;gap:0;border-bottom:1px solid var(--line);margin-top:10px;overflow-x:auto}
+.st button{border:0;background:transparent;padding:7px 10px;cursor:pointer;color:var(--muted);white-space:nowrap;font-size:var(--fs-sm)}
+.st button[aria-selected="true"]{color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
+.st .cnt{color:var(--ok)}
+.st .right{margin-left:auto;color:var(--accent);font-weight:600}
+table.kv{width:100%;border-collapse:collapse;font-size:var(--fs-sm);margin-top:8px}
+table.kv th,table.kv td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+table.kv th{background:var(--surface-2);font-weight:600}
+table.kv td.ck{width:30px;text-align:center}
+table.kv td.ph{color:var(--muted)}
+.tblwrap{overflow-x:auto}
+.mono{font-family:var(--font-mono)}
+.code{font-family:var(--font-mono);font-size:var(--fs-sm);background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:8px 0;overflow:auto;line-height:1.55;margin:0}
+.code .ln{display:inline-block;width:34px;text-align:right;padding-right:10px;color:var(--muted);user-select:none}
+.k{color:var(--code-key)}.s{color:var(--code-str)}.n{color:var(--code-num)}
+.split{display:grid;grid-template-rows:minmax(220px,auto) minmax(0,1fr);min-height:100%}
+.resp{border-top:1px solid var(--line)}
+.resp-h{display:flex;align-items:center;gap:12px;padding:0 14px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;border:1px solid currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}.info{color:var(--info)}.muted{color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:3px 10px;cursor:pointer;font-size:var(--fs-sm)}
+.seg button[aria-pressed="true"]{background:var(--surface-2);font-weight:600}
+.rrail{border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0}
+.rrail button{width:32px;height:32px;border:0;border-radius:6px;background:transparent;cursor:pointer;font-family:var(--font-mono);color:var(--muted)}
+.rrail button:hover{background:var(--surface-2)}
+.foot{display:flex;align-items:center;gap:4px;padding:4px 10px;border-top:1px solid var(--line);font-size:var(--fs-sm);color:var(--muted);flex-wrap:wrap}
+.foot button{border:0;background:transparent;color:inherit;cursor:pointer;padding:2px 6px;border-radius:4px}
+.foot button:hover{background:var(--surface-2);color:var(--fg)}
+.foot .sp{flex:1}
+.console{border-top:1px solid var(--line);max-height:180px;overflow:auto;font-family:var(--font-mono);font-size:var(--fs-sm)}
+.console .ch{display:flex;gap:8px;align-items:center;padding:4px 10px;border-bottom:1px solid var(--line);font-family:var(--font-ui);position:sticky;top:0;background:var(--surface)}
+.console .ln2{display:flex;gap:10px;padding:3px 10px;border-bottom:1px solid var(--line)}
+/* panels and forms */
+h1.ttl{font-size:var(--fs-xl);margin:0 0 4px;text-wrap:balance}
+h3{font-size:var(--fs-lg);margin:16px 0 6px}
+.sub{color:var(--muted);margin:0 0 12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--surface);min-width:0}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:var(--fs-sm);color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--surface)}
+.toggle{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.toggle .grow{flex:1}
+.toggle small{display:block;color:var(--muted)}
+.sw{width:34px;height:18px;border-radius:999px;background:var(--line);position:relative;flex:none;border:0;cursor:pointer}
+.sw[aria-pressed="true"]{background:var(--accent)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);transition:left .15s}
+.sw[aria-pressed="true"]::after{left:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:var(--fs-sm);background:var(--surface-2)}
+.empty{color:var(--muted);text-align:center;padding:28px 10px}
+.stat{display:flex;flex-direction:column}
+.stat b{font-size:var(--fs-xl);font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:var(--fs-sm)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;border-bottom:1px solid var(--line);padding-top:6px}
+.bars i{flex:1;background:var(--accent);opacity:.75;border-radius:2px 2px 0 0}
+.bars i.e{background:var(--err)}
+.stream{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.msg{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:var(--font-mono);font-size:var(--fs-sm)}
+.msg .dir{font-family:var(--font-ui);font-weight:600;min-width:62px}
+.canvas{position:relative;height:420px;background-color:var(--code-bg);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px;border:1px solid var(--line);border-radius:8px;overflow:auto}
+.node{position:absolute;width:170px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:var(--shadow);font-size:var(--fs-sm)}
+.node h4{margin:0;padding:6px 8px;border-bottom:1px solid var(--line);font-size:var(--fs-sm);display:flex;justify-content:space-between}
+.node div{padding:6px 8px;color:var(--muted)}
+.canvas svg{position:absolute;inset:0;pointer-events:none}
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(10,16,22,.45);display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));z-index:20}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);width:min(760px,100%);max-height:100%;overflow:auto}
+.dlg-h{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dlg-h h2{margin:0;font-size:var(--fs-lg);flex:1}
+.dlg-b{padding:14px}
+.dlg-f{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.newgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.newgrid button{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:14px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.newgrid button .ic{font-family:var(--font-mono);font-weight:600;color:var(--accent);font-size:15px}
+.newgrid button.sel{border-color:var(--accent);background:var(--accent-soft)}
+.palette{width:min(620px,100%)}
+.palette input{width:100%;border:0;border-bottom:1px solid var(--line);padding:12px 14px;font-size:var(--fs-lg);background:var(--surface)}
+.palette li{display:flex;justify-content:space-between;padding:7px 14px;cursor:pointer}
+.palette li:hover,.palette li.sel{background:var(--accent-soft)}
+.settings{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:420px}
+.settings nav{border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:2px}
+.settings nav button{text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:6px;cursor:pointer}
+.settings nav button[aria-current="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+/* start screen */
+.start{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:auto}
+.start .l{padding:40px clamp(16px,5vw,56px);display:flex;flex-direction:column;justify-content:center;gap:16px;border-right:1px solid var(--line)}
+.start .r{padding:40px clamp(16px,5vw,56px);display:flex;flex-direction:column;justify-content:center;gap:12px;background:var(--surface-2)}
+.start h1{font-size:30px;margin:0;line-height:1.15;text-wrap:balance}
+.prof{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface);cursor:pointer}
+.prof .grow{flex:1}
+/* prototype map */
+.mapbtn{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;box-shadow:var(--shadow)}
+.map{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));width:min(320px,calc(100% - 24px));z-index:29;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.map[hidden]{display:none}
+.map header{padding:10px 12px;border-bottom:1px solid var(--line)}
+.map header b{display:block}
+.map header small{color:var(--muted)}
+.map ul{list-style:none;margin:0;padding:4px 8px 10px;overflow:auto}
+.map li a{display:block;padding:4px 8px;border-radius:5px;color:var(--fg);text-decoration:none;font-size:var(--fs-sm)}
+.map li a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.map .eg{font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.6px;padding:10px 8px 2px}
+/* improvements A1-A10, B1-B2 */
+.warnline{display:flex;align-items:center;gap:8px;margin-top:6px;padding:5px 10px;border:1px solid var(--warn);border-radius:6px;color:var(--warn);font-size:var(--fs-sm);flex-wrap:wrap}
+.warnline .btn{color:var(--fg)}
+.authline{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 10px}
+.authline b{color:var(--fg);font-weight:600}
+.gchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--warn);color:var(--warn);border-radius:999px;padding:2px 10px;font-size:var(--fs-sm);background:transparent;cursor:pointer;white-space:nowrap}
+.gchip i{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.popwrap{position:relative}
+.pop{position:absolute;z-index:15;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:10px;min-width:240px}
+.pop.up{bottom:calc(100% + 6px);left:0}
+.pop.down{top:calc(100% + 6px);right:0}
+.pop a,.pop button.item{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:5px;cursor:pointer;color:var(--fg);text-decoration:none}
+.pop a:hover,.pop button.item:hover{background:var(--surface-2)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:25;background:var(--fg);color:var(--surface);border-radius:8px;padding:8px 12px;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.toast button{background:transparent;border:0;color:var(--accent-soft);font-weight:700;cursor:pointer}
+.progress{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.progress i{display:block;height:100%;background:var(--accent)}
+.jtree{font-family:var(--font-mono);font-size:var(--fs-sm);list-style:none;margin:0;padding:8px 0 8px 10px;background:var(--code-bg);border:1px solid var(--line);border-radius:6px}
+.jtree ul{list-style:none;margin:0;padding-left:18px}
+.jtree li{padding:1px 0}
+.jtree .tg{cursor:pointer;color:var(--muted);display:inline-block;width:14px}
+.jtree .acts{display:none;margin-left:8px;gap:4px}
+.jtree li:hover>.row .acts,.jtree li:focus-within>.row .acts{display:inline-flex}
+.jtree .row{gap:4px;flex-wrap:nowrap}
+.app.prod{border:2px solid var(--err)}
+.prodbar{display:flex;align-items:center;gap:8px;padding:4px 12px;background:var(--err);color:var(--surface);font-size:var(--fs-sm);font-weight:600}
+.diffcol .del{background:color-mix(in srgb,var(--err) 14%,transparent)}
+.diffcol .add{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.coach{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:8px 12px;font-size:var(--fs-sm);white-space:nowrap;box-shadow:var(--shadow);z-index:12}
+.coach::before{content:"";position:absolute;top:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--accent)}
+.steps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.steps .card b{display:block;margin-bottom:4px}
+.newtag{font-size:10px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:middle}
+/* responsive */
+@media (max-width:1100px){.body{grid-template-columns:52px 210px minmax(0,1fr) 40px}}
+@media (max-width:820px){.body{grid-template-columns:minmax(0,1fr)}.rail,.side,.rrail{display:none}.hdr nav{display:none}.start{grid-template-columns:1fr}.start .l{border-right:0;border-bottom:1px solid var(--line)}.settings{grid-template-columns:1fr}.settings nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+
+<div id="root" class="app" aria-live="polite"></div>
+<button class="btn primary mapbtn" id="mapToggle" type="button" aria-expanded="false" aria-controls="map">Prototype map</button>
+<aside class="map" id="map" hidden aria-label="Prototype map"></aside>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s,el){return (el||document).querySelector(s);};
+var esc = function(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+var state = {console:false, guest:true, theme:null, prod:false};
+
+/* ---------- small builders (one implementation per UI pattern) ---------- */
+function kv(cols, rows, opts){
+  opts = opts||{};
+  var h = '<div class="tblwrap"><table class="kv"><thead><tr>' + (opts.check===false?'':'<th class="ck" aria-label="Enabled"></th>') + cols.map(function(c){return '<th>'+c+'</th>';}).join('') + '</tr></thead><tbody>';
+  rows.forEach(function(r){
+    h += '<tr>' + (opts.check===false?'':'<td class="ck"><input type="checkbox" '+(r.off?'':'checked')+' aria-label="Enabled"></td>') + r.c.map(function(c){return '<td>'+c+'</td>';}).join('') + '</tr>';
+  });
+  if(!opts.noBlank){ h += '<tr>' + (opts.check===false?'':'<td class="ck"></td>') + cols.map(function(c){return '<td class="ph">'+c+'</td>';}).join('') + '</tr>'; }
+  return h + '</tbody></table></div>';
+}
+function subtabs(id, names, active, extra){
+  return '<div class="st" role="tablist" data-group="'+id+'">' + names.map(function(n){
+    var label = n.label||n; var key = n.key||label;
+    return '<button role="tab" data-tab="'+esc(key)+'" aria-selected="'+(key===active)+'">'+label+'</button>';
+  }).join('') + (extra||'') + '</div>';
+}
+function code(lines){
+  return '<pre class="code">' + lines.map(function(l,i){return '<span class="ln">'+(i+1)+'</span>'+l;}).join('\n') + '</pre>';
+}
+function toggle(title, desc, on){
+  return '<div class="toggle"><div class="grow"><b>'+title+'</b><small>'+desc+'</small></div><button class="sw" type="button" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(title)+'"></button></div>';
+}
+function field(label, ctl){ return '<div class="field"><label>'+label+'</label>'+ctl+'</div>'; }
+function input(id, v, ph){ return '<input id="'+id+'" value="'+esc(v||'')+'" placeholder="'+esc(ph||'')+'">'; }
+function select(id, opts, v){ return '<select id="'+id+'">'+opts.map(function(o){return '<option'+(o===v?' selected':'')+'>'+o+'</option>';}).join('')+'</select>'; }
+function m(x){ return '<span class="m m-'+x+'">'+x+'</span>'; }
+function vr(n,bad){ return '<span class="v'+(bad?' bad':'')+'" title="'+(bad?'Undefined variable':'Environment: Staging')+'">{{'+n+'}}</span>'; }
+function stats(items){ return '<div class="row" style="gap:28px">'+items.map(function(s){return '<div class="stat"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>';}).join('')+'</div>'; }
+function bars(vals, errAt){ return '<div class="bars" aria-hidden="true">'+vals.map(function(v,i){return '<i class="'+(errAt&&errAt.indexOf(i)>-1?'e':'')+'" style="height:'+v+'%"></i>';}).join('')+'</div>'; }
+
+var JSON_RESP = code([
+  '{',
+  '  <span class="k">"args"</span>: {',
+  '    <span class="k">"foo"</span>: <span class="s">"bar"</span>,',
+  '    <span class="k">"n"</span>: <span class="s">"806"</span>',
+  '  },',
+  '  <span class="k">"headers"</span>: {',
+  '    <span class="k">"host"</span>: <span class="s">"postman-echo.com"</span>,',
+  '    <span class="k">"accept-encoding"</span>: <span class="s">"gzip, br"</span>,',
+  '    <span class="k">"user-agent"</span>: <span class="s">"ApiClient/1.0.0"</span>,',
+  '    <span class="k">"x-client-token"</span>: <span class="s">"9d8c5e8f-e619-4e6c-8c8f-047dd7930a1a"</span>',
+  '  },',
+  '  <span class="k">"url"</span>: <span class="s">"https://postman-echo.com/get?foo=bar&amp;n=806"</span>',
+  '}'
+]);
+
+/* ---------- sidebars ---------- */
+var SIDES = {
+  collections:{t:'Collections', body:function(){return '<ul class="tree" role="tree">'+
+    '<li data-go="getting-started">▾ <b>Getting started</b><span class="newtag">A1</span></li><li class="lvl1" data-go="getting-started">'+m('GET')+'1. Send your first request</li><li class="lvl1" data-go="getting-started">'+m('POST')+'2. Send JSON</li><li class="lvl1" data-go="getting-started">'+m('GET')+'3. Use a variable</li><li class="lvl1" data-go="getting-started">'+m('GET')+'4. Write a test</li>'+
+    '<li class="grp">Payments API</li>'+
+    '<li>▾ <b>Payments API</b> <span class="chip" style="margin-left:auto">Stable</span></li>'+
+    '<li class="lvl1">▾ Auth</li><li class="lvl2">'+m('POST')+'Get access token</li>'+
+    '<li class="lvl1">▾ Charges</li><li class="lvl2 sel">'+m('GET')+'List charges</li><li class="lvl3 muted">e.g. 200 OK</li><li class="lvl3 muted">e.g. 404 Not found</li><li class="lvl2">'+m('POST')+'Create charge</li><li class="lvl2">'+m('PATCH')+'Update charge</li><li class="lvl2">'+m('DELETE')+'Refund charge</li>'+
+    '<li class="lvl1">▸ Webhooks</li>'+
+    '<li>▸ <b>Echo playground</b></li><li>▸ <b>Orders (gRPC)</b></li><li>▸ <b>Events (Kafka)</b></li></ul>';}},
+  environments:{t:'Environments', body:function(){return '<ul class="tree"><li><span class="envchip" style="background:var(--muted)"></span> Globals</li><li><span class="envchip" style="background:var(--ok)"></span> Local</li><li class="sel"><span class="envchip" style="background:var(--warn)"></span> Staging</li><li><span class="envchip"></span> Production</li></ul>';}},
+  history:{t:'History', body:function(){return '<ul class="tree"><li class="grp">Today</li><li>'+m('GET')+'postman-echo.com/get?foo=bar <span class="ok" style="margin-left:auto">200</span></li><li>'+m('POST')+'postman-echo.com/post <span class="ok" style="margin-left:auto">200</span></li><li><span class="proto">gRPC</span>orders.v1.Orders/Watch <span class="ok" style="margin-left:auto">OK</span></li><li class="grp">Yesterday</li><li>'+m('DELETE')+'api.example.com/charges/ch_42 <span class="err" style="margin-left:auto">404</span></li><li>'+m('GET')+'localhost:4010/users <span class="ok" style="margin-left:auto">200</span></li><li class="grp">Runs</li><li><span class="proto">RUN</span>Payments API · 20 iterations <span class="err" style="margin-left:auto">3 failed</span></li></ul>';}},
+  specs:{t:'Specifications', body:function(){return '<ul class="tree"><li class="sel"><span class="proto">OAS</span>payments.yaml <small class="muted">3.1</small></li><li class="lvl1 muted">components/errors.yaml</li><li><span class="proto">ASY</span>order-events.yaml <small class="muted">3.0</small></li><li><span class="proto">PB</span>orders.proto</li><li class="grp">Component library</li><li><span class="proto">CMP</span>errors v2</li></ul>';}},
+  mocks:{t:'Mocks', body:function(){return '<ul class="tree"><li class="sel"><span class="ok">●</span> Payments mock <small class="muted">:4010</small></li><li><span class="ok">●</span> Users code mock <small class="muted">:4011</small></li><li><span class="muted">○</span> Orders gRPC mock</li><li class="grp">Simulations</li><li><span class="ok">●</span> Checkout dependencies</li></ul>';}},
+  flows:{t:'Flows', body:function(){return '<ul class="tree"><li class="sel">Sync customers</li><li>Nightly invoice export</li><li>Poll job status</li></ul>';}},
+  datasets:{t:'Datasets', body:function(){return '<ul class="tree"><li class="sel">Test customers</li><li class="lvl1 muted">customers.csv</li><li class="lvl1 muted">orders (Postgres)</li><li class="lvl1">View: active_with_orders</li><li>Load profiles</li></ul>';}},
+  files:{t:'Local Files', body:function(){return '<ul class="tree"><li><b>~/code/payments-service</b></li><li class="lvl1">.apiclient/</li><li class="lvl2">resources.yaml</li><li class="lvl2">collections/payments-api/</li><li class="lvl3">charges/list-charges.request.yaml</li><li class="lvl3 warn">charges/Create charge.request.yaml · FMT002</li><li class="lvl2">environments/staging.yaml</li></ul>';}}
+};
+var RAIL = [['collections','COL','Collections'],['environments','ENV','Envs'],['history','HIS','History'],['specs','API','Specs'],['mocks','MCK','Mocks'],['flows','FLW','Flows'],['datasets','DAT','Data'],['files','GIT','Files']];
+
+/* ---------- request editor pieces ---------- */
+var AUTH_TYPES = ['Inherit auth from parent','No Auth','API Key','Bearer Token','JWT Bearer','Basic Auth','Digest Auth','OAuth 1.0','OAuth 2.0','Hawk Authentication','AWS Signature','NTLM Authentication','Akamai EdgeGrid','ASAP (Atlassian)'];
+function authForm(t){
+  var f = {
+    'Inherit auth from parent':'<p class="sub">This request uses <b>Bearer Token</b> from collection <b>Payments API</b>. <button class="btn sm">Edit in parent</button></p>',
+    'No Auth':'<p class="sub">This request does not use any authorization.</p>',
+    'API Key':field('Key',input('ak','X-API-Key'))+field('Value',input('av','{{vault:payments-key}}'))+field('Add to',select('ato',['Header','Query Params'],'Header')),
+    'Bearer Token':field('Token',input('bt','{{accessToken}}')),
+    'JWT Bearer':field('Add JWT token to',select('j1',['Request Header','Query Param']))+field('Algorithm',select('j2',['HS256','HS384','HS512','RS256','RS384','RS512','ES256','ES384','ES512','PS256','PS384','PS512'],'RS256'))+field('Private key (PKCS #8)','<button class="btn sm">Select file…</button>')+field('Payload','<textarea id="jp" rows="3">{ "sub": "svc-payments", "iat": {{$timestamp}} }</textarea>'),
+    'Basic Auth':field('Username',input('bu','svc-payments'))+field('Password','<input id="bp" type="password" value="secret">'),
+    'Digest Auth':field('Username',input('du','alice'))+field('Password','<input id="dp" type="password" value="secret">')+toggle('Disable retrying the request','Complete the advanced fields yourself.',false),
+    'OAuth 1.0':field('Signature method',select('o1',['HMAC-SHA1','HMAC-SHA256','HMAC-SHA512','RSA-SHA1','RSA-SHA256','RSA-SHA512','PLAINTEXT']))+field('Consumer key',input('o2','{{consumerKey}}'))+field('Access token',input('o3','{{oauthToken}}')),
+    'OAuth 2.0':'<div class="grid2"><div>'+field('Current token',select('t1',['staging-token (expires in 42 min)','prod-token (expired)']))+field('Header prefix',input('t2','Bearer'))+'<h3>Configure new token</h3>'+field('Grant type',select('t3',['Authorization Code (With PKCE)','Authorization Code','Implicit','Password Credentials','Client Credentials']))+field('Callback URL',input('t4','http://127.0.0.1:53682/callback'))+field('Auth URL',input('t5','https://id.example.com/authorize'))+field('Access Token URL',input('t6','https://id.example.com/token'))+field('Client ID',input('t7','{{clientId}}'))+field('Scope',input('t8','payments.read payments.write'))+toggle('Auto-refresh token','Use the refresh token before the next send after expiry.',true)+'<button class="btn primary">Get New Access Token</button></div><div class="card"><b>Token manager</b><table class="kv"><tr><th>Name</th><th>Expires</th><th></th></tr><tr><td>staging-token</td><td class="ok">42 min</td><td><button class="btn sm">Use</button></td></tr><tr><td>prod-token</td><td class="err">expired</td><td><button class="btn sm">Delete</button></td></tr></table><p class="sub" style="margin-top:8px">Tokens are encrypted with your profile key and never exported unless you choose to.</p></div></div>',
+    'Hawk Authentication':field('Hawk Auth ID',input('h1','{{hawkId}}'))+field('Hawk Auth Key',input('h2','{{hawkKey}}'))+field('Algorithm',select('h3',['sha256','sha1'])),
+    'AWS Signature':field('Add authorization data to',select('a1',['Request Headers','Request URL']))+field('AccessKey',input('a2','{{awsKey}}'))+field('SecretKey','<input id="a3" type="password" value="x">')+field('AWS Region',input('a4','eu-west-1'))+field('Service Name',input('a5','execute-api')),
+    'NTLM Authentication':field('Username',input('n1','CORP\\alice'))+field('Domain',input('n2','CORP'))+'<span class="pill warn">Beta</span>',
+    'Akamai EdgeGrid':field('Access Token',input('e1','akab-…'))+field('Client Token',input('e2','akab-…'))+field('Client Secret','<input id="e3" type="password" value="x">'),
+    'ASAP (Atlassian)':field('Algorithm',select('s1',['RS256','PS256','ES256']))+field('Issuer',input('s2','payments-service'))+field('Audience',input('s3','ledger'))+field('Key ID',input('s4','payments/2026-11'))
+  };
+  return '<div class="grid2" style="grid-template-columns:240px minmax(0,1fr)"><div>'+field('Type',select('authType',AUTH_TYPES,t))+'<p class="sub">Generated headers appear under Headers → hidden.</p></div><div>'+(f[t]||'')+'</div></div>';
+}
+var BODY_MODES = ['none','form-data','x-www-form-urlencoded','raw','binary','GraphQL'];
+function bodyPane(mode){
+  var radios = '<div class="row" role="radiogroup" aria-label="Body mode">'+BODY_MODES.map(function(b){return '<label class="row" style="gap:4px"><input type="radio" name="bm" value="'+b+'" '+(b===mode?'checked':'')+'> '+b+'</label>';}).join('')+(mode==='raw'?' <select aria-label="Raw language"><option>JSON</option><option>Text</option><option>JavaScript</option><option>HTML</option><option>XML</option></select> <button class="btn sm">Beautify</button>':'')+'</div>';
+  var c = {
+    'none':'<p class="empty">This request does not have a body</p>',
+    'form-data':kv(['Key','Type','Value','Content type','Description'],[{c:['name','Text','Ada Lovelace','','']},{c:['avatar','File','<span class="chip">ada.png</span> <span class="chip">ada@2x.png</span>','image/png','Multiple files allowed']}]),
+    'x-www-form-urlencoded':kv(['Key','Value','Description'],[{c:['grant_type','client_credentials','']},{c:['scope','payments.read','']}]),
+    'raw':code(['{','  <span class="k">"amount"</span>: <span class="n">4200</span>,','  <span class="k">"currency"</span>: <span class="s">"EUR"</span>,','  <span class="k">"customer"</span>: <span class="s">"'+vr('customerId')+'"</span>,','  <span class="k">"email"</span>: <span class="s">"'+vr('$randomEmail')+'"</span>','}']),
+    'binary':'<p><button class="btn">Select file…</button> <span class="chip">invoice-2026-11.pdf · 182 KB</span> <small class="muted">Inside working directory · stored as a relative path</small></p>',
+    'GraphQL':'<div class="grid2"><div><b>Query</b>'+code(['<span class="k">query</span> Charges($first: Int) {','  charges(first: $first) { id amount status }','}'])+'</div><div><b>Variables</b>'+code(['{ <span class="k">"first"</span>: <span class="n">10</span> }'])+'</div></div>'
+  };
+  return radios + '<div style="margin-top:8px">'+c[mode]+'</div>';
+}
+var REQ_SETTINGS = [['HTTP version','Select the HTTP version to use for sending the request.','Auto'],['Enable SSL certificate verification','Verify SSL certificates when sending a request.',true],['Automatically follow redirects','Follow HTTP 3xx responses as redirects.',true],['Follow original HTTP Method','Redirect with the original method instead of GET.',false],['Follow Authorization header','Keep the Authorization header when a redirect goes to another host.',false],['Remove referer header on redirect','Remove the Referer header when a redirect happens.',false],['Enable strict HTTP parser','Reject responses with invalid HTTP headers.',false],['Encode URL automatically','Encode the path, query parameters and authentication fields.',true],['Disable cookie jar','Do not store or send cookies for this request.',false],['Use server cipher suite during handshake','Use the server cipher order instead of the client order.',false],['Maximum number of redirects','Cap the redirects followed.','10'],['TLS/SSL protocols disabled during handshake','Versions disabled for this request.','None'],['Cipher suite selection','Order of cipher suites offered.','Default'],['Request timeout','Overrides the global timeout (ms).','30000']];
+function settingsPane(){ return REQ_SETTINGS.map(function(s){ return typeof s[2]==='boolean' ? toggle(s[0],s[1]+' <a href="#settings-app">Default: Settings</a>',s[2]) : '<div class="toggle"><div class="grow"><b>'+s[0]+'</b><small>'+s[1]+'</small></div><span class="chip">'+s[2]+'</span></div>'; }).join(''); }
+function scriptsPane(){
+  return '<div class="grid2" style="grid-template-columns:minmax(0,1fr) 230px"><div>'+subtabs('scr',['Pre-request','Post-response'],'Post-response')+code([
+    'pm.<span class="k">test</span>(<span class="s">"Status code is 200"</span>, () =&gt; {',
+    '  pm.response.to.have.status(<span class="n">200</span>);',
+    '});',
+    'pm.<span class="k">test</span>(<span class="s">"Body matches schema"</span>, () =&gt; {',
+    '  pm.response.to.have.jsonSchema(pm.collectionVariables.get(<span class="s">"chargeSchema"</span>));',
+    '});',
+    'pm.environment.set(<span class="s">"chargeId"</span>, pm.response.json().data[<span class="n">0</span>].id);',
+    '<span class="muted">// const h = pm.require("@team/assert-helpers");</span>'])+'</div><div class="card"><b>Snippets</b><ul style="padding-left:16px;margin:6px 0;line-height:1.8">'+['Get a variable','Set an environment variable','Send a request','Status code: Code is 200','Response body: Contains string','Response body: JSON value check','Response headers: Content-Type header check','Response time is less than 200ms','Status code: Successful POST request','Response body: Convert XML body to a JSON Object','Use Tiny Validator for JSON data'].map(function(s){return '<li><a href="#request">'+s+'</a></li>';}).join('')+'</ul></div></div>';
+}
+function respPane(tab){
+  var head = '<div class="resp-h">'+subtabs('resp',[{key:'Body',label:'Body'},{key:'Cookies',label:'Cookies <span class="cnt">(3)</span>'},{key:'Headers',label:'Headers <span class="cnt">(13)</span>'},{key:'Test Results',label:'Test Results <span class="cnt">(3/3)</span>'}],tab)+'<span class="row" style="margin-left:auto;gap:12px"><span class="ok" title="Standard meaning: the request succeeded">200 OK</span><span title="DNS 3 ms · TCP 21 ms · TLS 48 ms · First byte 1,342 ms · Download 38 ms">1,452 ms</span><span title="Headers 0.4 KB · Body 0.77 KB">1.17 KB</span><span class="muted" title="HTTP/2 · TLS 1.3 · TLS_AES_128_GCM_SHA256">HTTP/2 · TLS 1.3</span><a class="btn sm" href="#response-diff" title="Compare with the previous response of this request">Compare with previous <span class="newtag">B2</span></a><button class="btn sm">Save Response ▾</button></span></div>';
+  var c = {
+    'Body':'<div class="row" style="padding:8px 14px"><span class="seg" role="group" aria-label="View"><button aria-pressed="true">Pretty</button><button data-go="response-tree" title="Collapsible tree with copy path and set as variable">Tree</button><button>Raw</button><button>Preview</button><button>Visualize</button></span><select aria-label="Format"><option>JSON</option><option>XML</option><option>HTML</option><option>Text</option><option>Base64</option></select><input aria-label="Filter" placeholder="Filter: $.args.foo" style="border:1px solid var(--line);border-radius:6px;padding:3px 8px;min-width:0;flex:1;max-width:260px"><span style="margin-left:auto" class="muted">Wrap · Copy · Search</span></div><div style="padding:0 14px 14px">'+JSON_RESP+'</div>',
+    'Cookies':'<div style="padding:8px 14px">'+kv(['Name','Value','Domain','Path','Expires','HttpOnly','Secure','SameSite'],[{c:['__cf_bm','wo8R3b_4bgP…','.postman-echo.com','/','Session','✓','✓','None']},{c:['_cfuvid','jhIkraDKLuUdvgBO…','.postman-echo.com','/','Session','✓','✓','None']},{c:['sails.sid','s%3Arc8wRv…','postman-echo.com','/','2026-11-29','✓','','Lax']}],{check:false,noBlank:true})+'</div>',
+    'Headers':'<div style="padding:8px 14px">'+kv(['Key','Value'],[{c:['content-type','application/json; charset=utf-8']},{c:['content-length','771']},{c:['etag','W/"303-…"']},{c:['set-cookie','sails.sid=s%3Arc8wRv…; Path=/; HttpOnly']},{c:['x-ratelimit-remaining','998']}],{check:false,noBlank:true})+'</div>',
+    'Test Results':'<div style="padding:8px 14px"><div class="seg"><button aria-pressed="true">All</button><button>Passed</button><button>Skipped</button><button>Failed</button></div> <button class="btn sm">Refresh results</button><ul style="list-style:none;padding:0"><li class="ok">PASS · Status code is 200</li><li class="ok">PASS · Body matches schema</li><li class="ok">PASS · Response time is less than 2000ms</li></ul></div>'
+  };
+  return head + c[tab];
+}
+function requestView(o){
+  o = o||{};
+  var t = o.tab||'Params';
+  var panes = {
+    'Params':'<b class="muted" style="font-size:var(--fs-sm)">Query Params</b>'+kv(['Key','Value','Description'],[{c:['foo','bar','']},{c:['n',vr('$randomInt'),'Random integer']},{c:['debug','true','Disabled for now'],off:true}])+'<div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn sm">Bulk Edit</button></div><b class="muted" style="font-size:var(--fs-sm)">Path Variables</b>'+kv(['Key','Value','Description'],[{c:['version','v1','API version']}],{check:false,noBlank:true}),
+    'Authorization':authForm(o.auth||'Inherit auth from parent'),
+    'Headers':'<div class="row"><button class="btn sm">Hide auto-generated headers (9)</button><button class="btn sm">Presets ▾</button></div>'+kv(['Key','Value','Description'],[{c:['<span class="muted">User-Agent</span>','<span class="muted">ApiClient/1.0.0</span>','Auto · disable or override here'],off:true},{c:['User-Agent','payments-tests/2.1','Overrides the generated value']},{c:['<span class="muted">Content-Type</span>','<span class="muted">application/json</span>','Auto · from Body (raw JSON)']},{c:['Idempotency-Key',vr('$guid'),'']},{c:['Authorization','<span class="muted">Bearer ••••••</span>','Auto · from Authorization']}]),
+    'Body':bodyPane(o.body||'raw'),
+    'Scripts':scriptsPane(),
+    'Settings':settingsPane()
+  };
+  var meth = o.method||'GET';
+  return '<div class="split"><div class="pad"><div class="row"><span class="crumb">Payments API / Charges / <b>'+(o.name||'List charges')+'</b></span><span class="authline" title="Effective authorization for this request">Auth: <b>Bearer Token</b> · from Payments API <span class="newtag">A3</span></span><span style="margin-left:auto" class="row"><button class="btn sm" title="Save (⌘S)">Save ▾</button><button class="btn sm">Share ▾</button></span></div>'+
+   '<div class="urlbar"><select aria-label="Method" style="color:var(--m-'+meth.toLowerCase()+')"><option>'+meth+'</option><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option><option>Type a new method…</option></select><div class="url" role="textbox" aria-label="URL">'+vr('baseUrl')+'/'+vr('version')+'/charges'+(o.path||'?foo=bar&amp;n='+vr('$randomInt')+'&amp;page='+vr('page',true))+'</div><div class="send"><button class="btn primary" id="sendBtn" data-method="'+meth+'" title="Send (⌘Enter)">Send</button><button class="btn primary" aria-label="Send options" title="Send and Download">▾</button></div></div>'+
+   (o.path ? '' : '<div class="warnline" role="status"><span>⚠ 1 undefined variable: <span class="mono">{{page}}</span>. It will be sent as literal text.</span><a class="btn sm" href="#variables">Create variable</a><button class="btn ghost sm">Remove from URL</button><span class="newtag">A2</span></div>')+
+   subtabs('req',[{key:'Params',label:'Params ●'},{key:'Authorization',label:'Authorization'},{key:'Headers',label:'Headers <span class="cnt">(9)</span>'},{key:'Body',label:'Body'},{key:'Scripts',label:'Scripts'},{key:'Settings',label:'Settings'}],t,'<button class="right" onclick="location.hash=\'cookies\'">Cookies</button>')+
+   '<div style="padding-top:8px">'+panes[t]+'</div></div><div class="resp">'+respPane(o.resp||'Body')+'</div></div>';
+}
+
+/* ---------- views ---------- */
+function page(title, sub, inner){ return '<div class="pad"><h1 class="ttl">'+title+'</h1>'+(sub?'<p class="sub">'+sub+'</p>':'')+inner+'</div>'; }
+function msgStream(items){ return '<div class="stream">'+items.map(function(i){return '<div class="msg"><span class="dir '+(i[0]==='Sent'?'info':i[0]==='Received'?'ok':'muted')+'">'+i[0]+'</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">'+i[1]+'</span><span class="muted">'+i[2]+'</span></div>';}).join('')+'</div>'; }
+
+var V = [];
+function view(id, group, name, side, render, opts){ V.push({id:id, group:group, name:name, side:side, render:render, opts:opts||{}}); }
+
+/* Entry and profiles (P01, P02) */
+view('start','P01 · P02 Entry and profiles','Start screen',null,null,{screen:'start'});
+view('create-profile','P01 · P02 Entry and profiles','Create profile',null,null,{screen:'create'});
+view('sign-in','P01 · P02 Entry and profiles','Sign in',null,null,{screen:'signin'});
+view('guest-close','P01 · P02 Entry and profiles','Close guest session','history',function(){return requestView();},{modal:'guestclose'});
+view('save-guest','P01 · P02 Entry and profiles','Save guest work into profile','collections',function(){return requestView();},{modal:'saveguest'});
+view('profile','P01 · P02 Entry and profiles','Profile settings',null,function(){return page('Profile','Your local profile. Data stays on this computer.','<div class="grid2"><div class="card">'+field('Display name',input('pn','Viet Vu'))+field('Username',input('pu','vietvu'))+field('About me','<textarea id="pa" rows="2">API engineer</textarea>')+'<button class="btn primary">Save</button></div><div class="card"><b>Security</b>'+field('Current password','<input id="pc" type="password">')+field('New password','<input id="pw" type="password">')+'<button class="btn">Change password</button> <button class="btn">Regenerate recovery key</button>'+toggle('Lock after 15 minutes idle','Off by default. Unlocking needs your password.',false)+toggle('Stay signed in on this computer','Uses the system keychain.',true)+'</div><div class="card"><b>Active sessions</b><table class="kv"><tr><td>Window 1 · macOS</td><td class="muted">now</td></tr><tr><td>CLI · apiclient collection run</td><td class="muted">2 min ago</td><td><button class="btn sm">End</button></td></tr></table></div><div class="card"><b>Move or remove</b><p class="sub">Export your profile as an encrypted archive or delete it with all its data.</p><button class="btn">Export profile…</button> <button class="btn danger">Delete profile…</button></div></div>');});
+view('workspaces','P01 · P02 Entry and profiles','Workspace overview','collections',function(){return page('Payments team','Workspace · 4 collections · 3 environments · 2 specifications · 2 mocks','<div class="grid2"><div class="card"><b>Readme</b><p>Everything we use to build and test the Payments API. Staging is red-free; production is red.</p><p class="muted">Pinned document · edited 2 days ago</p></div><div class="card"><b>Recent activity</b><ul style="padding-left:16px;line-height:1.8"><li>Saved <b>Create charge</b> · 5 min ago</li><li>Run <b>Payments API</b> · 3 failed · 1 h ago</li><li>Synced to <span class="mono">~/code/payments-service</span> · 1 h ago</li></ul></div><div class="card"><b>Settings</b>'+field('Default environment',select('wde',['Staging','Local','Production']))+field('Theme colour',select('wtc',['Workspace default','Teal','Indigo']))+'</div><div class="card"><b>Workspaces</b><ul class="tree"><li class="sel">★ Payments team</li><li>Client: ACME integration</li><li>Learning APIs</li></ul><button class="btn sm">Create workspace</button></div></div>');});
+view('home','P01 · P02 Entry and profiles','Home',null,function(){return page('Good afternoon','Pick up where you left off.','<div class="grid2"><div class="card"><b>Recent</b><ul class="tree"><li>'+m('GET')+'List charges</li><li>'+m('POST')+'Create charge</li><li><span class="proto">OAS</span>payments.yaml</li><li><span class="proto">FLW</span>Sync customers</li></ul></div><div class="card"><b>Needs your attention</b><ul class="tree"><li class="err">Scheduled run “Hourly smoke” failed 2 times</li><li class="warn">Folder sync conflict in Create charge</li><li class="err">Mock “Users code mock” stopped with an error</li></ul></div><div class="card"><b>Quick actions</b><div class="row"><button class="btn primary">New request</button><button class="btn">Import</button><button class="btn">New collection</button></div></div></div>');});
+
+/* Shell and requests (P01) */
+view('request','P01 · P03 · P04 · P05 Requests','HTTP request · Params','collections',function(){return requestView({tab:'Params'});});
+view('request-auth','P01 · P03 · P04 · P05 Requests','Authorization (OAuth 2.0)','collections',function(){return requestView({tab:'Authorization',auth:'OAuth 2.0'});});
+view('request-headers','P01 · P03 · P04 · P05 Requests','Headers with generated headers','collections',function(){return requestView({tab:'Headers',resp:'Headers'});});
+view('request-body','P01 · P03 · P04 · P05 Requests','Body (form-data)','collections',function(){return requestView({tab:'Body',body:'form-data',resp:'Cookies'});});
+view('request-scripts','P01 · P03 · P04 · P05 Requests','Scripts and test results','collections',function(){return requestView({tab:'Scripts',resp:'Test Results'});});
+view('request-settings','P01 · P03 · P04 · P05 Requests','Request settings','collections',function(){return requestView({tab:'Settings'});});
+view('new','P01 · P03 · P04 · P05 Requests','New dialog','collections',function(){return requestView();},{modal:'new'});
+view('code','P01 · P03 · P04 · P05 Requests','Code snippet panel','collections',function(){return '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);min-height:100%"><div style="min-width:0">'+requestView()+'</div><div class="pad" style="border-left:1px solid var(--line)"><div class="row"><b style="flex:1">Code snippet</b><select aria-label="Language"><option>cURL</option><option>Python · Requests</option><option>Go · net/http</option><option>Node.js · Axios</option><option>API Client CLI</option><option>Rust · reqwest</option></select></div>'+code(['curl --location <span class="s">\'https://staging.pay.example.com/v1/charges?foo=bar&amp;n=548\'</span> \\','--header <span class="s">\'User-Agent: payments-tests/2.1\'</span> \\','--header <span class="s">\'Authorization: Bearer ••••••\'</span>'])+'<p class="sub">Variables resolved with current values. Secrets are masked until you reveal them.</p></div></div>';});
+view('variables','P01 · P03 · P04 · P05 Requests','Variables in request','collections',function(){return '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);min-height:100%"><div style="min-width:0">'+requestView()+'</div><div class="pad" style="border-left:1px solid var(--line)"><b>Variables in request</b>'+kv(['Name','Value','Scope'],[{c:['baseUrl','https://staging.pay.example.com','Environment']},{c:['version','v1','Collection']},{c:['$randomInt','random 0–1000','Dynamic']},{c:['page','<span class="err">undefined</span>','—']}],{check:false,noBlank:true})+'<p class="sub" style="margin-top:8px"><span class="err">1 undefined variable.</span> Sending now will send <span class="mono">{{page}}</span> literally.</p></div></div>';});
+view('cookies','P01 · P03 · P04 · P05 Requests','Manage cookies','collections',function(){return requestView();},{modal:'cookies'});
+view('console','P01 · P03 · P04 · P05 Requests','Console','history',function(){state.console=true;return requestView();});
+view('history-compare','P01 · P03 · P04 · P05 Requests','Compare history entries','history',function(){return page('Compare requests','Today 14:02 vs Today 14:09','<div class="grid2"><div>'+code(['GET /v1/charges?page=<span class="err">2</span>','Authorization: Bearer ••••','<span class="err">- X-Debug: 1</span>'])+'</div><div>'+code(['GET /v1/charges?page=<span class="ok">3</span>','Authorization: Bearer ••••','<span class="ok">+ Idempotency-Key: 6929bb52…</span>'])+'</div></div>');});
+
+/* Collections, environments, variables (P02, P03) */
+view('collection','P02 · P03 Collections and variables','Collection overview','collections',function(){return page('Payments API','Collection · 24 requests · Stable','<div class="st" role="tablist"><button aria-selected="true">Overview</button><button>Authorization</button><button>Scripts</button><button>Variables</button><button>Runs</button><button>Settings</button></div><div class="grid2" style="margin-top:12px"><div class="card"><b>Description</b><p>Charges, refunds and webhooks of the Payments API v1. Uses Bearer auth from <span class="mono">{{accessToken}}</span>.</p><a href="#docs">View complete documentation</a></div><div class="card"><b>Details</b><table class="kv"><tr><td>Created</td><td>2026-10-02</td></tr><tr><td>Last modified</td><td>5 min ago</td></tr><tr><td>Requests</td><td>24</td></tr><tr><td>ID</td><td class="mono">01936f6e-7c2a-7b11-9a5e-4d2f…</td></tr></table></div><div class="card"><b>Tags and status</b><div class="chips"><span class="chip">payments</span><span class="chip">v1</span><span class="chip ok">Stable</span></div></div><div class="card"><b>Recent runs</b><ul class="tree"><li class="err">20 iterations · 3 failed · 1 h ago</li><li class="ok">1 iteration · all passed · yesterday</li></ul></div></div>');});
+view('changelog','P02 · P03 Collections and variables','Changelog and revert','collections',function(){return page('Changelog','Payments API','<ul class="tree" style="max-width:720px"><li class="sel">You changed <b>Create charge</b> body · 5 min ago <button class="btn sm" style="margin-left:auto">Revert to here</button></li><li>You renamed folder <b>Charges</b> · 1 h ago</li><li>You added <b>Refund charge</b> · yesterday</li></ul>'+code(['  <span class="k">"amount"</span>: <span class="n">4200</span>,','<span class="err">- "currency": "USD",</span>','<span class="ok">+ "currency": "EUR",</span>']));});
+view('trash','P02 · P03 Collections and variables','Trash','collections',function(){return page('Trash','Deleted collections are kept for 30 days.',kv(['Name','Deleted','Actions'],[{c:['Old billing API','2026-11-20','<button class="btn sm">Recover</button> <button class="btn sm danger">Delete permanently</button>']}],{check:false,noBlank:true}));});
+view('example','P02 · P03 Collections and variables','Example editor','collections',function(){return page('Example · 404 Not found','List charges',  '<div class="grid2"><div class="card"><b>Example request</b>'+code(['GET {{baseUrl}}/v1/charges/ch_missing'])+'</div><div class="card"><b>Example response</b>'+field('Status code',input('exs','404'))+code(['{ <span class="k">"error"</span>: <span class="s">"charge_not_found"</span> }'])+'<button class="btn">Try</button></div></div>');});
+view('environment','P02 · P03 Collections and variables','Environment editor','environments',function(){return page('Staging','Environment · colour amber · 6 variables','<div class="row"><button class="btn sm">Persist all</button><button class="btn sm">Reset all</button><button class="btn sm">Bulk edit</button><input placeholder="Filter variables" style="border:1px solid var(--line);border-radius:6px;padding:3px 8px"></div>'+kv(['Variable','Type','Initial value','Current value','Description'],[{c:['baseUrl','default','https://staging.pay.example.com','https://staging.pay.example.com','']},{c:['clientId','default','payments-tests','payments-tests','']},{c:['accessToken','secret','<span class="muted">••••••</span>','<span class="muted">•••••• 👁</span>','Set by the login script']},{c:['apiKey','secret','<span class="muted">vault:payments-key</span>','<span class="muted">vault:payments-key</span>','Moved to Local Vault']}]));});
+view('globals','P02 · P03 Collections and variables','Globals','environments',function(){return page('Globals','Workspace-wide variables',kv(['Variable','Type','Initial value','Current value'],[{c:['userAgent','default','payments-tests/2.1','payments-tests/2.1']}]));});
+view('dynamic','P02 · P03 Collections and variables','Dynamic variables','environments',function(){return page('Dynamic variables','Type {{$ in any field. A new value is generated on every send.',kv(['Variable','Example'],[{c:['$guid','611c2e81-2ccb-42d8-9ddc-2d0bfa65c1b4']},{c:['$timestamp','1795815712']},{c:['$randomEmail','Pablo62@gmail.com']},{c:['$randomFullName','Connie Runolfsdottir']},{c:['$randomPrice','531.55']},{c:['$randomIPV6','dbe2:7ae6:119b:c161:1560:6dda:3a9b:90a9']},{c:['$randomLoremSentence','Molestias consequuntur nisi non quod.']}],{check:false,noBlank:true}));});
+
+/* Auth, network, vault (P04, P08) */
+view('vault','P04 · P08 Network and secrets','Vault','environments',function(){return page('Vault','Secrets are encrypted with your profile key and sent only to their allowed domains.','<div class="row"><input placeholder="Filter secrets" style="border:1px solid var(--line);border-radius:6px;padding:3px 8px"><button class="btn sm">Integrations ▾</button><button class="btn sm">Export…</button><button class="btn sm">Import…</button><button class="btn sm">Script access…</button></div>'+kv(['Key','Value','Allowed domains','Linked to'],[{c:['payments-key','•••••• 👁','staging.pay.example.com, pay.example.com','—']},{c:['db-password','•••••• 👁','localhost','AWS Secrets Manager · cache 15 min']},{c:['legacy-token','•••••• 👁','api.legacy.example.com','—'],off:true}])+'<p class="sub" style="margin-top:8px">1 reference cannot be resolved: <span class="mono">{{vault:stripe-key}}</span> in Create charge.</p>');});
+view('secret-warning','P04 · P08 Network and secrets','Secret detection warning','environments',function(){return page('Staging','Environment',  '<div class="card" style="border-color:var(--warn)"><b class="warn">This value looks like an AWS access key.</b><p class="sub">Stored as plain text it can end up in exports and Git.</p><div class="row"><button class="btn primary">Move to vault</button><button class="btn">Mark as secret</button><button class="btn ghost">Ignore once</button><button class="btn ghost">Always ignore this value</button></div></div>'+kv(['Variable','Initial value'],[{c:['awsKey','AKIA2QXJ••••••••EXAMPLE']}]));});
+view('settings-app','P03 · P04 · P07 Settings','Settings · General',null,function(){return requestView();},{modal:'settings',stab:'General'});
+view('settings-certs','P03 · P04 · P07 Settings','Settings · Certificates',null,function(){return requestView();},{modal:'settings',stab:'Certificates'});
+view('settings-proxy','P03 · P04 · P07 Settings','Settings · Proxy',null,function(){return requestView();},{modal:'settings',stab:'Proxy'});
+view('settings-themes','P03 · P04 · P07 Settings','Settings · Themes',null,function(){return requestView();},{modal:'settings',stab:'Themes'});
+view('settings-shortcuts','P03 · P04 · P07 Settings','Settings · Shortcuts',null,function(){return requestView();},{modal:'settings',stab:'Shortcuts'});
+view('settings-data','P03 · P04 · P07 Settings','Settings · Data',null,function(){return requestView();},{modal:'settings',stab:'Data'});
+view('search','P03 · P04 · P07 Settings','Search and command palette','collections',function(){return requestView();},{modal:'palette'});
+view('replace','P03 · P04 · P07 Settings','Find and replace','collections',function(){return page('Find and replace','Scope: whole workspace',  '<div class="grid2"><div>'+field('Find',input('fr1','staging-old.pay.example.com'))+field('Replace with',input('fr2','staging.pay.example.com'))+'<div class="row"><label><input type="checkbox"> Regex</label><label><input type="checkbox"> Case sensitive</label><label><input type="checkbox"> Whole word</label></div></div><div class="card"><b>12 matches in 7 elements</b><ul class="tree"><li><input type="checkbox" checked aria-label="Include"> List charges · URL</li><li><input type="checkbox" checked aria-label="Include"> Create charge · URL, header Origin</li><li><input type="checkbox" checked aria-label="Include"> Staging · baseUrl</li><li class="warn">Refund charge · unsaved edits, skipped</li></ul><button class="btn primary">Replace selected</button> <button class="btn">Replace all</button></div></div>');});
+
+/* Runner, CLI, performance, schedules (P06, P15) */
+view('runner','P06 · P15 Runs','Collection Runner','collections',function(){return page('Runner · Payments API','Run manually · Schedule · Automate in CLI · Performance','<div class="grid2"><div class="card"><b>Requests</b><ul class="tree"><li><input type="checkbox" checked aria-label="Include"> '+m('POST')+'Get access token</li><li><input type="checkbox" checked aria-label="Include"> '+m('GET')+'List charges</li><li><input type="checkbox" checked aria-label="Include"> '+m('POST')+'Create charge</li><li><input type="checkbox" aria-label="Include"> '+m('DELETE')+'Refund charge</li></ul><div class="row"><button class="btn sm">Select all</button><button class="btn sm">Reset order</button></div></div><div class="card">'+field('Iterations',input('ri','20'))+field('Delay (ms)',input('rd','0'))+field('Data file','<span class="chip">customers.csv · 20 rows</span>')+field('Environment',select('re',['Staging','Local']))+toggle('Persist responses for a session','Needed to open full responses later.',true)+toggle('Stop run if an error occurs','Stops at the first script error.',false)+toggle('Keep variable values','Variables changed by the run are kept.',false)+'<button class="btn primary">Run Payments API</button></div></div>');});
+view('run-results','P06 · P15 Runs','Run results','history',function(){return page('Run results','Payments API · Staging · 20 iterations · 1 min 12 s',stats([['57','Passed'],['3','Failed'],['0','Skipped'],['1','Errors'],['212 ms','Avg. response']])+'<div class="row" style="margin-top:10px"><span class="seg"><button aria-pressed="true">All</button><button>Passed</button><button>Failed</button><button>Skipped</button><button>Errors</button></span><button class="btn sm" style="margin-left:auto">Export JSON</button><button class="btn sm">JUnit</button><button class="btn sm">HTML</button><button class="btn sm">Run again</button></div>'+kv(['Iteration','Request','Status','Time','Tests'],[{c:['1','Get access token','<span class="ok">200</span>','184 ms','<span class="ok">2/2</span>']},{c:['1','List charges','<span class="ok">200</span>','203 ms','<span class="ok">3/3</span>']},{c:['7','Create charge','<span class="err">422</span>','231 ms','<span class="err">1/2 · amount must be positive</span>']}],{check:false,noBlank:true}));});
+view('cli','P06 · P15 Runs','CLI output','history',function(){return page('Automate in CLI','The same run from the command line or CI.',code(['<span class="muted">$</span> apiclient collection run "Payments API" -e Staging -d customers.csv -n 20 --reporters cli,junit --reporter-junit-export results.xml','','Payments API','→ Get access token   POST https://staging.pay.example.com/oauth/token [200 OK, 1.1kB, 184ms]','  <span class="ok">✓</span> Status code is 200','→ Create charge      POST https://staging.pay.example.com/v1/charges [<span class="err">422</span>, 0.4kB, 231ms]','  <span class="err">1. amount must be positive</span>','','┌───────────┬──────────┬────────┐','│           │ executed │ failed │','│ requests  │       60 │      3 │','│ tests     │       60 │      3 │','└───────────┴──────────┴────────┘','<span class="muted">exit code 1</span>']));});
+view('performance','P06 · P15 Runs','Performance test','history',function(){return page('Performance · Checkout','50 virtual users · ramp up 2 min · 10 min · local run',stats([['412','Requests / s'],['86 ms','p90'],['141 ms','p95'],['388 ms','p99'],['0.4 %','Errors'],['CPU 61 %','This machine']])+'<h3>Response time p95 (ms) over time</h3>'+bars([20,22,30,35,41,44,46,43,47,52,49,51,60,58,55,57,62,64,61,59],[12,17])+'<p class="sub">Pass condition: p95 &lt; 300 ms · <b class="ok">passing</b>. Red bars mark error spikes.</p><div class="row"><button class="btn">Compare with previous run</button><button class="btn">Errors</button><button class="btn">Timeline</button></div>');});
+view('schedules','P06 · P15 Runs','Scheduled runs','history',function(){return page('Scheduled runs','Run while the app is closed with the background service.',kv(['Name','Collection','Frequency','Last result','Actions'],[{c:['Hourly smoke','Payments API','Every hour','<span class="err">Failure · 2 in a row</span>','<button class="btn sm">Run now</button> <button class="btn sm">Pause</button>']},{c:['Nightly full','Payments API','Daily 02:00','<span class="ok">Successful</span>','<button class="btn sm">Run now</button> <button class="btn sm">Edit</button>']}],{check:false,noBlank:true}));});
+view('datasets','P06 · P15 Runs','Dataset editor','datasets',function(){return page('Test customers','Dataset · 2 sources · 1 view','<div class="grid2"><div class="card"><b>Sources</b><ul class="tree"><li>customers.csv · 12,480 rows</li><li>orders · Postgres localhost:5432 · <span class="ok">connected</span></li></ul><button class="btn sm">Add source</button></div><div class="card"><b>View: active_with_orders</b>'+code(['<span class="k">select</span> c.id, c.email, <span class="k">count</span>(o.id) <span class="k">as</span> orders','<span class="k">from</span> customers c <span class="k">join</span> orders o <span class="k">on</span> o.customer_id = c.id','<span class="k">where</span> c.active <span class="k">group by</span> 1, 2'])+'<button class="btn sm">Preview</button></div></div>'+kv(['id','email','orders'],[{c:['c_001','ada@example.com','7']},{c:['c_002','grace@example.com','3']}],{check:false,noBlank:true}));});
+view('data-request','P06 · P15 Runs','Data request','datasets',function(){return page('Data request','Postgres · localhost:5432 / payments',subtabs('dq',['Query','View'],'Query')+'<div class="grid2" style="grid-template-columns:200px minmax(0,1fr);margin-top:8px"><ul class="tree card"><li><b>customers</b></li><li class="lvl1">id · uuid</li><li class="lvl1">email · text</li><li><b>orders</b></li></ul><div>'+code(['<span class="k">select</span> * <span class="k">from</span> orders <span class="k">where</span> id = <span class="s">\'o_42\'</span>'])+'<button class="btn primary sm">Run</button></div></div>');});
+
+/* Import, export, Git (P07) */
+view('import','P07 Import, export, Git','Import dialog','collections',function(){return requestView();},{modal:'import'});
+view('export','P07 Import, export, Git','Export dialog','collections',function(){return requestView();},{modal:'export'});
+view('local-files','P07 Import, export, Git','Folder sync and Git','files',function(){return page('~/code/payments-service','Workspace synced to a Git repository · branch <span class="mono">feature/refunds</span>','<div class="grid2"><div class="card"><b>Problems</b><ul class="tree"><li class="err">FMT002 · Invalid request filename stem "Create charge"</li><li class="warn">FMT209 · url and queryParams are out of sync · list-charges</li></ul></div><div class="card"><b>Sync</b><p class="sub">Saved changes are written to files. Files changed on disk are offered for reload.</p><div class="row"><button class="btn">Reload from disk</button><button class="btn">Database view</button><button class="btn danger">Disconnect folder</button></div></div></div><h3>Terminal</h3>'+code(['<span class="muted">$</span> git status --short',' M .apiclient/collections/payments-api/charges/list-charges.request.yaml','<span class="muted">$</span> git diff --stat',' list-charges.request.yaml | 2 +-']));});
+
+/* Protocols (P09-P12) */
+view('graphql','P09 · P10 · P11 · P12 Protocols','GraphQL','collections',function(){return page('GraphQL · Charges','https://pay.example.com/graphql · schema loaded by introspection',subtabs('gq',['Query','Authorization','Headers','Scripts','Schema','Docs','Settings'],'Query')+'<div class="grid2" style="grid-template-columns:220px minmax(0,1fr) minmax(0,1fr);margin-top:8px"><ul class="tree card"><li><b>Query</b></li><li class="lvl1"><input type="checkbox" checked aria-label="Select"> charges</li><li class="lvl2"><input type="checkbox" checked aria-label="Select"> id</li><li class="lvl2"><input type="checkbox" checked aria-label="Select"> amount</li><li class="lvl2"><input type="checkbox" aria-label="Select"> customer</li><li><b>Mutation</b></li><li><b>Subscription</b></li></ul><div>'+code(['<span class="k">query</span> Charges {','  charges(first: <span class="n">10</span>) { id amount }','}'])+'<b class="muted">Variables</b>'+code(['{}'])+'</div><div>'+code(['{ <span class="k">"data"</span>: { <span class="k">"charges"</span>: [ { <span class="k">"id"</span>: <span class="s">"ch_1"</span>, <span class="k">"amount"</span>: <span class="n">4200</span> } ] } }'])+'</div></div>');});
+view('grpc','P09 · P10 · P11 · P12 Protocols','gRPC','collections',function(){return page('gRPC · Watch orders','grpcs://orders.example.com:443 · orders.v1.Orders/Watch · server streaming · reflection',subtabs('gr',['Message','Authorization','Metadata','Service definition','Scripts','Settings'],'Message')+'<div class="grid2" style="margin-top:8px"><div>'+code(['{ <span class="k">"customer_id"</span>: <span class="s">"c_001"</span>, <span class="k">"since"</span>: <span class="s">"2026-11-28T00:00:00Z"</span> }'])+'<div class="row"><button class="btn sm">Use example message</button><button class="btn sm">Beautify</button><button class="btn primary">Invoke</button></div></div><div><div class="row"><span class="pill ok">Connected</span><span class="muted">Status 0 OK · 3.2 s</span><button class="btn sm" style="margin-left:auto">End streaming</button></div>'+msgStream([['Info','Connected to orders.example.com','14:01:02'],['Received','{ "id": "o_41", "status": "PAID" }','14:01:02'],['Received','{ "id": "o_42", "status": "SHIPPED" }','14:01:04'],['Info','Trailers: grpc-status 0','14:01:05']])+'</div></div>');});
+view('websocket','P09 · P10 · P11 · P12 Protocols','WebSocket','collections',function(){return page('WebSocket · Price feed','wss://stream.example.com/prices',subtabs('ws',['Message','Params','Headers','Settings','Saved messages'],'Message')+'<div class="grid2" style="margin-top:8px"><div>'+code(['{ <span class="k">"subscribe"</span>: [<span class="s">"EUR-USD"</span>] }'])+'<div class="row"><select aria-label="Format"><option>JSON</option><option>Text</option><option>Binary (Base64)</option></select><button class="btn sm">Save message</button><button class="btn primary">Send</button></div></div><div><div class="row"><span class="pill ok">Connected</span><span class="seg"><button aria-pressed="true">All</button><button>Sent</button><button>Received</button></span></div>'+msgStream([['Sent','{ "subscribe": ["EUR-USD"] }','14:03:10'],['Received','{ "pair": "EUR-USD", "bid": 1.0842 }','14:03:10'],['Received','{ "pair": "EUR-USD", "bid": 1.0843 }','14:03:11']])+'</div></div>');});
+view('socketio','P09 · P10 · P11 · P12 Protocols','Socket.IO','collections',function(){return page('Socket.IO · Support chat','https://chat.example.com · client v4 · path /socket.io',subtabs('si',['Message','Events','Params','Headers','Settings'],'Events')+kv(['Listen to event','Description'],[{c:['message','Chat messages']},{c:['typing','Typing indicator'],off:true}])+'<h3>Emit</h3><div class="row">'+input('sie','join')+'<span class="chip">{ "room": "a" }</span><label><input type="checkbox" checked> Acknowledgement</label><button class="btn primary">Send</button></div>'+msgStream([['Sent','join { "room": "a" }','14:04:01'],['Received','ack { "ok": true }','14:04:01'],['Received','message { "from": "agent", "text": "Hi!" }','14:04:03']]));});
+view('mqtt','P09 · P10 · P11 · P12 Protocols','MQTT','collections',function(){return page('MQTT · Sensors','mqtts://broker.example.com:8883 · MQTT 5 · client id api-client-7f3a',subtabs('mq',['Message','Topics','Authorization','Properties','Last Will','Settings'],'Message')+'<div class="grid2" style="margin-top:8px"><div>'+field('Topic',input('mqt','sensors/t1'))+code(['{ <span class="k">"temp"</span>: <span class="n">21.4</span> }'])+'<div class="row"><select aria-label="Type"><option>JSON</option><option>Text</option><option>Base64</option><option>Hexadecimal</option></select><select aria-label="QoS"><option>QoS 1</option><option>QoS 0</option><option>QoS 2</option></select><label><input type="checkbox" checked> Retain</label><button class="btn primary">Send</button></div></div><div>'+subtabs('mq2',['Messages','Visualization'],'Messages')+msgStream([['Sent','sensors/t1 { "temp": 21.4 } QoS 1 retained','14:05:00'],['Received','sensors/t1 { "temp": 21.4 }','14:05:00'],['Received','sensors/t2 { "temp": 19.8 }','14:05:02']])+'</div></div>');});
+view('kafka','P09 · P10 · P11 · P12 Protocols','Kafka','collections',function(){return page('Kafka · Order events','Consumer · broker-1:9092 · SASL SCRAM-SHA-512',subtabs('kf',['Topics','Authorization','Scripts','Settings'],'Topics')+kv(['Topic','Partitions','Start from','Schema'],[{c:['orders.created','all','Latest','order-events.yaml · OrderCreated']}])+'<div class="row" style="margin-top:8px">'+field('Stop after',select('kfs',['Records: 1000','Duration','Idle','Timestamp']))+'<button class="btn primary">Start consuming</button></div>'+msgStream([['Received','key o_42 · { "orderId": "o_42", "amount": 4200 } · <span class="ok">valid</span>','14:06:11'],['Received','key o_43 · { "orderId": "o_43" } · <span class="err">invalid: amount required</span>','14:06:12']]));});
+view('mcp','P09 · P10 · P11 · P12 Protocols','MCP','collections',function(){return page('MCP · Docs server','STDIO · node ./server.js · protocol Auto · connected','<div class="grid2" style="grid-template-columns:240px minmax(0,1fr)"><ul class="tree card"><li class="grp">Tools</li><li class="sel">search_docs</li><li>get_page</li><li class="grp">Prompts</li><li>summarize</li><li class="grp">Resources</li><li>docs://index</li></ul><div>'+field('query (string, required)',input('mq1','refund webhooks'))+field('limit (integer)',input('mq2','5'))+'<button class="btn primary">Run</button>'+code(['{ <span class="k">"content"</span>: [ { <span class="k">"type"</span>: <span class="s">"text"</span>, <span class="k">"text"</span>: <span class="s">"Refunds emit charge.refunded…"</span> } ] }'])+'<button class="btn sm">OAuth 2.1 debugger</button> <button class="btn sm">Export config</button></div></div>');});
+view('webhook','P09 · P10 · P11 · P12 Protocols','Webhook listener','history',function(){return page('Webhook listener · Payments events','Listening on http://127.0.0.1:4120/hooks/payments · Forwarding to http://localhost:3000/webhooks',kv(['Time','Method','Path','Status','Actions'],[{c:['14:07:20','POST','/hooks/payments','<span class="ok">forwarded 200</span>','<button class="btn sm">Inspect</button> <button class="btn sm">Replay</button>']},{c:['14:07:51','POST','/hooks/payments','<span class="err">rejected 401</span>','<button class="btn sm">Inspect</button>']}],{check:false,noBlank:true})+'<h3>On event script</h3>'+code(['<span class="k">const</span> sig = pm.request.headers.get(<span class="s">"X-Signature"</span>);','pm.test(<span class="s">"signature valid"</span>, () =&gt; pm.expect(verify(sig)).to.be.true);']));});
+
+/* Mocks, design, docs (P13, P14) */
+view('mock-server','P13 · P14 Mocks, design, docs','Mock server','mocks',function(){return page('Payments mock','http://127.0.0.1:4010 · from collection Payments API · delay 3G',kv(['Time','Request','Matched example','Response'],[{c:['14:08:02','GET /v1/charges','List charges · 200 OK','<span class="ok">200</span> 12 ms']},{c:['14:08:05','GET /v1/charges/x · x-mock-response-code: 404','List charges · 404 Not found','<span class="warn">404</span> 9 ms']}],{check:false,noBlank:true})+'<p class="sub" style="margin-top:8px">Score for the second call: URL matched after removing wildcard variables (−20), filtered by x-mock-response-code.</p>');});
+view('code-mock','P13 · P14 Mocks, design, docs','Code mock with scenarios','mocks',function(){return page('Users code mock','http://127.0.0.1:4011 · auto-restart on change',subtabs('cm',['Handler','Scenarios','Logs','State','History'],'Scenarios')+kv(['Scenario','Behaviors','Default'],[{c:['default','—','✓']},{c:['flaky','Chaos mode 20 % · Delay 800 ms','']},{c:['throttled','Rate limit 30 / min','']}],{check:false,noBlank:true})+code(['pm.mock.matchRequest(<span class="s">"POST /users"</span>, (req) =&gt; {','  pm.state.push(<span class="s">"users"</span>, [req.body]);','  <span class="k">return</span> { status: <span class="n">201</span>, body: req.body };','});']));});
+view('simulation','P13 · P14 Mocks, design, docs','Simulation','mocks',function(){return page('Checkout dependencies','Simulation · http://127.0.0.1:4100 · routing by path',kv(['Member mock','Routing ID','Scenario','Calls'],[{c:['Payments mock','payments','default','128']},{c:['Users code mock','users','flaky','64']}],{check:false,noBlank:true}));});
+view('spec','P13 · P14 Mocks, design, docs','Specification editor','specs',function(){return page('payments.yaml','OpenAPI 3.1 · 2 files · 1 error · 2 warnings',subtabs('sp',['Code','Visual','Documentation'],'Code')+'<div class="grid2" style="grid-template-columns:minmax(0,1fr) 280px;margin-top:8px"><div>'+code(['<span class="k">openapi</span>: <span class="s">3.1.0</span>','<span class="k">info</span>:','  <span class="k">title</span>: Payments API','  <span class="k">version</span>: <span class="s">1.4.0</span>','<span class="k">paths</span>:','  <span class="err">/userAccounts</span>:','    <span class="k">get</span>:','      <span class="k">responses</span>:','        <span class="s">\'404\'</span>: { <span class="k">$ref</span>: <span class="s">\'./components/errors.yaml#/NotFound\'</span> }'])+'</div><div class="card"><b>Problems</b><ul class="tree"><li class="err">L6 · paths must be kebab-case (custom rule)</li><li class="warn">L7 · operation has no security (OWASP)</li><li class="warn">L7 · missing operationId</li></ul><button class="btn sm">Generate collection</button> <button class="btn sm">Sync</button></div></div>');});
+view('spec-visual','P13 · P14 Mocks, design, docs','Visual OpenAPI editor','specs',function(){return page('payments.yaml · Visual','Endpoints',kv(['Method','Path','Summary','Tags'],[{c:[m('GET'),'/v1/charges','List charges','charges']},{c:[m('POST'),'/v1/charges','Create charge','charges']}],{check:false})+'<div class="grid2" style="margin-top:10px"><div class="card">'+field('Summary',input('sv1','Create charge'))+field('Request body schema',select('sv2',['#/components/schemas/ChargeInput']))+field('Responses','<span class="chips"><span class="chip">201</span><span class="chip">422</span></span>')+'</div></div>');});
+view('docs','P13 · P14 Mocks, design, docs','Documentation','collections',function(){return '<div style="display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100%"><ul class="tree" style="border-right:1px solid var(--line)"><li class="grp">Payments API</li><li>Introduction</li><li class="sel">'+m('GET')+'List charges</li><li>'+m('POST')+'Create charge</li></ul><div class="pad" style="max-width:760px"><h1 class="ttl">'+m('GET')+' List charges</h1><p class="mono muted">{{baseUrl}}/v1/charges</p><p>Returns charges newest first. Use <span class="mono">page</span> for pagination.</p><b>Query parameters</b>'+kv(['Name','Type','Description'],[{c:['page','integer · 1–100','Page number']}],{check:false,noBlank:true})+'<div class="row" style="margin-top:8px"><b style="flex:1">Example request</b><select aria-label="Language"><option>cURL</option><option>Python</option></select></div>'+code(['curl <span class="s">\'https://staging.pay.example.com/v1/charges?page=1\'</span>'])+'<button class="btn">Export as HTML site</button></div></div>';});
+
+/* Capture, flows, extension, release (P16-P19) */
+view('capture','P16 · P17 · P18 · P19 Capture, flows, release','Capture proxy','history',function(){return page('Capture session','Proxy on 192.168.1.20:5559 · HTTPS decrypted · capturing to history',stats([['148','Captured'],['12','Hosts'],['2','Errors']])+'<div class="row" style="margin-top:10px">'+input('cf','api.example.com','URL must contain')+'<span class="chips"><span class="chip">GET</span><span class="chip">POST</span><span class="chip">no images, JS, CSS</span></span><button class="btn">Pause</button><button class="btn danger">Stop</button></div>'+kv(['Time','Method','URL','Status','Type','Size'],[{c:['14:10:01',m('GET'),'https://api.example.com/v2/feed','<span class="ok">200</span>','json','14 KB']},{c:['14:10:02',m('POST'),'https://api.example.com/v2/events','<span class="ok">202</span>','json','0.2 KB']}])+'<button class="btn primary" style="margin-top:8px">Save selected to collection</button>');});
+view('browser-tool','P16 · P17 · P18 · P19 Capture, flows, release','Embedded browser tool','history',function(){return page('Browser','https://shop.example.com/checkout · isolated session','<div class="grid2"><div class="card" style="min-height:200px"><b>Page</b><p class="muted">The website renders here in an isolated view.</p></div><div class="card"><b>Network</b><ul class="tree"><li>'+m('GET')+'/api/cart <span class="ok" style="margin-left:auto">200</span></li><li>'+m('POST')+'/api/checkout <span class="ok" style="margin-left:auto">201</span></li></ul><b>Interactions</b><ul class="tree"><li class="mono">Clicked · page.getByRole(\'button\', { name: \'Pay\' }) · +2.1 s</li></ul></div></div>');});
+view('flows','P16 · P17 · P18 · P19 Capture, flows, release','Flows canvas','flows',function(){return page('Sync customers','Flow · last run 3 min ago · 42 records','<div class="canvas" role="img" aria-label="Flow from Start through paginated API request, FQL filter and post to CRM, to a table output"><svg width="980" height="400" aria-hidden="true"><path d="M180 80 C220 80 220 80 250 80" stroke="var(--accent)" fill="none" stroke-width="2"/><path d="M420 80 C460 80 460 200 490 200" stroke="var(--accent)" fill="none" stroke-width="2"/><path d="M660 200 C700 200 700 80 730 80" stroke="var(--accent)" fill="none" stroke-width="2"/><path d="M660 200 C700 200 700 300 730 300" stroke="var(--accent)" fill="none" stroke-width="2"/></svg>'+
+  '<div class="node" style="left:10px;top:50px"><h4>Start</h4><div>Scenario: default</div></div>'+
+  '<div class="node" style="left:250px;top:40px"><h4>API Request <span class="ok">200</span></h4><div>List customers · For each page</div></div>'+
+  '<div class="node" style="left:490px;top:160px"><h4>Evaluate · FQL</h4><div class="mono">$filter(body.data, active)</div></div>'+
+  '<div class="node" style="left:730px;top:40px"><h4>HTTP Request</h4><div>POST crm/contacts · 42×</div></div>'+
+  '<div class="node" style="left:730px;top:260px"><h4>Output Display</h4><div>Table · 42 rows</div></div></div><div class="row" style="margin-top:8px"><button class="btn primary">Run</button><button class="btn">Save snapshot</button><button class="btn">Blocks</button><span class="muted">AI blocks are not available in this version.</span></div>');});
+view('extension','P16 · P17 · P18 · P19 Capture, flows, release','VS Code extension','collections',function(){return page('VS Code extension','Signed in to profile vietvu · workspace Payments team','<div class="grid2" style="grid-template-columns:220px minmax(0,1fr)"><ul class="tree card"><li class="grp">API CLIENT</li><li>▾ Payments API</li><li class="lvl1 sel">'+m('GET')+'List charges</li><li class="lvl1">'+m('POST')+'Create charge</li></ul><div class="card"><div class="urlbar" style="margin-top:0"><select aria-label="Method"><option>GET</option></select><div class="url">{{baseUrl}}/v1/charges</div><button class="btn primary">Send</button></div><p class="ok" style="margin-top:8px">200 OK · 203 ms</p><p class="sub">Scripts open as <span class="mono">list-charges.post-response.js</span> in the editor.</p></div></div>');});
+view('about','P16 · P17 · P18 · P19 Capture, flows, release','About and updates',null,function(){return requestView();},{modal:'settings',stab:'About'});
+view('diagnostics','P16 · P17 · P18 · P19 Capture, flows, release','Troubleshooting','history',function(){return page('Troubleshooting','Help › Troubleshooting','<div class="grid2"><div class="card"><b>Logs</b><p class="sub">Rotated daily, secrets removed.</p><button class="btn">Open logs folder</button></div><div class="card"><b>Rendering</b>'+toggle('Hardware acceleration','Turn off if the window renders incorrectly. Applies after restart.',true)+'<button class="btn">Reset window layout</button></div><div class="card"><b>Diagnostics</b><p class="sub">Version, OS, settings without secrets, recent errors, local crash reports.</p><button class="btn primary">Export diagnostics…</button></div></div>');});
+
+/* Improvements from the end-user review (A1-A10, B1-B2) */
+var IMP = 'Improvements · A1–A10 · B1–B2';
+view('getting-started',IMP,'A1 · Getting started collection','collections',function(){return page('Welcome to API Client','Four short steps with a local echo server. Nothing leaves your computer.','<div class="steps"><div class="card"><b>1. Send your first request</b><p class="sub">GET http://127.0.0.1:4100/get?hello=world</p><a class="btn primary sm" href="#request">Open and send</a></div><div class="card"><b>2. Send JSON</b><p class="sub">POST a body and see it echoed back.</p><a class="btn sm" href="#request-body">Open</a></div><div class="card"><b>3. Use a variable</b><p class="sub">Replace the host with {{baseUrl}} from an environment.</p><a class="btn sm" href="#environment">Open</a></div><div class="card"><b>4. Write a test</b><p class="sub">Check the status code with one click from Snippets.</p><a class="btn sm" href="#request-scripts">Open</a></div></div><p class="sub" style="margin-top:12px">The collection stays in the sidebar under “Getting started”. Delete it any time.</p>');});
+view('guest-chip',IMP,'A5 · Compact guest indicator','collections',function(){return requestView();});
+view('tools-menu',IMP,'A4 · Footer with Tools menu','collections',function(){return requestView();});
+view('response-tree',IMP,'A6 · Response tree with copy path','collections',function(){
+  var r = function(k,val,path,kids){return '<li><span class="row"><span class="tg">'+(kids?'▾':'')+'</span><span class="k">"'+k+'"</span>'+(val?': '+val:'')+'<span class="acts"><button class="btn sm" title="Copy '+path+'">Copy path</button><button class="btn sm">Set as variable</button><button class="btn sm">Add test</button></span></span>'+(kids?'<ul>'+kids+'</ul>':'')+'</li>';};
+  var tree = '<ul class="jtree">'+r('args','','$.args',r('foo','<span class="s">"bar"</span>','$.args.foo')+r('n','<span class="s">"806"</span>','$.args.n'))+r('headers','','$.headers',r('host','<span class="s">"postman-echo.com"</span>','$.headers.host')+r('user-agent','<span class="s">"ApiClient/1.0.0"</span>','$.headers[\'user-agent\']'))+r('url','<span class="s">"https://postman-echo.com/get?foo=bar&amp;n=806"</span>','$.url')+'</ul>';
+  return '<div class="split"><div class="pad"><p class="sub">Hover a field to copy its JSONPath, turn it into a variable, or create a test for it.</p></div><div class="resp"><div class="resp-h"><div class="st"><button aria-selected="true">Body</button></div><span class="ok" style="margin-left:auto">200 OK · 1,452 ms</span></div><div class="row" style="padding:8px 14px"><span class="seg"><button>Pretty</button><button aria-pressed="true">Tree</button><button>Raw</button></span><span class="muted">$.args.foo copied</span></div><div style="padding:0 14px 14px">'+tree+'</div></div></div>';});
+view('undo-toast',IMP,'A7 · Undo after delete','collections',function(){return requestView();});
+view('settings-search',IMP,'A8 · Search in Settings',null,function(){return requestView();},{modal:'settings',stab:'General'});
+view('runner-progress',IMP,'A9 · Runner progress','history',function(){return page('Running · Payments API','Staging · customers.csv','<div class="progress" role="progressbar" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100" aria-label="Run progress"><i style="width:65%"></i></div><div class="row" style="justify-content:space-between;margin-top:6px"><span>Iteration 13 of 20 · request 2 of 3</span><span class="muted">Elapsed 0:47 · about 0:25 left at the current pace</span></div>'+stats([['37','Passed'],['2','Failed'],['0','Errors'],['205 ms','Avg. response']])+'<div class="row" style="margin-top:10px"><button class="btn danger">Stop</button><a class="btn" href="#run-results">Open results so far</a></div>');});
+view('shortcuts-coach',IMP,'A10 · Shortcut hints','collections',function(){return requestView();});
+view('production-guard',IMP,'B1 · Production protection','collections',function(){return requestView({method:'DELETE', name:'Refund charge', path:'/ch_42'});},{modal:'prodconfirm', prod:true});
+view('response-diff',IMP,'B2 · Compare with previous response','collections',function(){
+  var L = ['{','  "data": [','    { "id": "ch_1", "amount": 4200,','<span class="del">-     "status": "pending" }</span>','  ],','<span class="del">-  "next": null</span>','}'];
+  var R = ['{','  "data": [','    { "id": "ch_1", "amount": 4200,','<span class="add">+     "status": "succeeded" }</span>','  ],','<span class="add">+  "next": "/v1/charges?page=2",</span>','<span class="add">+  "total": 48</span>','}'];
+  return page('Compare with previous response','List charges · Today 14:02 (previous) vs Today 14:09 (current)','<div class="row"><span class="pill err">2 removed</span><span class="pill ok">3 added</span><span class="pill info">Status 200 → 200</span><span class="pill info">Time 1,452 → 1,108 ms</span><label class="row" style="gap:4px"><input type="checkbox" checked> Ignore volatile headers (Date, ETag)</label></div><div class="grid2 diffcol" style="margin-top:10px"><div><b>Previous</b>'+code(L)+'</div><div><b>Current</b>'+code(R)+'</div></div>');});
+
+/* ---------- modals ---------- */
+function dlg(title, body, foot, cls){ return '<div class="ov" data-close="1"><div class="dlg '+(cls||'')+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+(title?'<div class="dlg-h"><h2>'+title+'</h2><button class="btn ghost" data-close="1" aria-label="Close">✕</button></div>':'')+'<div class="dlg-b">'+body+'</div>'+(foot?'<div class="dlg-f">'+foot+'</div>':'')+'</div></div>'; }
+var SET_TABS = ['General','Themes','Shortcuts','Data','Add-ons','Certificates','Proxy','Update','About'];
+function settingsBody(t){
+  var c = {
+    'General':'<h3>Request</h3>'+toggle('SSL certificate verification','Check certificates when sending requests.',true)+toggle('SSL/TLS key log','Write an SSLKEYLOGFILE to decrypt traffic locally.',false)+toggle('Use cookies','Store and send cookies with the cookie jar.',true)+'<div class="row">'+field('HTTP version',select('g1',['Auto','HTTP/1.x','HTTP/2']))+field('Request timeout (ms, 0 = never)',input('g2','0'))+field('Max response size (MB)',input('g3','50'))+'</div><h3>Headers</h3>'+toggle('Send no-cache header','Cache-Control: no-cache on every request.',true)+toggle('Send client token header','A random token per request.',true)+toggle('Retain headers when clicking on links','Keep headers when opening a link from a response.',false)+toggle('Automatically follow redirects','Follow 3xx responses.',true)+'<h3>User interface</h3>'+toggle('Always open sidebar item in new tab','Instead of the preview tab.',false)+toggle('Always ask when closing unsaved tabs','Ask before discarding changes.',true)+toggle('Two-pane view','Show the response beside the request.',false)+toggle('Variable autocomplete','Suggest variables after {{.',true)+'<h3>Application</h3>'+field('Language',select('g4',['English','Tiếng Việt']))+toggle('Autosave','Save request changes automatically.',false)+toggle('Send anonymous usage data','Off unless you turn it on.',false),
+    'Themes':toggle('Sync with system','Follow the operating system appearance.',true)+'<div class="row">'+field('Light theme',select('th1',['Daylight','High contrast light']))+field('Dark theme',select('th2',['Night','High contrast dark']))+'</div><div class="row"><button class="btn" id="themeBtn">Switch theme now</button><span class="muted">Zoom: ⌘+ ⌘− ⌘0</span></div>',
+    'Shortcuts':'<input placeholder="Search shortcuts" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 8px">'+kv(['Command','Shortcut'],[{c:['Send request','<kbd>⌘</kbd> <kbd>Enter</kbd>']},{c:['Save','<kbd>⌘</kbd> <kbd>S</kbd>']},{c:['New tab','<kbd>⌘</kbd> <kbd>T</kbd>']},{c:['Close tab','<kbd>⌘</kbd> <kbd>W</kbd>']},{c:['Force close tab','<kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>W</kbd>']},{c:['Search','<kbd>⌘</kbd> <kbd>K</kbd>']},{c:['Command palette','<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd>']},{c:['Find and replace','<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>F</kbd>']}],{check:false,noBlank:true})+'<div class="row" style="margin-top:8px"><button class="btn">Restore Defaults</button>'+toggle('Keyboard shortcuts','Turn all shortcuts on or off.',true)+'</div>',
+    'Data':'<div class="grid2"><div class="card"><b>Database</b><p class="mono">~/Library/Application Support/ApiClient/apiclient.db</p><p class="sub">142 MB · schema 7 · WAL</p><button class="btn">Back up now</button> <button class="btn">Restore…</button> <button class="btn">Change location…</button></div><div class="card"><b>Data dump</b><button class="btn">Import data file…</button> <button class="btn">Export all data…</button></div><div class="card"><b>Maintenance</b><button class="btn sm">Integrity check</button> <button class="btn sm">Rebuild search index</button> <button class="btn sm">Reclaim space</button></div><div class="card"><b>Test data files</b><ul class="tree"><li>ada.png · 24 KB</li><li>invoice-2026-11.pdf · 182 KB</li></ul></div></div>',
+    'Add-ons':'<ul class="tree"><li><b>Command-line interface</b> · installed 1.0.0 <span class="mono muted">/usr/local/bin/apiclient</span></li><li><b>Browser capture extension</b> · Chrome, Edge, Firefox, Safari</li><li><b>VS Code extension</b> · install from the marketplace</li></ul>',
+    'Certificates':toggle('CA certificates','Trust the PEM file below for HTTPS.',true)+field('PEM file','<button class="btn sm">corp-root-ca.pem</button>')+'<h3>Client certificates</h3>'+kv(['Host','Port','Certificate','Passphrase'],[{c:['*.mtls.example.com','443','client.crt + client.key','••••••']}],{check:false,noBlank:true})+'<button class="btn sm" style="margin-top:8px">Add certificate</button>',
+    'Proxy':toggle('Use system proxy','Use the operating system proxy.',true)+toggle('Respect HTTP_PROXY, HTTPS_PROXY and NO_PROXY','Read proxy settings from environment variables.',true)+toggle('Use custom proxy','Route requests through the proxy below.',false)+'<div class="row">'+field('Type',select('px1',['HTTP','SOCKS5','SOCKS4']))+field('Server',input('px2','127.0.0.1'))+field('Port',input('px3','8080'))+'</div>'+field('Bypass',input('px4','localhost, *.internal'))+toggle('Proxy authentication','Basic username and password.',false),
+    'Update':'<p>Version 1.0.0 (stable channel)</p>'+toggle('Download updates automatically','Install on next restart.',true)+'<button class="btn">Check now</button> <button class="btn ghost">Release notes</button>',
+    'About':'<p><b>API Client 1.0.0</b></p>'+kv(['Component','Version'],[{c:['Electron','45.5.0']},{c:['Node.js','24.22.3']},{c:['Chromium','156.0.8078.109']},{c:['SQLite','3.54.1']}],{check:false,noBlank:true})+'<p class="sub" style="margin-top:8px">Free. Your data stays on this computer.</p><button class="btn sm">Licences</button> <button class="btn sm">Open logs folder</button>'
+  };
+  return '<div class="settings"><nav aria-label="Settings sections"><input aria-label="Search settings" placeholder="Search settings  (A8)" value="'+(t==='General'?'':'')+'" style="border:1px solid var(--line);border-radius:6px;padding:4px 8px;margin-bottom:6px;min-width:0">'+SET_TABS.map(function(n){return '<button data-stab="'+n+'" aria-current="'+(n===t)+'">'+n+'</button>';}).join('')+'</nav><div class="pad" style="min-width:0">'+c[t]+'</div></div>';
+}
+var MODALS = {
+  'new':function(){var items=[['HTTP','HTTP'],['GQL','GraphQL'],['gRPC','gRPC'],['WS','WebSocket'],['SIO','Socket.IO'],['MQTT','MQTT'],['KFK','Kafka'],['MCP','MCP'],['SQL','Data'],['COL','Collection'],['ENV','Environment'],['OAS','Specification'],['MCK','Mock'],['SIM','Simulation'],['FLW','Flow'],['DAT','Dataset'],['WS+','Workspace']];return dlg('Create new','<div class="newgrid">'+items.map(function(i,n){return '<button class="'+(n===0?'sel':'')+'"><span class="ic">'+i[0]+'</span>'+i[1]+'</button>';}).join('')+'</div><p class="sub" style="margin-top:12px">Hypertext Transfer Protocol (HTTP) is the application-layer protocol behind REST APIs. Test your HTTP API with an HTTP request.</p>');},
+  'cookies':function(){return dlg('Manage cookies','<div class="row">'+input('cd','','Type a domain name')+'<button class="btn primary">Add</button></div><div class="card" style="margin-top:10px"><b>postman-echo.com</b> <span class="muted">3 cookies</span><div class="chips" style="margin-top:6px"><span class="chip">__cf_bm ✕</span><span class="chip">_cfuvid ✕</span><span class="chip">sails.sid ✕</span><button class="btn sm primary">+ Add cookie</button></div>'+code(['sails.sid=s%3Arc8wRv…; Path=/; Expires=Sat, 29 Nov 2026 07:00:00 GMT; HttpOnly'])+'</div>','<button class="btn">Domains scripts can access…</button><button class="btn primary" data-close="1">Done</button>');},
+  'settings':function(o){return dlg('Settings',settingsBody(o.stab||'General'),'',  '');},
+  'palette':function(){return '<div class="ov" data-close="1"><div class="dlg palette" role="dialog" aria-modal="true" aria-label="Search"><input id="pal" value="&gt; send" aria-label="Search or run a command"><ul style="list-style:none;margin:0;padding:4px 0"><li class="sel"><span>Send request</span><kbd>⌘ Enter</kbd></li><li><span>Send and download</span><kbd></kbd></li><li><span>Switch environment: Staging</span><kbd></kbd></li><li><span>Open Settings</span><kbd>⌘ ,</kbd></li><li class="muted" style="cursor:default">Elements</li><li><span>'+m('GET')+'List charges · Payments API</span><span class="muted">request</span></li><li><span>payments.yaml</span><span class="muted">specification</span></li></ul></div></div>';},
+  'import':function(){return dlg('Import','<div class="card" style="text-align:center;padding:28px;border-style:dashed"><b>Drop files or folders here</b><p class="sub">Postman collections and dumps, OpenAPI, AsyncAPI, protobuf, GraphQL, RAML, Smithy, WSDL, cURL, HAR, Insomnia, Hoppscotch, Thunder Client, SoapUI, ReadyAPI, JMeter</p><div class="row" style="justify-content:center"><button class="btn">Files</button><button class="btn">Folder</button><button class="btn">Link</button><button class="btn">Raw text</button><button class="btn">Repository</button></div></div><h3>Detected: Postman data dump</h3>'+kv(['Element','Count','Conflicts'],[{c:['Collections','12','1 · keep both']},{c:['Environments','5','0']},{c:['Globals','1','0']}],{check:false,noBlank:true})+'<p class="sub" style="margin-top:8px">2 items are not supported and will be skipped: Postman monitor “Hourly”, Flow deployment.</p>','<button class="btn" data-close="1">Cancel</button><button class="btn primary">Import</button>');},
+  'export':function(){return dlg('Export Payments API',field('Format',select('ex1',['Postman Collection v2.1 (JSON)','Postman Collection v2.0 (JSON)','Folder of files (YAML, v3)']))+toggle('Include current values','Usually personal values; off by default.',false)+toggle('Include secret values','Secrets stay out of exports unless you turn this on.',false)+'<p class="sub">2 values look like secrets and will be left out.</p>','<button class="btn" data-close="1">Cancel</button><button class="btn primary">Export</button>');},
+  'guestclose':function(){return dlg('Your guest session will be deleted','<p>You have 6 requests, 1 collection and 14 history entries in this guest session. Closing the app deletes them.</p><p class="sub">Sign in or create a profile to keep them, or export them to files.</p>','<button class="btn" data-close="1">Cancel</button><button class="btn danger">Discard</button><button class="btn">Export…</button><button class="btn">Sign in</button><button class="btn primary">Create profile</button>');},
+  'prodconfirm':function(){return dlg('Send DELETE to Production?','<p>You are about to send <b>DELETE</b> to <span class="mono">https://pay.example.com/v1/charges/ch_42</span> in the <b class="err">Production</b> environment.</p><p class="sub">Production is marked as protected. Write requests (POST, PUT, PATCH, DELETE) always ask first.</p><label class="row" style="gap:6px"><input type="checkbox"> Do not ask again for this request today</label>','<button class="btn" data-close="1">Cancel</button><button class="btn danger">Send to Production</button>');},
+  'saveguest':function(){return dlg('Keep your guest work','<p>Move everything from this guest session into <b>vietvu</b>.</p>'+kv(['Element','Count'],[{c:['Requests','6']},{c:['Collections','1']},{c:['History entries','14']},{c:['Open tabs','4']}],{check:false,noBlank:true})+field('Target workspace',select('sg1',['New workspace “Guest work 2026-11-28”','Payments team']))+'<h3>1 conflict</h3>'+kv(['Element','Choice'],[{c:['Collection “Echo playground” exists','<select aria-label="Choice"><option>Keep both</option><option>Replace</option><option>Skip</option></select>']}],{check:false,noBlank:true})+toggle('Keep settings changed in the session','Theme dark, request timeout 10000 ms.',true),'<button class="btn" data-close="1">Not now</button><button class="btn primary">Move to profile</button>');}
+};
+
+/* ---------- screens outside the shell ---------- */
+function startScreen(kind){
+  var right = {
+    'start':'<h2 style="margin:0">Profiles on this computer</h2><a class="prof" href="#sign-in"><span class="avatar">VV</span><span class="grow"><b>Viet Vu</b><br><small class="muted">vietvu · last used today</small></span><span>›</span></a><a class="prof" href="#sign-in"><span class="avatar">QA</span><span class="grow"><b>QA sandbox</b><br><small class="muted">qa · last used 3 days ago</small></span><span>›</span></a><div class="row"><a class="btn" href="#create-profile">Create profile</a></div>',
+    'create':'<h2 style="margin:0">Create a profile</h2>'+field('Display name',input('cp1','Viet Vu'))+field('Username',input('cp2','vietvu'))+field('Password','<input id="cp3" type="password" value="correct horse battery"><small class="ok">Strong</small>')+field('Confirm password','<input id="cp4" type="password" value="correct horse battery">')+'<div class="card"><b>Recovery key</b><p class="mono" style="overflow-wrap:anywhere">QX7F-9KPL-T2MW-8RDA-4ZNC-V6HE</p><small class="muted">Shown once. It is the only way to reset a forgotten password.</small></div><div class="row"><a class="btn primary" href="#save-guest">Create and sign in</a><a class="btn ghost" href="#start">Back</a></div>',
+    'signin':'<h2 style="margin:0">Sign in as Viet Vu</h2>'+field('Password','<input id="si1" type="password" value="••••••••">')+'<label class="row"><input type="checkbox" checked> Stay signed in on this computer</label><div class="row"><a class="btn primary" href="#home">Sign in</a><a class="btn ghost" href="#start">Use recovery key</a></div><small class="err">Wrong password. Try again in 8 seconds.</small>'
+  }[kind];
+  return '<div class="start"><div class="l"><div class="brand"><span class="brand-mark">{}</span> API Client</div><h1>Build, test and document APIs on your own machine.</h1><p class="sub" style="max-width:52ch">Free, with every feature. Work as a guest right away, or use a profile to keep your work in the local database.</p><div class="row"><a class="btn primary" href="#getting-started">Continue as guest</a></div><p class="sub" style="max-width:52ch">A guest session keeps your work until you close the app. Sign in or create a profile to save it.</p></div><div class="r">'+right+'</div></div>';
+}
+
+/* ---------- shell rendering ---------- */
+function shell(v){
+  var side = v.side, sideDef = side && SIDES[side];
+  var bodyCols = side ? '' : ' style="grid-template-columns:52px 0 minmax(0,1fr) 44px"';
+  return '<header class="hdr"><span class="brand"><span class="brand-mark">{}</span> API Client</span><nav><a class="btn ghost sm" href="#home">Home</a><a class="btn ghost sm" href="#workspaces">Payments team ▾</a></nav>'+
+    '<span class="popwrap" style="flex:1;max-width:420px;margin-inline:auto;display:flex"><a class="search" href="#search" aria-label="Search" title="Search and commands (⌘K, ⌘⇧P)" style="max-width:none;width:100%"><span>Search API Client</span><kbd>⌘K</kbd></a>'+(v.id==='shortcuts-coach'?'<span class="coach" role="note">Tip: press ⌘K to find anything, or type “&gt;” to run a command <span class="newtag" style="color:var(--accent-fg);border-color:var(--accent-fg)">A10</span></span>':'')+'</span>'+
+    (state.guest ? '<span class="popwrap"><button class="gchip" id="guestChip" aria-expanded="'+(v.id==='guest-chip')+'" title="Guest session"><i></i>Guest · 6 unsaved items</button>'+(v.id==='guest-chip'?'<div class="pop down" role="dialog" aria-label="Guest session"><p style="margin:0 0 8px">Your guest work is deleted when you close the app.</p><a href="#create-profile">Create profile and keep it <span class="muted">recommended</span></a><a href="#sign-in">Sign in and move it</a><a href="#export">Export to files</a></div>':'')+'</span>' : '')+
+    '<a class="btn sm" href="#import" title="Import (⌘O)">Import</a><a class="btn primary sm" href="#new" title="New (⌘N)">New</a><a href="#settings-app" class="btn ghost sm" aria-label="Settings" title="Settings (⌘,)">⚙</a><a href="#profile" class="avatar" aria-label="Profile">VV</a></header>'+
+    (state.prod ? '<div class="prodbar" role="status">PRODUCTION · write requests (POST, PUT, PATCH, DELETE) ask for confirmation <span class="newtag" style="color:var(--surface);border-color:var(--surface)">B1</span></div>' : '<div></div>')+
+    '<div class="body"'+bodyCols+'><nav class="rail" aria-label="Element types">'+RAIL.map(function(r){var target={collections:'collection',environments:'environment',history:'history-compare',specs:'spec',mocks:'mock-server',flows:'flows',datasets:'datasets',files:'local-files'}[r[0]];return '<button data-go="'+target+'" aria-current="'+(r[0]===side)+'"><span class="ic">'+r[1]+'</span>'+r[2]+'</button>';}).join('')+'</nav>'+
+    (side ? '<aside class="side" aria-label="'+sideDef.t+'"><div class="side-h"><h2>'+sideDef.t+'</h2><a class="btn sm" href="#new" aria-label="New">+</a><button class="btn sm ghost" aria-label="More">⋯</button></div><div class="side-f"><input aria-label="Filter" placeholder="Filter"></div>'+sideDef.body()+'</aside>' : '<div></div>')+
+    '<main class="main"><div class="tabbar"><div class="tabs-scroll" role="tablist"><div class="tab active">'+m('GET')+'<span class="t">List charges</span><span class="dot" title="Unsaved changes"></span><span class="x">✕</span></div><div class="tab">'+m('POST')+'<span class="t">Create charge</span><span class="x">✕</span></div><div class="tab preview"><span class="proto">OAS</span><span class="t">payments.yaml</span><span class="x">✕</span></div><div class="tab">+</div></div><div class="envsel"><span class="envchip" style="background:'+(state.prod?'var(--err)':'var(--warn)')+'"></span><select aria-label="Environment" id="envSel"><option'+(state.prod?'':' selected')+'>Staging</option><option>Local</option><option'+(state.prod?' selected':'')+'>Production (protected)</option><option>No environment</option></select><a href="#variables" class="btn ghost sm" aria-label="Quick look">👁</a></div></div>'+
+    '<div class="work" id="work">'+v.render()+'</div>'+
+    (state.console ? '<div class="console" aria-label="Console"><div class="ch"><b>Console</b><select aria-label="Log level"><option>All logs</option><option>Errors</option></select><button class="btn sm">Clear</button><button class="btn ghost sm" id="consoleX" aria-label="Close console" style="margin-left:auto">✕</button></div><div class="ln2"><span class="ok">200</span><span style="flex:1">GET https://staging.pay.example.com/v1/charges?foo=bar&amp;n=548</span><span class="muted">203 ms</span></div><div class="ln2"><span class="muted">log</span><span style="flex:1">chargeId set to ch_1</span><span class="muted">script</span></div><div class="ln2"><span class="warn">warn</span><span style="flex:1">{{page}} is undefined</span><span class="muted">request</span></div></div>' : '')+
+    '</main><nav class="rrail" aria-label="Context tools"><a class="btn ghost sm" href="#code" title="Code snippet">&lt;/&gt;</a><a class="btn ghost sm" href="#variables" title="Variables in request">{x}</a><a class="btn ghost sm" href="#collection" title="Info">i</a><a class="btn ghost sm" href="#docs" title="Documentation">¶</a><a class="btn ghost sm" href="#changelog" title="Changelog">↺</a></nav></div>'+
+    '<footer class="foot"><button aria-label="Toggle sidebar" title="Toggle sidebar (⌘\\)">◧</button><button id="consoleBtn" title="Console (⌘⌥C)">Console</button><a href="#runner" title="Runner (⌘⇧R)">Runner</a><a href="#vault" title="Vault">Vault</a><a href="#cookies" title="Cookies">Cookies</a><span class="popwrap"><button id="toolsBtn" aria-expanded="'+(v.id==='tools-menu')+'">Tools ▾ <span class="newtag">A4</span></button>'+(v.id==='tools-menu'?'<div class="pop up" role="menu" aria-label="Tools"><a href="#globals" role="menuitem">Globals</a><a href="#capture" role="menuitem">Capture traffic</a><a href="#replace" role="menuitem">Find and replace <kbd>⌘⇧F</kbd></a><a href="#local-files" role="menuitem">Terminal</a><a href="#trash" role="menuitem">Trash</a><a href="#diagnostics" role="menuitem">Troubleshooting</a></div>':'')+'</span><span class="sp"></span><span class="mono">feature/refunds</span><span>· Local database</span><button aria-label="Layout" title="Layout">▥</button></footer>'+
+    (v.id==='undo-toast'?'<div class="toast" role="status">Deleted “Refund charge”<button>Undo</button><span class="newtag" style="color:var(--surface);border-color:var(--surface)">A7</span></div>':'');
+}
+
+function current(){ var id = (location.hash||'#start').slice(1); return V.filter(function(x){return x.id===id;})[0] || V[0]; }
+function render(){
+  var v = current(); var root = $('#root');
+  state.console = false;
+  state.prod = !!v.opts.prod || !!state.prodManual;
+  if(v.opts.screen){ root.className=''; root.style.height='100%'; root.innerHTML = startScreen(v.opts.screen); }
+  else {
+    root.className='app'+(state.prod?' prod':''); var html = shell(v);
+    if(v.opts.modal){ html += MODALS[v.opts.modal](v.opts); }
+    root.innerHTML = html;
+  }
+  renderMap(v.id);
+  document.title = 'API Client Prototype';
+}
+function renderMap(active){
+  var groups = {}; V.forEach(function(v){ (groups[v.group]=groups[v.group]||[]).push(v); });
+  $('#map').innerHTML = '<header><b>Prototype map</b><small>'+V.length+' screens · grouped by epic · UI only, sample data</small></header><ul>'+Object.keys(groups).map(function(g){return '<li class="eg">'+g+'</li>'+groups[g].map(function(v){return '<li><a href="#'+v.id+'"'+(v.id===active?' aria-current="page"':'')+'>'+v.name+'</a></li>';}).join('');}).join('')+'</ul>';
+}
+
+/* ---------- interactions ---------- */
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(t.closest('[data-go]')){ location.hash = t.closest('[data-go]').getAttribute('data-go'); return; }
+  if(t.matches('[data-close]')){ e.preventDefault(); var v=current(); location.hash = v.side ? 'request' : 'request'; return; }
+  var tab = t.closest('[data-tab]');
+  if(tab){
+    var grp = tab.parentNode.getAttribute('data-group'), key = tab.getAttribute('data-tab');
+    if(grp==='req'){ var w=$('#work'); w.innerHTML = requestView({tab:key}); return; }
+    if(grp==='resp'){ var r=t.closest('.resp'); r.innerHTML = respPane(key); return; }
+    Array.prototype.forEach.call(tab.parentNode.querySelectorAll('[data-tab]'),function(b){b.setAttribute('aria-selected', String(b===tab));});
+    return;
+  }
+  var st = t.closest('[data-stab]');
+  if(st){ var dlgB = t.closest('.dlg-b'); dlgB.innerHTML = settingsBody(st.getAttribute('data-stab')); return; }
+  if(t.matches('.sw')){ t.setAttribute('aria-pressed', String(t.getAttribute('aria-pressed')!=='true')); return; }
+  if(t.closest('.seg button')){ var b=t.closest('.seg button'); Array.prototype.forEach.call(b.parentNode.children,function(x){x.setAttribute('aria-pressed',String(x===b));}); return; }
+  if(t.closest('.newgrid button')){ var nb=t.closest('.newgrid button'); Array.prototype.forEach.call(nb.parentNode.children,function(x){x.classList.toggle('sel',x===nb);}); return; }
+  if(t.id==='consoleBtn'){ var main=t.closest('.app').querySelector('.main'); var c=main.querySelector('.console'); if(c){c.remove();} else { state.console=true; var tmp=document.createElement('div'); tmp.innerHTML=shell(current()); var nc=tmp.querySelector('.console'); main.appendChild(nc); } return; }
+  if(t.id==='consoleX'){ t.closest('.console').remove(); return; }
+  if(t.id==='bannerX'){ t.closest('.banner').innerHTML=''; return; }
+  if(t.id==='sendBtn'){ if(state.prod && t.getAttribute('data-method')!=='GET'){ location.hash='production-guard'; return; } t.textContent='Cancel'; setTimeout(function(){ t.textContent='Send'; }, 900); return; }
+  if(t.closest('#guestChip')){ location.hash = current().id==='guest-chip' ? 'request' : 'guest-chip'; return; }
+  if(t.closest('#toolsBtn')){ location.hash = current().id==='tools-menu' ? 'request' : 'tools-menu'; return; }
+  if(t.id==='themeBtn'){ var r=document.documentElement; var dark = r.getAttribute('data-theme')==='dark' || (!r.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches); r.setAttribute('data-theme', dark?'light':'dark'); return; }
+  if(t.id==='mapToggle'){ var mp=$('#map'); mp.hidden=!mp.hidden; t.setAttribute('aria-expanded', String(!mp.hidden)); return; }
+});
+document.addEventListener('change', function(e){
+  var t = e.target;
+  if(t.id==='authType'){ $('#work').innerHTML = requestView({tab:'Authorization', auth:t.value}); }
+  if(t.name==='bm'){ $('#work').innerHTML = requestView({tab:'Body', body:t.value}); }
+  if(t.id==='envSel'){ state.prodManual = /Production/.test(t.value); render(); }
+});
+document.addEventListener('keydown', function(e){
+  if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); location.hash='search'; }
+  if(e.key==='Escape' && document.querySelector('.ov')){ location.hash='request'; }
+});
+V = V.filter(function(x){return x.group===IMP;}).concat(V.filter(function(x){return x.group!==IMP;}));
+window.addEventListener('hashchange', render);
+render();
+})();
+</script>

@@ -1,0 +1,152 @@
+epic('P04', 'Authorization and network',
+     goal='Every authentication scheme the BR lists works on requests, folders and collections with inheritance; OAuth 2.0 tokens are obtained and refreshed; certificates, cookies and proxies are managed; requests can be turned into code and cURL in both directions.',
+     visible='Authorization tab with 13 types and inheritance; OAuth 2.0 Get New Access Token with browser login and token manager; Certificates and Proxy settings; Manage Cookies; Code snippet panel with 35 targets; paste cURL into the URL box; working directory settings.',
+     real_test='The owner calls a Basic-auth endpoint, a Bearer endpoint, an AWS SigV4 endpoint and a Digest endpoint; gets an OAuth 2.0 token with authorization code + PKCE from a test provider and lets it auto-refresh; adds a client certificate for a mutual-TLS test server; edits a cookie; routes requests through a proxy; pastes a cURL from the browser and copies the request as Python code.',
+     deps='P03')
+
+item('P04-S01', 'Authorization framework and inheritance', deps='P03-S01',
+     covers='F-AUTH-01',
+     gr='GR-13',
+     ac=['[e2e] Given a request, folder or collection, then the Auth Type dropdown lists Inherit auth from parent (requests and folders), No Auth, API Key, Bearer Token, JWT Bearer, Basic Auth, Digest Auth, OAuth 1.0, OAuth 2.0, Hawk Authentication, AWS Signature, NTLM Authentication, Akamai EdgeGrid, ASAP (Atlassian), each with help text and a link.',
+         '[e2e] Given a collection with Bearer and a request with Inherit, then the request tab names the parent that provides auth, "Edit in parent" opens it, and the request is sent with the parent\'s auth; choosing another type on the request overrides it.',
+         '[e2e] Given auth fields, then variables and vault references are accepted, secret fields are masked with a reveal toggle, and generated headers/params appear in the hidden headers view with origin "Authorization".',
+         '[integration] Given auth configuration stored, then secret fields are encrypted with the profile key.'],
+     tests=['[contract] Every auth strategy passes the auth contract suite: produces deterministic output for fixed nonce/time, masks secrets in events, rejects invalid configuration with a typed error.',
+            '[unit] Inheritance resolution through folder chains.'],
+     code=['`modules/auth/domain`: AuthConfig discriminated union, InheritanceResolver; `application`: AuthRegistry (strategy per type), pipeline stage "authorize".',
+           '`modules/auth/adapters`: strategies delegating HTTP signing to postman-runtime authorizers (apikey, basic, bearer, digest, ntlm, oauth1, oauth2, hawk, aws4, edgegrid, jwt, asap); other protocols reuse the same strategies where applicable.',
+           'Renderer: Authorization tab with one form component per type registered in a UI registry.'],
+     tasks=['Auth domain, registry and inheritance.', 'Pipeline stage "authorize".', 'Auth contract suite.', 'Authorization tab and per-type form registry.', 'Encrypted storage of secret auth fields.', 'Tests.'])
+
+item('P04-S02', 'Simple schemes: API Key, Basic, Bearer', deps='P04-S01',
+     covers='F-AUTH-02 F-AUTH-03 F-AUTH-04',
+     ac=['[integration] Given API Key with Key, Value and Add to Header, then the header is sent; with Add to Query Params, the key is appended to the URL.',
+         '[integration] Given Basic Auth, then `Authorization: Basic base64(username:password)` is sent.',
+         '[integration] Given Bearer Token, then `Authorization: Bearer <token>` is sent.'],
+     tests=['[compat] Corpus requests for these schemes match Postman output.'],
+     code=['Three registry entries with form components.'],
+     tasks=['API Key strategy and form.', 'Basic strategy and form.', 'Bearer strategy and form.', 'Tests.'])
+
+item('P04-S03', 'JWT Bearer and ASAP', deps='P04-S01',
+     covers='F-AUTH-05 F-AUTH-13',
+     ac=['[integration] Given JWT Bearer with HS256 and a secret (and with "Secret Base64 encoded"), then a valid token signed for the payload is added to the header with prefix Bearer; Query Param placement uses the configured name.',
+         '[integration] Given RS, ES and PS algorithms with a PKCS #8 private key from file or text, then the token verifies with the matching public key.',
+         '[integration] Given custom JWT headers and a custom prefix, then they are applied.',
+         '[integration] Given ASAP with algorithm, issuer, audience, key ID, private key, subject, additional claims and expiry, then a valid ASAP token is sent.'],
+     tests=['[unit] Payload variable resolution before signing.', '[compat] Corpus cases.'],
+     code=['JWT and ASAP strategies (postman-runtime jwt and asap authorizers) and forms.'],
+     tasks=['JWT Bearer strategy and form.', 'ASAP strategy and form.', 'Key file handling through IPC.', 'Tests.'])
+
+item('P04-S04', 'Challenge-based schemes: Digest and NTLM', deps='P04-S01',
+     covers='F-AUTH-06 F-AUTH-11',
+     ac=['[integration] Given Digest Auth against a local Digest server, then the first 401 challenge is read and the request is retried automatically with the computed digest (MD5 and SHA family, qop, nonce count, client nonce, opaque).',
+         '[integration] Given "Yes, disable retrying the request", then no retry happens and the advanced fields are used as entered.',
+         '[integration] Given NTLM with username, password, domain and workstation against a test server, then the handshake completes; the type is labelled Beta as in Postman.'],
+     tests=['[compat] Corpus cases.'],
+     code=['Digest and NTLM strategies (postman-runtime digest and ntlm authorizers) and forms; local test servers in `platform/testing`.'],
+     tasks=['Digest strategy and form.', 'NTLM strategy and form.', 'Local challenge test servers.', 'Tests.'])
+
+item('P04-S05', 'Signature schemes: OAuth 1.0, Hawk, AWS Signature, Akamai EdgeGrid', deps='P04-S01',
+     covers='F-AUTH-07 F-AUTH-09 F-AUTH-10 F-AUTH-12',
+     ac=['[integration] Given OAuth 1.0 with each signature method (HMAC-SHA1/256/512, RSA-SHA1/256/512, PLAINTEXT), header or body/URL placement and advanced options (callback, verifier, timestamp, nonce, version, realm, body hash, empty parameters, encoding), then a provider test server accepts the signature.',
+         '[integration] Given Hawk with ID, key, algorithm and optional fields, then a Hawk server accepts the request, including payload hash when enabled.',
+         '[integration] Given AWS Signature with access key, secret key, region, service and session token, header or URL placement, then a SigV4 verifier accepts the request.',
+         '[integration] Given Akamai EdgeGrid with access token, client token and client secret, then the EdgeGrid signature verifies.'],
+     tests=['[compat] Corpus cases for each scheme.', '[unit] Deterministic signatures with fixed time and nonce.'],
+     code=['Four strategies (postman-runtime oauth1, hawk, aws4, edgegrid authorizers) and forms.'],
+     tasks=['OAuth 1.0 strategy and form.', 'Hawk strategy and form.', 'AWS Signature strategy and form.', 'Akamai EdgeGrid strategy and form.', 'Verifier test servers.', 'Tests.'])
+
+item('P04-S06', 'OAuth 2.0 with token manager', deps='P04-S01',
+     covers='F-AUTH-08 FR-AUTH-08-6',
+     gr='GR-13 GR-28',
+     ac=['[e2e] Given OAuth 2.0 with grant Authorization Code (With PKCE) against a local test identity provider, when Get New Access Token is clicked, then the system browser opens the authorization page, the localhost callback receives the code, tokens are exchanged, and the token manager shows the new token; Use Token applies it.',
+         '[integration] Given grants Authorization Code, Implicit, Password Credentials and Client Credentials, then each obtains a token from the test provider with client authentication as Basic header or in body.',
+         '[integration] Given advanced settings (refresh token URL, custom parameters for auth, token and refresh requests in URL, body or header, audience, resource), then they are sent as configured.',
+         '[e2e] Given a token, then the manager shows details and an expiry countdown, deletes one or all expired tokens; Auto-refresh uses the refresh token before the next send after expiry.',
+         '[integration] Given tokens stored, then they are encrypted and excluded from exports by default; Share token is not shown (deferred).',
+         '[e2e] Given a provider error, then its error description is shown.'],
+     tests=['[unit] OAuth flow state machine: configure -> authorize (browser) -> callback -> exchange -> stored; the browser return is its own step (engineering principles Section 10).',
+            '[security] Callback listener binds to 127.0.0.1 only and closes after the flow.'],
+     code=['`modules/auth/application`: OAuth2TokenService (flows, refresh), TokenRepository (encrypted); state machine for the browser flow; callback listener in the executor process.', 'Renderer: OAuth 2.0 form, token manager.'],
+     tasks=['Token storage and manager.', 'Authorization code and PKCE browser flow with localhost callback.', 'Other grants.', 'Auto-refresh.', 'Advanced parameters.', 'Local test identity provider.', 'Tests.'],
+     out='Sharing tokens with a team (P99).')
+
+item('P04-S07', 'Certificates', deps='P03-S06',
+     covers='F-NET-03 FR-APP-07-8',
+     ac=['[integration] Given CA certificates on and a PEM with several certificates, then HTTPS to a server signed by that CA verifies.',
+         '[integration] Given a client certificate for host and port (wildcard subdomains allowed) with CRT+KEY or PFX and passphrase, then a mutual-TLS test server accepts the request and the Console shows the certificate used.',
+         '[e2e] Given a certificate, then edit and remove work; details are viewable from the response network information; common errors (unknown CA, hostname mismatch, expired) are explained.',
+         '[integration] Given passphrases, then they are encrypted.'],
+     tests=['[unit] Host and port matching including wildcards.'],
+     code=['`modules/network/domain`: Certificate, CertificateMatcher; `application`: CRUD; network policy stage supplies certificates to every protocol adapter.', 'Renderer: Settings > Certificates.'],
+     tasks=['Certificate model and matcher.', 'Storage with encrypted passphrases.', 'Network policy stage integration.', 'Settings UI and response details.', 'Tests with local TLS servers.'])
+
+item('P04-S08', 'Cookie manager', deps='P01-S08',
+     covers='F-NET-01',
+     ac=['[integration] Given a server that sets cookies, then they are stored per domain and sent back on matching requests, respecting Domain, Path, Expires/Max-Age, HttpOnly, Secure and SameSite.',
+         '[e2e] Given Manage Cookies, then add a domain, list cookies as chips, add, edit (raw cookie string) and delete cookies, and delete all for a domain.',
+         '[e2e] Given the domain allowlist, then only allowlisted domains are accessible to scripts through `pm.cookies.jar()` (scripts in P05).',
+         '[integration] Given the cookie jar disabled globally or per request, then cookies are neither stored nor sent.',
+         '[integration] Given two workspaces with the per-workspace jar setting on, then their cookies are separate.'],
+     tests=['[unit] Cookie matching rules (RFC 6265 behaviour as implemented by the runtime cookie jar).'],
+     code=['`modules/network/application`: CookieJarService over the postman-runtime cookie jar with a SQLite-backed store; AllowlistPolicy.', 'Renderer: Manage Cookies modal.'],
+     tasks=['SQLite-backed cookie store for the runtime jar.', 'Manage Cookies UI.', 'Allowlist.', 'Jar on/off and per-workspace setting.', 'Tests.'],
+     out='Browser cookie sync (P16-S02).')
+
+item('P04-S09', 'Proxy for outgoing requests', deps='P03-S06',
+     covers='F-NET-02 FR-APP-07-9',
+     ac=['[integration] Given "Use system proxy" and "Respect HTTP_PROXY, HTTPS_PROXY, NO_PROXY" (both on by default), then requests use them.',
+         '[integration] Given a custom proxy for HTTP and/or HTTPS, type HTTP, SOCKS4 or SOCKS5, with basic auth and a bypass list with wildcards, then requests go through the test proxy except bypassed hosts.',
+         '[e2e] Given a request failing because of proxy settings, then troubleshooting guidance is shown, including how to start without proxy variables.'],
+     tests=['[unit] Bypass list matching.', '[integration] Every protocol adapter honours the proxy policy where its protocol supports proxies.'],
+     code=['`modules/network/application`: ProxyPolicy resolved per request in the network policy stage; adapters receive an agent or proxy configuration.', 'Renderer: Settings > Proxy.'],
+     tasks=['Proxy policy model and resolution.', 'Adapter integration (HTTP first; other protocols as they arrive).', 'Settings UI and troubleshooting.', 'Tests with local HTTP and SOCKS proxies.'])
+
+item('P04-S10', 'Code snippets', deps='P03-S01',
+     covers='F-REQ-10',
+     gr='GR-28',
+     ac=['[e2e] Given the right sidebar Code panel, then a language dropdown offers the 35 targets of BR FR-REQ-10-1 and the snippet updates live as the request changes.',
+         '[e2e] Given variables, then the snippet uses current values and masks secrets unless revealed; cookies stored for the domain are included.',
+         '[e2e] Given snippet settings (indentation, trim body, follow redirects, timeout, include cookies), then they apply to the selected language; the last language is remembered.',
+         '[e2e] Given a gRPC request (P10), then a grpcurl command is shown; for other protocols the closest equivalent or "not available".'],
+     tests=['[unit] Snapshot tests per target for a reference request set.'],
+     code=['`modules/interop`: SnippetGenerator port, registry with postman-code-generators targets plus project targets (API Client CLI, grpcurl).', 'Renderer: Code panel.'],
+     tasks=['Generator port and registry.', 'postman-code-generators adapter.', 'API Client CLI target.', 'Code panel UI and settings.', 'Tests.'])
+
+item('P04-S11', 'cURL import and export', deps='P01-S03',
+     covers='F-REQ-11',
+     ac=['[e2e] Given a cURL command pasted into the URL box, then method, URL, headers, body, form data, user, cookies, compressed, insecure and location options become request fields; Bash and Windows CMD quoting both work.',
+         '[e2e] Given unsupported cURL options, then a warning lists them after import.',
+         '[e2e] Given a request, then "Copy as cURL" in the context menu copies an equivalent command.',
+         '[integration] Given the Import dialog raw text and the CLI (P06), then the same converter is used.'],
+     tests=['[unit] Converter cases for every listed option and quoting style.', '[unit] Round trip: request -> cURL -> request is equivalent.'],
+     code=['`modules/interop`: CurlImporter and CurlExporter in the importer/exporter registries.'],
+     tasks=['cURL parser and mapper.', 'Paste detection in the URL box.', 'Copy as cURL.', 'Tests.'])
+
+item('P04-S12', 'Working directory and file references', deps='P01-S05',
+     covers='F-REQ-09',
+     gr='GR-19 GR-29',
+     nfr='NFR-SEC-08',
+     ac=['[e2e] Given Settings > General > Working directory, then the OS default is shown and can be changed.',
+         '[integration] Given a file inside the working directory selected in form-data or binary, then the request stores a relative path; outside, an absolute path and a warning.',
+         '[integration] Given "Read files outside working directory" off (default), when a request references an outside file, then sending fails with a clear message.',
+         '[e2e] Given "Embed file", then the file is stored in the database and listed in Settings > Data as a test data file, manageable (rename, delete).'],
+     tests=['[security] An imported collection pointing to a path outside the working directory cannot read it.', '[unit] Path normalisation across Windows and POSIX.'],
+     code=['`modules/requests/application`: FileReferencePolicy; `platform/storage` embedded_file table; request building resolves file references through the policy.'],
+     tasks=['File reference model and policy.', 'Embedded files storage and management UI.', 'Settings integration.', 'Tests.'])
+
+item('P04-S13', 'Request agent (desktop)', deps='P01-S06',
+     covers='FR-CAP-04-1 FR-CAP-04-2',
+     ac=['[integration] Given an API without CORS headers, when sent from the desktop app, then it succeeds (native sending, no browser CORS).',
+         '[e2e] Given the browser extension is connected (P16), then "send through the browser" is available as an option per request.'],
+     tests=['[unit] Agent selection defaults to desktop.'],
+     code=['`modules/execution/domain`: RequestAgent option (desktop default; browser extension when available).'],
+     tasks=['Agent option in the request model.', 'Desktop default documented and tested.', 'Extension option wired when P16 delivers the bridge.'])
+
+item('P04-S14', 'Effective authorization chip', deps='P04-S01',
+     covers='FR-UX-01-3',
+     ac=['[e2e] Given a request that inherits authorization, then its header line shows "Auth: Bearer Token · from Payments API" with a link to the parent.',
+         '[e2e] Given an override on the request, then the chip names the request; given No Auth, then it says so.'],
+     tests=['[unit] Effective auth resolution reuses the inheritance resolver.'],
+     code=['`modules/auth/application`: EffectiveAuthQuery; chip component.'],
+     tasks=['Effective auth query.', 'Chip component.', 'Tests.'])

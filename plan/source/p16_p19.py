@@ -1,0 +1,151 @@
+epic('P16', 'Traffic capture',
+     goal='Users capture the real API traffic of apps and browsers, including HTTPS, and turn it into requests and cookies.',
+     visible='Capture proxy sessions with filters and results; HTTPS root certificate with per-OS installation guides; browser extension with native bridge and cookie sync; embedded browser tool with network panel and interaction log.',
+     real_test='The owner captures an iPhone app\'s HTTPS calls through the proxy, saves three into a collection, captures a logged-in website with the browser extension and syncs its cookies, and opens a web page in the embedded browser to turn a network call into a request.',
+     deps='P15')
+
+item('P16-S01', 'Capture proxy', deps='P04-S08',
+     covers='F-CAP-01',
+     nfr='NFR-SEC-07',
+     ac=['[e2e] Given Footer > Capture > Proxy, then a session starts on port 5559 (changeable), targets history or a collection, optionally captures cookies into the jar, and can be paused and stopped.',
+         '[e2e] Given filters (URL must/must not contain with text or regex, methods, status codes, content types, exclude images/JS/CSS), then only matching traffic is captured.',
+         '[e2e] Given session results, then the table (time, method, URL, status, type, size, duration) groups by domain or endpoint, searches, opens a request, saves selected items to a collection or history, and exports the session; previous sessions reopen.',
+         '[integration] Given HTTPS, then a root CA unique to the installation is generated on first use and stored in the profile data folder; with the CA trusted, HTTPS traffic is decrypted; guides exist for Windows (including OpenSSL), macOS, CentOS/RHEL, Ubuntu (system, Chrome, Firefox), iOS and Android, plus troubleshooting.',
+         '[security] Given the listener, then it binds to localhost unless the user explicitly allows other interfaces, which is shown with an indicator.'],
+     tests=['[contract] Capture proxy passes the listener contract.', '[security] CA private key encrypted with the profile key; never exported.'],
+     code=['`modules/capture`: CaptureSession, Filter predicates, mockttp 4.7.0 proxy in the capture process, CA generation with node-forge 1.4.4 (BSD-3-Clause option).', 'Renderer: capture views and guides.'],
+     tasks=['Proxy session lifecycle in the capture process.', 'Filters.', 'Results views and save.', 'CA generation and storage.', 'Installation guides per platform.', 'Tests.'],
+     risk='S-08.')
+
+item('P16-S02', 'Browser capture extension and cookie sync', deps='P16-S01',
+     covers='F-CAP-02 FR-NET-01-5',
+     ac=['[e2e] Given the extension for Chrome, Edge, Firefox and Safari and the native bridge installed with the per-OS guide, then the app shows the extension as connected.',
+         '[e2e] Given an interceptor session with method and domain/URL filters, then browser requests appear in the app and can be saved to a collection.',
+         '[integration] Given cookie sync for selected domains, then browser cookies flow into the cookie jar continuously during the session.',
+         '[e2e] Given the extension connected, then "send through the browser" is available on requests (P04-S13).'],
+     tests=['[security] Native messaging host accepts messages only from the signed extension ids.'],
+     code=['Browser extension package (Manifest V3); native-messaging host forwarding to the capture process; `modules/network` cookie sync consumer.'],
+     tasks=['Extension for four browsers.', 'Native messaging host and installers.', 'Capture session over the bridge.', 'Cookie sync.', 'Send-through-browser option.', 'Tests.'],
+     risk='S-09.')
+
+item('P16-S03', 'Embedded browser tool', deps='P16-S01',
+     covers='F-CAP-03',
+     ac=['[e2e] Given a URL opened in the embedded browser, then its network panel lists requests, each can be opened as a request and saved.',
+         '[e2e] Given interactions, then the log shows source (user), action (navigated, clicked), Playwright-style locator and time since the previous one.',
+         '[e2e] Given developer tools, then they open for the embedded page.',
+         '[security] Given the embedded page, then it runs in its own session partition with no preload and no IPC access.'],
+     tests=['[unit] Locator generation for common elements.'],
+     code=['Electron WebContentsView host in the main process with an isolated session; network events forwarded to `modules/capture`.'],
+     tasks=['Embedded browser view and isolation.', 'Network panel.', 'Interaction log.', 'Tests.'],
+     out='Agent Mode driving the browser (P99).')
+
+epic('P17', 'Flows',
+     goal='Users build API workflows visually with blocks, run them locally and from the CLI.',
+     visible='Flow canvas with every non-AI block type, connections, FQL and TypeScript evaluation, snapshots and scenarios, visualisation and slides, connectors, local runs and `apiclient flows` commands.',
+     real_test='The owner builds a flow that pages through an API with a loop, filters records with FQL, posts each to another API, shows a table, saves a snapshot and runs it from the CLI.',
+     deps='P16')
+
+item('P17-S01', 'Flow editor and runtime', deps='P05-S01 P06-S01',
+     covers='F-FLOW-01 FR-FLOW-01-2 FR-FLOW-01-12',
+     ac=['[e2e] Given New > Flow, then a canvas with a Start block opens; blocks are added from the list or by dragging from an output; move, delete, clone, connect, zoom, pan, fit, comments, grouping and undo/redo work.',
+         '[integration] Given trigger blocks Start and Schedule (Request trigger needs deployment, deferred), then flows start accordingly.',
+         '[integration] Given action blocks HTTP Request, API Request, GraphQL Request, gRPC Request, Connector, MCP, Flow Module, Output Module, Response, then each executes through the request pipeline or its module.',
+         '[integration] Given logic blocks Condition, If, Validate, Evaluate (FQL or TypeScript), Delay, Or, then each behaves as documented; TypeScript runs in the script sandbox.',
+         '[integration] Given looping blocks Repeat, For, Collect with iteration limits, then external data, pagination and polling patterns work.',
+         '[e2e] Given visualise blocks Output Display (table, chart, text, JSON) and Log, and data blocks String, Bool, Number, Null, Select, Now, Date, Date and Time, List, Record, Create Variable, Get Variable, Template, Get Configuration, then each works.',
+         '[unit] Given Flows Query Language expressions (values, conditional selection, structured results, data manipulation, functions), then the interpreter returns documented results.',
+         '[e2e] Given requests and variables used by a flow, snapshots, scenarios and action value configuration, then they work; analysis views, analytics and slides work (credits report deferred).',
+         '[e2e] Given connectors, then the catalogue lists third-party actions configured with the user\'s own credentials.',
+         '[integration] Given folder sync, then flows are written and read as files; help, cookbook and tutorials are available.'],
+     tests=['[unit] Graph validation (type-compatible connections, one start per trigger).', '[unit] Scheduler order and loop limits.', '[contract] Each block executor passes the block contract.'],
+     code=['`modules/flows`: FlowGraph, BlockExecutor registry (one entry per block), GraphRunner (topological scheduling, loops), FqlInterpreter (pure), TypeScript Evaluate via the TypeScript compiler API and the sandbox; connectors registry.', 'Renderer: flow canvas.'],
+     tasks=['Graph model and validation.', 'Runner with loops and limits.', 'FQL interpreter.', 'Block executors by group (actions, logic, loops, visualise, data).', 'TypeScript Evaluate in the sandbox.', 'Canvas UI.', 'Snapshots and scenarios.', 'Analysis, analytics and slides.', 'Connectors catalogue.', 'Folder sync of flows.', 'Tests.'],
+     out='AI blocks, evals, MCP server flows, deploy, share and embed, credits (P99).')
+
+item('P17-S02', 'Flows in the CLI', deps='P17-S01 P06-S05',
+     covers='FR-CLI-14-1',
+     ac=['[integration] Given `apiclient flows list|run|list-runs|get-run`, then local flows run and their outputs are shown; `flows create|update|delete` act on the local database.'],
+     tests=['[parity] Same outputs as the app.'],
+     code=['`apps/cli` flows commands over `modules/flows`.'],
+     tasks=['flows commands.', 'Tests.'],
+     out='deploy and trigger (P99).')
+
+epic('P18', 'Editor extension and developer resources',
+     goal='Developers use API Client inside VS Code against the same data, and tool builders have published references.',
+     visible='VS Code extension with sign-in to a local profile or a synced folder, requests, collections, environments, scripts, runner, documentation; published reference documentation.',
+     real_test='The owner sends a request and runs a collection from VS Code, edits a post-response script as a .js file, and reads the published collection format reference.',
+     deps='P17')
+
+item('P18-S01', 'VS Code extension', deps='P06-S02 P07-S05',
+     covers='F-INT-02',
+     ac=['[e2e] Given the extension installed, then it signs in to a local profile or opens a folder-synced workspace.',
+         '[e2e] Given the extension, then HTTP and multi-protocol requests send; collections and environments are created and managed; Postman data and environment variables (including from .env files) import.',
+         '[e2e] Given scripts and tests, then they run; scripts can be edited as JavaScript files; the package library and the Collection Runner work.',
+         '[e2e] Given documentation, certificates and share-by-export, then they work.',
+         '[e2e] Given the chord shortcuts (open extension, new collection, new environment, new request tab, Console), then they work on macOS and Windows/Linux.'],
+     tests=['[parity] Corpus results identical in the extension.'],
+     code=['`apps/vscode-extension`: composition root in the extension host reusing module public interfaces; webview UI reusing `ui/` components.'],
+     tasks=['Extension host composition.', 'Sign-in and workspace selection.', 'Requests, collections, environments.', 'Scripts, packages, runner.', 'Docs, certificates, share.', 'Shortcuts.', 'Marketplace packaging.', 'Tests.'],
+     out='MCP server integration (P99).')
+
+item('P18-S02', 'Developer resources', deps='P07-S04',
+     covers='F-REF-01',
+     ac=['[e2e] Given the published references, then the collection formats, environment format, sandbox API, CLI and folder-sync manifest are documented and versioned with the app.',
+         '[integration] Given the code generators, format conversion library, collection SDK and runtime library used by API Client, then they are consumable as libraries by tool builders.',
+         '[integration] Given the bundled local echo server, then examples and tutorials use it without internet access.'],
+     tests=['[unit] Reference docs generated from the same schemas as the code (no drift check).'],
+     code=['`docs/reference` generated from schemas; echo server in `platform/testing` exposed as `apiclient echo`.'],
+     tasks=['Reference generation.', 'Library packaging for tool builders.', 'Local echo server.', 'Tests.'])
+
+epic('P19', 'Release readiness',
+     goal='API Client is installable, updatable, diagnosable and verified against every non-functional requirement on every platform; the first release ships on macOS.',
+     visible='Signed and notarized macOS installers (then Windows and Linux), auto-update, diagnostics export, multiple windows, final verification reports and the generated traceability with zero gaps.',
+     real_test='The owner installs the signed macOS build on a clean machine, receives an update, exports diagnostics, works in two windows, and reviews the verification report and the traceability table.',
+     deps='P18 P20')
+
+item('P19-S01', 'Installers, signing and updates', deps='P00-S03',
+     covers='F-APP-08',
+     nfr='NFR-SEC-09 NFR-OPS-02 NFR-PLT-03 NFR-PLT-04',
+     ac=['[smoke] Given release builds, then installers exist for Windows x64/arm64 (signed, per-user without admin rights, portable archive), macOS Apple silicon and Intel (signed and notarized DMG and ZIP) and Linux x64/arm64 (AppImage, deb, rpm).',
+         '[smoke] Given Linux, then the app runs without root and explains a missing system library.',
+         '[smoke] Given published minimum requirements (macOS 13+, Windows 10+, supported Linux distributions), then the installer refuses unsupported versions with a message.',
+         '[integration] Given an update on the stable or beta channel, then electron-updater 6.8.11 verifies signed metadata, downloads in the background and installs at restart; the database migrates with backup; failures keep the current version with "Update failed" or "Update not available" messages.',
+         '[smoke] Given the documented list of hosts (update server only), then the app works fully when they are blocked.'],
+     tests=['[smoke] Clean-machine install and update test per OS.'],
+     code=['electron-builder 26.18.0 targets, signing and notarization (@electron/notarize 3.1.2) in the release pipeline; update feed hosting per AO-01.'],
+     tasks=['Signing identities per AO-02.', 'Release pipeline with signing and notarization.', 'Update feed and channels.', 'Requirements check in installers.', 'Clean-machine tests.'],
+     risk='AO-01 (hosting), AO-02 (signing identities).')
+
+item('P19-S02', 'Troubleshooting and diagnostics', deps='P00-S04',
+     covers='F-APP-09',
+     nfr='NFR-OPS-01 NFR-OPS-03',
+     ac=['[e2e] Given Help > Troubleshooting, then open logs folder, developer tools, hardware acceleration toggle (after restart) and reset window layout work.',
+         '[security] Given logs, then they rotate and contain no secrets.',
+         '[e2e] Given Export diagnostics, then version, OS, settings without secrets, recent errors and local crash dumps are packaged.',
+         '[integration] Given a managed-install policy file, then its defaults (proxy, certificates, update policy, telemetry off) apply before user settings.'],
+     tests=['[unit] Diagnostics bundle excludes secret fields (redaction list).'],
+     code=['`modules/settings`: PolicyFile reader; diagnostics exporter using platform/logging and Electron crashReporter with uploads disabled.'],
+     tasks=['Troubleshooting menu.', 'Diagnostics export.', 'Policy file.', 'Tests.'])
+
+item('P19-S03', 'Multiple windows', deps='P02-S06',
+     covers='F-APP-11',
+     nfr='NFR-REL-03',
+     ac=['[e2e] Given File > New Window, then a second window opens on the same profile with its own workspace and tabs.',
+         '[integration] Given a change saved in one window or by the CLI, then the other window refreshes without restart.'],
+     tests=['[integration] Concurrent writes from two windows and the CLI keep data consistent.'],
+     code=['Window manager in the main process; change notices broadcast to renderers.'],
+     tasks=['Window manager.', 'Change notice broadcast.', 'Tests.'])
+
+item('P19-S04', 'Non-functional verification', kind='Task', deps='P19-S01',
+     gr='GR-02 GR-26 GR-30',
+     nfr='NFR-PLT-01 NFR-PLT-05 NFR-PERF-01 NFR-PERF-02 NFR-PERF-03 NFR-PERF-04 NFR-PERF-05 NFR-PERF-06 NFR-PERF-07 NFR-REL-01 NFR-REL-02 NFR-REL-03 NFR-REL-04 NFR-SEC-01 NFR-SEC-02 NFR-SEC-03 NFR-SEC-04 NFR-SEC-05 NFR-SEC-06 NFR-SEC-07 NFR-SEC-08 NFR-UX-01 NFR-UX-02 NFR-UX-03 NFR-UX-04 NFR-UX-05 NFR-UX-06 NFR-L10N-01 NFR-L10N-02 NFR-COMP-01 NFR-COMP-02 NFR-COMP-03 NFR-COMP-04 NFR-OPS-04 NFR-Q-01 NFR-Q-02',
+     ac=['[perf] Given the benchmark suite on reference machines for each OS, then every performance budget of BR Section 31.2 is met and recorded.',
+         '[a11y] Given a full keyboard-only and screen-reader pass over every screen, then no blocking issue remains; automated checks are clean.',
+         '[security] Given an external-style review checklist (Electron checklist, sandbox escapes, vault domains, secrets in logs/exports, capture CA), then every item passes.',
+         '[compat] Given the full compatibility corpus, then Postman parity results are 100 percent for supported features and the unsupported list is documented.',
+         '[e2e] Given a guest session, then every in-scope feature is usable (GR-02) — a scripted walkthrough of all epics as a guest.',
+         '[e2e] Given the UI, then no deferred feature is visible (GR-30), and no network call happens without a user action (GR-26).',
+         '[unit] Given `plan/tools/generate.py`, then the traceability shows zero uncovered in-scope requirements and every NFR verified.'],
+     tests=['[smoke] Release candidate smoke on six OS/architecture targets.'],
+     code=['Verification reports generated into `docs/verification/` from test outputs (no hand-written results).'],
+     tasks=['Performance verification per OS.', 'Accessibility audit.', 'Security review.', 'Compatibility corpus final run.', 'Guest-mode walkthrough.', 'Deferred-feature visibility and network silence check.', 'Final traceability report.'])
