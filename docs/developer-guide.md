@@ -33,3 +33,7 @@ The targets `test-integration`, `smoke`, `e2e`, `sonar` and `codegen` are added 
 - Every push to `develop` or `main`: the same tests on arm64 for Linux, Windows and macOS.
 - Versions of Node and tools come from `versions.json`; actions are pinned to commit SHAs.
 - The default branch requires the `gate` check and the pull request guard before merging.
+
+## Database migrations
+
+Migrations are numbered SQL strings owned by the package that needs the tables. Platform migrations use versions 1 to 99; each module takes a block of 100 (profiles 100 to 199, the next module 200 to 299, and so on). The composition root passes the platform migrations and every module's migrations to `migrate` in that order; applied migrations are never edited (the checksum is verified).

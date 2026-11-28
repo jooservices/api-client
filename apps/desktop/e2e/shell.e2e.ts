@@ -1,27 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { packagedExecutable } from './packaged.js';
-
-async function launch(userData: string): Promise<{ app: ElectronApplication; page: Page }> {
-  const app = await electron.launch({
-    executablePath: packagedExecutable('release-e2e'),
-    args: [`--user-data-dir=${userData}`],
-  });
-  const page = await app.firstWindow();
-  await page.waitForSelector('footer');
-  return { app, page };
-}
+import { expect, test } from '@playwright/test';
+import { exit, launch } from './launch.js';
 
 test('Given the development build, when it starts, then one window shows the shell regions and Help > About lists the versions', async () => {
-  const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'apic-e2e-')));
+  const { app, page } = await launch();
   expect(app.windows()).toHaveLength(1);
-  await expect(page.getByRole('banner')).toHaveText('API Client');
+  await page.getByRole('button', { name: 'Continue as guest' }).click();
+  await expect(page.getByRole('banner')).toContainText('API Client');
   await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
   await expect(page.getByRole('main')).toBeVisible();
-  await expect(page.getByRole('contentinfo')).toHaveText(/Version /);
+  await expect(page.getByRole('contentinfo')).toHaveText('Guest session');
   const about = await app.evaluate(async ({ dialog, Menu }) => {
     let message = '';
     dialog.showMessageBox = ((options: { message: string }) => {
@@ -37,11 +25,11 @@ test('Given the development build, when it starts, then one window shows the she
   expect(about).toMatch(/Node\.js 24\.\d+\.\d+/);
   expect(about).toMatch(/Chromium \d+/);
   expect(about).toMatch(/SQLite \d+\.\d+/);
-  await app.close();
+  await exit(app);
 });
 
 test('Given the renderer, when its web preferences are inspected, then it is isolated and sandboxed and navigation is denied', async () => {
-  const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'apic-e2e-')));
+  const { app, page } = await launch();
   const preferences = await app.evaluate(({ BrowserWindow }) =>
     (
       BrowserWindow.getAllWindows()[0]?.webContents as unknown as
@@ -69,21 +57,20 @@ test('Given the renderer, when its web preferences are inspected, then it is iso
     document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content'),
   );
   expect(csp).toContain("default-src 'none'");
-  await app.close();
+  await exit(app);
 });
 
 test('Given a second launch, when it starts, then the single-instance lock makes it exit and the first window keeps running', async () => {
-  const userData = mkdtempSync(join(tmpdir(), 'apic-e2e-'));
-  const { app } = await launch(userData);
+  const { app, userData } = await launch();
   const electronBinary = app.process().spawnfile;
   const second = spawnSync(electronBinary, [`--user-data-dir=${userData}`, '--no-sandbox'], { timeout: 30_000 });
   expect(second.status).toBe(0);
   expect(app.windows()).toHaveLength(1);
-  await app.close();
+  await exit(app);
 });
 
 test('Given the app at rest, when its network is observed for one minute, then no request leaves the app', async () => {
-  const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'apic-e2e-')));
+  const { app, page } = await launch();
   await app.evaluate(({ session }) => {
     const seen: string[] = [];
     (globalThis as { __requests?: string[] }).__requests = seen;
@@ -95,5 +82,5 @@ test('Given the app at rest, when its network is observed for one minute, then n
   await page.waitForTimeout(60_000);
   const requests = await app.evaluate(() => (globalThis as { __requests?: string[] }).__requests ?? []);
   expect(requests).toEqual([]);
-  await app.close();
+  await exit(app);
 });

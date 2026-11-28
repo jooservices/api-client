@@ -10,6 +10,7 @@ export function stageManifest(desktop) {
     version: desktop.version,
     description: desktop.description,
     author: desktop.author,
+    type: 'module',
     main: desktop.main,
     dependencies: { 'better-sqlite3': desktop.dependencies['better-sqlite3'] },
   };

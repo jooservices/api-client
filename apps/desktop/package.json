@@ -12,7 +12,10 @@
     "@api-client/ui": "workspace:*",
     "@api-client/storage": "workspace:*",
     "zod": "4.6.7",
-    "better-sqlite3": "13.2.0"
+    "better-sqlite3": "13.2.0",
+    "@api-client/profiles": "workspace:*",
+    "xstate": "5.33.4",
+    "@xstate/react": "6.1.0"
   },
   "devDependencies": {
     "@types/react": "19.3.3",

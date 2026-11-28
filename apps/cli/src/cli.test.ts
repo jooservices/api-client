@@ -3,8 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { migrate, platformMigrations } from '@api-client/storage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultDatabasePath, EXIT, EXIT_DESCRIPTIONS, run, type Runtime } from './index.js';
-import { normalizePlatform } from './database-path.js';
+import { EXIT, EXIT_DESCRIPTIONS, run, type Runtime } from './index.js';
 import { formatRecord } from './format.js';
 import { toGlobalOptions } from './global-options.js';
 
@@ -109,48 +108,6 @@ describe('apiclient db info', () => {
     const { rt, err } = runtime({ home: '/nonexistent-home' });
     await run(['db', 'info'], rt);
     expect(err.join('')).toContain(join('/nonexistent-home', '.local', 'share', 'api-client', 'api-client.db'));
-  });
-});
-
-describe('default database path', () => {
-  it('Given each platform, when resolved, then the conventional application data folder is used', () => {
-    const base = { home: '/h', env: {} };
-    expect(defaultDatabasePath({ ...base, platform: 'darwin' })).toBe(
-      join('/h', 'Library', 'Application Support', 'API Client', 'api-client.db'),
-    );
-    expect(defaultDatabasePath({ ...base, platform: 'linux' })).toBe(
-      join('/h', '.local', 'share', 'api-client', 'api-client.db'),
-    );
-    expect(defaultDatabasePath({ ...base, platform: 'win32' })).toBe(
-      join('/h', 'AppData', 'Roaming', 'API Client', 'api-client.db'),
-    );
-  });
-
-  it('Given XDG_DATA_HOME or APPDATA, when resolved, then they replace the home based folder', () => {
-    expect(defaultDatabasePath({ home: '/h', platform: 'linux', env: { XDG_DATA_HOME: '/x' } })).toBe(
-      join('/x', 'api-client', 'api-client.db'),
-    );
-    expect(defaultDatabasePath({ home: '/h', platform: 'win32', env: { APPDATA: '/a' } })).toBe(
-      join('/a', 'API Client', 'api-client.db'),
-    );
-  });
-
-  it('Given APICLIENT_DB, when resolved, then it wins; an empty value is ignored', () => {
-    expect(defaultDatabasePath({ home: '/h', platform: 'linux', env: { APICLIENT_DB: '/my.db' } })).toBe('/my.db');
-    expect(defaultDatabasePath({ home: '/h', platform: 'linux', env: { APICLIENT_DB: '' } })).toContain(
-      'api-client.db',
-    );
-  });
-});
-
-describe('platform names', () => {
-  it('Given the platforms Node reports, when normalized, then darwin and win32 stay and every other becomes linux', () => {
-    expect(['darwin', 'win32', 'linux', 'freebsd'].map((p) => normalizePlatform(p as NodeJS.Platform))).toEqual([
-      'darwin',
-      'win32',
-      'linux',
-      'linux',
-    ]);
   });
 });
 

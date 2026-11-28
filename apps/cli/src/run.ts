@@ -1,5 +1,5 @@
 import { Command, CommanderError } from 'commander';
-import { defaultDatabasePath, type PathEnvironment } from './database-path.js';
+import { defaultDatabasePath, type PathEnvironment } from '@api-client/storage';
 import { readDatabaseInfo } from './db-info.js';
 import { EXIT, type ExitCode } from './exit-codes.js';
 import { formatRecord } from './format.js';

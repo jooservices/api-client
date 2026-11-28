@@ -22,6 +22,7 @@ test('Given the desktop manifest, when staged, then only the native dependency i
     version: '1.0.0',
     description: 'd',
     author: 'a',
+    type: 'module',
     main: 'out/main/index.js',
     dependencies: { 'better-sqlite3': '13.2.0' },
   });
