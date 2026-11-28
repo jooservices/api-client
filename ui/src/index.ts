@@ -1,3 +1,4 @@
+export { CodeView, type CodeLanguage, type CodeViewProps } from './code-view.js';
 export { GuestBanner, type GuestBannerProps } from './banner.js';
 export { CHANGE_DELAY_MS, CodeEditor, type CodeEditorProps, type EditorLanguage } from './code-editor.js';
 export { Dialog, focusInitial, type DialogProps } from './dialog.js';
@@ -6,3 +7,5 @@ export { Menu, MenuButton, type ActionItem, type DisabledItem, type MenuItem } f
 export { AppShell, Resizer, type AppShellProps } from './shell.js';
 export { Tabs, methodColor, type TabView, type TabsProps } from './tabs.js';
 export { VirtualList, scrollToReveal, windowRange, type VirtualListProps, type WindowRange } from './virtual-list.js';
+export { Popover, type PopoverProps } from './popover.js';
+export { PREVIEW_POLICY, UntrustedFrame, previewDocument, type UntrustedFrameProps } from './untrusted-frame.js';

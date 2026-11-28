@@ -20,6 +20,8 @@ export interface HttpRequest {
   readonly params: readonly Param[];
   readonly pathVariables: readonly PathVariable[];
   readonly encodeUrlAutomatically: boolean;
+  /** False turns off certificate verification for this request only (a visible setting of the request). */
+  readonly verifyTls: boolean;
   /** The headers the user wrote (the Headers tab). */
   readonly headers: readonly Param[];
   /** Lower-case names of generated headers the user switched off. */
@@ -40,6 +42,7 @@ export function newHttpRequest(): HttpRequest {
     params: [],
     pathVariables: [],
     encodeUrlAutomatically: true,
+    verifyTls: true,
     headers: [],
     disabledGenerated: [],
     body: NO_BODY,
@@ -91,6 +94,10 @@ export function withName(request: HttpRequest, name: string): HttpRequest {
 
 export function withEncoding(request: HttpRequest, encodeUrlAutomatically: boolean): HttpRequest {
   return { ...request, encodeUrlAutomatically };
+}
+
+export function withVerifyTls(request: HttpRequest, verifyTls: boolean): HttpRequest {
+  return { ...request, verifyTls };
 }
 
 /** Switch request type: only before the first save. */

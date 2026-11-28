@@ -3,6 +3,7 @@ import type { Router } from '@api-client/ipc';
 import type { BodyIo } from '@api-client/requests';
 import {
   executionCancelChannel,
+  executionReadBodyChannel,
   executionSaveBodyChannel,
   executionSendChannel,
   filesChooseChannel,
@@ -23,7 +24,7 @@ export interface ExecutionHost extends BodyIo {
 
 /** Registers send, cancel and save-body behind the router; bodies stay in the temp folder until they are saved. */
 export function registerExecution(router: Router, executor: ExecutorClient, host: ExecutionHost): void {
-  const bodies = new Map<string, string>();
+  const bodies = new Map<string, { readonly file: string; readonly sizeBytes: number }>();
   router.register(executionSendChannel, async (message) => {
     const prepared = await tryPrepareSend(message, host);
     if ('failure' in prepared) {
@@ -36,7 +37,7 @@ export function registerExecution(router: Router, executor: ExecutorClient, host
       host.emit(input.requestId, event);
     });
     if (result.response === undefined) return result as Omit<ExecutionResult, 'response'>;
-    bodies.set(result.requestId, result.response.bodyFile);
+    bodies.set(result.requestId, { file: result.response.bodyFile, sizeBytes: result.response.sizeBytes });
     return { ...result, response: { ...result.response, headers: [...result.response.headers] } };
   });
   router.register(filesChooseChannel, async ({ multiple }) => ({ paths: await host.chooseFiles(multiple) }));
@@ -44,11 +45,17 @@ export function registerExecution(router: Router, executor: ExecutorClient, host
     Promise.resolve({ cancelled: executor.cancel(requestId) }),
   );
   router.register(executionSaveBodyChannel, async ({ requestId }) => {
-    const from = bodies.get(requestId);
+    const from = bodies.get(requestId)?.file;
     if (from === undefined) return { saved: false };
     const to = await host.chooseSavePath();
     if (to === undefined) return { saved: false };
     await host.copyFile(from, to);
     return { saved: true };
+  });
+  router.register(executionReadBodyChannel, async ({ requestId, maxBytes }) => {
+    const body = bodies.get(requestId);
+    if (body === undefined) return { status: 'missing' as const };
+    if (body.sizeBytes > maxBytes) return { status: 'tooLarge' as const, sizeBytes: body.sizeBytes };
+    return { status: 'ok' as const, bytes: await host.readFile(body.file) };
   });
 }

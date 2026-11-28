@@ -12,6 +12,7 @@ export interface SendInput {
   readonly timeoutMs?: number;
   /** The request body as bytes; the caller supplies Content-Type and Content-Length as headers. */
   readonly body?: Uint8Array;
+  readonly verifyTls?: boolean;
 }
 
 export interface PrepareStage {
@@ -32,6 +33,7 @@ export function snapshotOf(input: SendInput): ExecutionContext {
     headers: (input.headers ?? []).map((header) => ({ ...header })),
     timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     ...(input.body === undefined ? {} : { body: input.body }),
+    ...(input.verifyTls === undefined ? {} : { verifyTls: input.verifyTls }),
   };
 }
 

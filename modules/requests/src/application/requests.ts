@@ -2,6 +2,7 @@ import {
   newHttpRequest,
   withBody,
   withEncoding,
+  withVerifyTls,
   withGeneratedHeader,
   withHeaders,
   withMethod,
@@ -39,10 +40,16 @@ export type DraftChange =
   | { readonly kind: 'body'; readonly body: Body }
   | { readonly kind: 'method'; readonly method: string }
   | { readonly kind: 'name'; readonly name: string }
-  | { readonly kind: 'encoding'; readonly encodeUrlAutomatically: boolean };
+  | { readonly kind: 'encoding'; readonly encodeUrlAutomatically: boolean }
+  | { readonly kind: 'verifyTls'; readonly verifyTls: boolean };
 
-/** Update request draft: one entry point for every edit of the request builder. */
-export function updateRequestDraft(request: HttpRequest, change: DraftChange): HttpRequest {
+type ContentChange = Extract<
+  DraftChange,
+  { kind: 'url' | 'params' | 'pathVariables' | 'headers' | 'generatedHeader' | 'body' }
+>;
+
+/** The edits of what the request sends: address, parameters, headers and body. */
+function updateContent(request: HttpRequest, change: ContentChange): HttpRequest {
   switch (change.kind) {
     case 'url':
       return withUrl(request, change.url);
@@ -56,13 +63,39 @@ export function updateRequestDraft(request: HttpRequest, change: DraftChange): H
       return withGeneratedHeader(request, change.name, change.disabled);
     case 'body':
       return withBody(request, change.body);
+  }
+}
+
+type SettingsChange = Exclude<DraftChange, ContentChange>;
+
+const CONTENT_KINDS: ReadonlySet<string> = new Set([
+  'url',
+  'params',
+  'pathVariables',
+  'headers',
+  'generatedHeader',
+  'body',
+]);
+
+const isContent = (change: DraftChange): change is ContentChange => CONTENT_KINDS.has(change.kind);
+
+/** The edits of the settings of the request: name, method, encoding and certificate verification. */
+function updateSettings(request: HttpRequest, change: SettingsChange): HttpRequest {
+  switch (change.kind) {
     case 'method':
       return withMethod(request, change.method);
     case 'name':
       return withName(request, change.name);
     case 'encoding':
       return withEncoding(request, change.encodeUrlAutomatically);
+    case 'verifyTls':
+      return withVerifyTls(request, change.verifyTls);
   }
+}
+
+/** Update request draft: one entry point for every edit of the request builder. */
+export function updateRequestDraft(request: HttpRequest, change: DraftChange): HttpRequest {
+  return isContent(change) ? updateContent(request, change) : updateSettings(request, change);
 }
 
 /** Switch request type: refused after the first save. */

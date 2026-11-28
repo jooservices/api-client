@@ -1,6 +1,7 @@
 import type { Invoke } from '@api-client/ipc';
 import { useMachine } from '@xstate/react';
 import { useEffect, useMemo, type ReactNode } from 'react';
+import { localEngine, type Engine } from './features/response/engine.js';
 import { createProfilesApi } from './features/profiles/api.js';
 import { createMethodsApi } from './features/request/api.js';
 import { createCollectionsApi } from './features/collections/api.js';
@@ -19,7 +20,14 @@ export interface Bridge {
 }
 
 /** The window: start screen, recovery prompt or the workbench of the session. */
-export function App({ bridge }: { readonly bridge: Bridge }): ReactNode {
+export function App({
+  bridge,
+  engine = localEngine,
+}: {
+  readonly bridge: Bridge;
+  /** Formats and filters bodies; the window passes one that runs in a worker. */
+  readonly engine?: Engine;
+}): ReactNode {
   const profiles = useMemo(() => createProfilesApi(bridge.invoke), [bridge]);
   const methods = useMemo(() => createMethodsApi(bridge.invoke), [bridge]);
   const workspaces = useMemo(() => createWorkspacesApi(bridge.invoke), [bridge]);
@@ -45,6 +53,7 @@ export function App({ bridge }: { readonly bridge: Bridge }): ReactNode {
       methods={methods}
       workspaces={workspaces}
       execution={execution}
+      engine={engine}
       presets={presets}
       collections={collections}
     />

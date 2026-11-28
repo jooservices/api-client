@@ -8,6 +8,11 @@ import { describeRun } from '../features/request/run-status.js';
 import { MainWindow } from './main-window.js';
 import { unavailableExecution } from './use-executions.js';
 
+const must = <T,>(value: T | null | undefined): T => {
+  if (value === null || value === undefined) throw new Error('Expected a value.');
+  return value;
+};
+
 afterEach(cleanup);
 
 const response = {
@@ -18,6 +23,7 @@ const response = {
   sizeBytes: 2048,
   totalMs: 12,
   bodyFile: '/tmp/x',
+  timings: {},
 };
 const done: ExecutionResultMessage = { requestId: 'x', outcome: 'completed', response };
 
@@ -32,7 +38,7 @@ interface Fake {
 }
 
 /** An API whose requests stay in flight until the test finishes them. */
-function fake(): Fake {
+function fake(body?: string): Fake {
   const sent: Fake['sent'] = [];
   const cancelled: string[] = [];
   const chosen: boolean[] = [];
@@ -61,6 +67,10 @@ function fake(): Fake {
         chosen.push(multiple);
         return Promise.resolve(['/files/upload.bin']);
       },
+      readBody: () =>
+        Promise.resolve(
+          body === undefined ? { status: 'missing' } : { status: 'ok', bytes: new TextEncoder().encode(body) },
+        ),
       onProgress: (next) => {
         listener = next;
         return () => undefined;
@@ -202,6 +212,7 @@ describe('Send, Cancel and Send and Download', () => {
     expect(await unavailableExecution.cancel('r')).toBe(false);
     expect(await unavailableExecution.saveBody('r')).toBe(false);
     expect(await unavailableExecution.chooseFiles(true)).toEqual([]);
+    expect(await unavailableExecution.readBody('r', 1)).toEqual({ status: 'missing' });
     const stop = unavailableExecution.onProgress(() => undefined);
     expect(typeof stop).toBe('function');
     stop();
@@ -299,6 +310,46 @@ describe('sending a body', () => {
   });
 });
 
+describe('response in the window', () => {
+  it('Given a certificate error, when Disable SSL verification is chosen, then the request is changed, shows it and is sent again without verification', async () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('https://self-signed.test/');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(f.sent[0]).toMatchObject({ verifyTls: true });
+    f.finish(0, {
+      requestId: 'x',
+      outcome: 'failed',
+      error: { kind: 'tls', message: 'x', code: 'DEPTH_ZERO_SELF_SIGNED_CERT' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Disable SSL verification for this request' }));
+    expect(f.sent).toHaveLength(2);
+    expect(f.sent[1]).toMatchObject({ verifyTls: false });
+    expect(screen.getByText('SSL certificate verification is off for this request.')).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Verify the SSL certificate' }).checked).toBe(false);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Verify the SSL certificate' }));
+    expect(screen.queryByText('SSL certificate verification is off for this request.')).toBeNull();
+  });
+
+  it('Given a link in a response body, when it is clicked, then it opens as a new GET request in a new tab', async () => {
+    const f = fake('see https://example.com/next now');
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    f.finish(0, done);
+    await waitFor(() => {
+      expect(document.querySelector('.cm-link')).not.toBeNull();
+    });
+    fireEvent.click(must(document.querySelector('.cm-link')));
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
+        'https://example.com/next',
+      );
+    });
+    expect(screen.getAllByRole('tab').length).toBeGreaterThan(1);
+  });
+});
+
 describe('execution api', () => {
   it('Given the bridge, when calling send, cancel and saveBody, then they go over the channels and answers are unwrapped', async () => {
     const calls: string[] = [];
@@ -322,6 +373,17 @@ describe('execution api', () => {
     expect(await api.saveBody('r')).toBe(false);
     expect(await api.chooseFiles(true)).toEqual(['/a.txt']);
     expect(calls).toEqual(['execution.send', 'execution.cancel', 'execution.saveBody', 'files.choose']);
+  });
+
+  it('Given the bridge, when a body is read, then the bytes or the size come back as the channel says', async () => {
+    const replies = [
+      { status: 'ok', bytes: new Uint8Array([104, 105]) },
+      { status: 'tooLarge', sizeBytes: 9 },
+    ];
+    const invoke: Invoke = () => Promise.resolve({ ok: true, value: replies.shift() });
+    const api = createExecutionApi({ invoke });
+    expect(await api.readBody('r', 100)).toEqual({ status: 'ok', bytes: new Uint8Array([104, 105]) });
+    expect(await api.readBody('r', 1)).toEqual({ status: 'tooLarge', sizeBytes: 9 });
   });
 
   it('Given a bridge with and without events, when listening, then messages are unpacked and without events nothing is listened to', () => {

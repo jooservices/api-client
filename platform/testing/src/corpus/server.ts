@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { fixture } from './fixtures.js';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -50,25 +51,57 @@ const echo = (request: IncomingMessage, response: ServerResponse, url: URL, body
   );
 };
 
-/** One handler per path; anything else is echoed. */
-async function route(request: IncomingMessage, response: ServerResponse, url: URL, body: string): Promise<void> {
-  if (url.pathname === '/digest' && !(request.headers.authorization ?? '').startsWith('Digest ')) {
-    digestChallenge(response);
-  } else if (url.pathname === '/redirect') {
+const sendFixture = (request: IncomingMessage, response: ServerResponse, url: URL): void => {
+  const found = fixture(
+    url.pathname.slice('/fixture/'.length),
+    String(request.headers.host),
+    Number(url.searchParams.get('mb') ?? '1'),
+  );
+  response.writeHead(found === undefined ? 404 : 200, { 'content-type': found?.type ?? 'text/plain' });
+  response.end(found?.body ?? 'No such fixture');
+};
+
+interface Exchange {
+  readonly request: IncomingMessage;
+  readonly response: ServerResponse;
+  readonly url: URL;
+  readonly body: string;
+}
+
+const delayed = ({ request, response, url, body }: Exchange): void => {
+  setTimeout(
+    () => {
+      echo(request, response, url, body);
+    },
+    Number(url.searchParams.get('ms') ?? '100'),
+  );
+};
+
+const cookie = ({ request, response, url, body }: Exchange): void => {
+  response.setHeader('set-cookie', ['session=abc123; Path=/']);
+  echo(request, response, url, body);
+};
+
+const HANDLERS: Readonly<Record<string, (exchange: Exchange) => void | Promise<void>>> = {
+  '/redirect': ({ response }) => {
     redirect(response);
-  } else if (url.pathname === '/stream') {
-    await streamMegabytes(response, Number(url.searchParams.get('mb') ?? '1'));
-  } else if (url.pathname === '/delay') {
-    setTimeout(
-      () => {
-        echo(request, response, url, body);
-      },
-      Number(url.searchParams.get('ms') ?? '100'),
-    );
-  } else {
-    if (url.pathname === '/cookie') response.setHeader('set-cookie', ['session=abc123; Path=/']);
-    echo(request, response, url, body);
-  }
+  },
+  '/stream': ({ response, url }) => streamMegabytes(response, Number(url.searchParams.get('mb') ?? '1')),
+  '/delay': delayed,
+  '/cookie': cookie,
+};
+
+const isDigestChallenge = ({ request, url }: Exchange): boolean =>
+  url.pathname === '/digest' && !(request.headers.authorization ?? '').startsWith('Digest ');
+
+/** One handler per path; anything else is echoed. */
+async function route(exchange: Exchange): Promise<void> {
+  const { request, response, url, body } = exchange;
+  const handler = HANDLERS[url.pathname];
+  if (isDigestChallenge(exchange)) digestChallenge(response);
+  else if (url.pathname.startsWith('/fixture/')) sendFixture(request, response, url);
+  else if (handler === undefined) echo(request, response, url, body);
+  else await handler(exchange);
 }
 
 /** A local HTTP server with the few behaviours the corpus needs: echo, digest challenge, cookies, delay and redirect. */
@@ -79,7 +112,7 @@ export async function startCorpusServer(): Promise<CorpusServer> {
       const url = new URL(String(request.url), 'http://localhost');
       for (const resolve of waiting.get(url.pathname) ?? []) resolve();
       waiting.delete(url.pathname);
-      await route(request, response, url, await read(request));
+      await route({ request, response, url, body: await read(request) });
     })();
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

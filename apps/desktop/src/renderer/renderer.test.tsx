@@ -59,6 +59,7 @@ const START: SessionSnapshot = { state: 'start', abandoned: 0 };
 describe('start flow', () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     document.body.innerHTML = '';
     vi.resetModules();
   });
@@ -179,6 +180,17 @@ describe('start flow', () => {
   it('Given a root element, when the entry runs, then the app is mounted into it', async () => {
     document.body.innerHTML = '<div id="root"></div>';
     window.apiClient = fake(START).bridge;
+    vi.stubGlobal(
+      'Worker',
+      class {
+        public postMessage(): void {
+          return undefined;
+        }
+        public addEventListener(): void {
+          return undefined;
+        }
+      },
+    );
     await import('./main.js');
     expect(await screen.findByRole('button', { name: 'Continue as guest' })).toBeTruthy();
   });

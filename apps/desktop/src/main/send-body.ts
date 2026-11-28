@@ -18,12 +18,13 @@ function bodyHeaders(serialized: SerializedBody | undefined, generated: SendInpu
  * main process) and the headers that the body sets are added.
  */
 export async function prepareSend(message: SendInputMessage, io: BodyIo): Promise<SendInput> {
-  const { body, generated, headers, timeoutMs, ...rest } = message;
+  const { body, generated, headers, timeoutMs, verifyTls, ...rest } = message;
   const serialized = body === undefined ? undefined : await serializeBody(body, io);
   return {
     ...rest,
     headers: [...headers, ...bodyHeaders(serialized, generated)],
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    ...(verifyTls === undefined ? {} : { verifyTls }),
     ...(serialized === undefined ? {} : { body: serialized.bytes }),
   };
 }

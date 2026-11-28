@@ -72,6 +72,10 @@ describe('pipeline', () => {
     const context = snapshotOf({ requestId: 'r', method: 'GET', url: 'http://x', headers });
     headers[0] = { name: 'a', value: '2' };
     expect(context).toMatchObject({ protocol: 'http', timeoutMs: 0, headers: [{ name: 'a', value: '1' }] });
+    expect(snapshotOf({ requestId: 'r', method: 'GET', url: 'u' })).not.toHaveProperty('verifyTls');
+    expect(snapshotOf({ requestId: 'r', method: 'GET', url: 'u', verifyTls: false })).toMatchObject({
+      verifyTls: false,
+    });
     expect(snapshotOf({ requestId: 'r', method: 'GET', url: 'u', protocol: 'ws', timeoutMs: 5 })).toMatchObject({
       protocol: 'ws',
       timeoutMs: 5,
@@ -147,6 +151,37 @@ describe('SendRequest', () => {
     });
     expect(readFileSync(result.response?.bodyFile ?? '', 'utf8')).toBe('hello world');
     expect(recorded).toEqual([result]);
+  });
+
+  it('Given timing events and network information, when sent, then the summary carries the cumulative timings and the network', async () => {
+    const network = { remoteAddress: '1.2.3.4:443', tlsProtocol: 'TLSv1.3' };
+    const result = await sender(
+      scripted([
+        { type: 'started', method: 'GET', url: 'u', headers: [] },
+        { type: 'timing', phase: 'dns', ms: 2 },
+        { type: 'timing', phase: 'connect', ms: 5 },
+        { type: 'timing', phase: 'tls', ms: 20 },
+        {
+          type: 'headers',
+          statusCode: 200,
+          statusMessage: 'OK',
+          httpVersion: '1.1',
+          headers: [],
+          firstByteMs: 30,
+          network,
+        },
+        { type: 'chunk', bytes: Buffer.from('x') },
+        { type: 'completed', totalMs: 40, sizeBytes: 1 },
+      ]),
+    ).execute(input());
+    expect(result.response).toMatchObject({ timings: { dnsMs: 2, connectMs: 5, tlsMs: 20, firstByteMs: 30 }, network });
+  });
+
+  it('Given an error event with a code, when sent, then the result keeps the code; without a code there is none', async () => {
+    const failed = await sender(
+      scripted([{ type: 'error', kind: 'tls', message: 'x', code: 'CERT_HAS_EXPIRED' }]),
+    ).execute(input());
+    expect(failed.error).toEqual({ kind: 'tls', message: 'x', code: 'CERT_HAS_EXPIRED' });
   });
 
   it('Given no listener and no recorder, when sent, then it still completes', async () => {

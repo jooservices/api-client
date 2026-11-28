@@ -15,6 +15,30 @@ const sendInput = z.object({
   body: bodySchema.optional(),
   /** Whether the main process adds the Content-Type and the Content-Length of the body (the user did not set them). */
   generated: z.object({ contentType: z.boolean(), contentLength: z.boolean() }).optional(),
+  verifyTls: z.boolean().optional(),
+});
+
+const network = z.object({
+  localAddress: z.string().optional(),
+  remoteAddress: z.string().optional(),
+  tlsProtocol: z.string().optional(),
+  cipher: z.string().optional(),
+  certificate: z
+    .object({
+      subject: z.string(),
+      issuer: z.string(),
+      validFrom: z.string(),
+      validTo: z.string(),
+      fingerprint: z.string(),
+    })
+    .optional(),
+});
+
+const timings = z.object({
+  dnsMs: z.number().optional(),
+  connectMs: z.number().optional(),
+  tlsMs: z.number().optional(),
+  firstByteMs: z.number().optional(),
 });
 
 const result = z.object({
@@ -29,9 +53,11 @@ const result = z.object({
       sizeBytes: z.number(),
       totalMs: z.number(),
       bodyFile: z.string(),
+      timings,
+      network: network.optional(),
     })
     .optional(),
-  error: z.object({ kind, message: z.string() }).optional(),
+  error: z.object({ kind, message: z.string(), code: z.string().optional() }).optional(),
 });
 
 /** Sends a request; the reply comes when the response is complete, failed or cancelled. */
@@ -58,11 +84,26 @@ export const filesChooseChannel = defineChannel(
   z.object({ paths: z.array(z.string()) }),
 );
 
+/**
+ * Reads the body of a finished request for the viewer. A body larger than `maxBytes` is not read: the viewer then
+ * offers to raise the limit for this request, to save the body to a file, or to leave it.
+ */
+export const executionReadBodyChannel = defineChannel(
+  'execution.readBody',
+  z.object({ requestId: z.string(), maxBytes: z.number().int().positive() }),
+  z.discriminatedUnion('status', [
+    z.object({ status: z.literal('ok'), bytes: z.custom<Uint8Array>((value) => value instanceof Uint8Array) }),
+    z.object({ status: z.literal('tooLarge'), sizeBytes: z.number() }),
+    z.object({ status: z.literal('missing') }),
+  ]),
+);
+
 export const executionChannels = [
   executionSendChannel,
   executionCancelChannel,
   executionSaveBodyChannel,
   filesChooseChannel,
+  executionReadBodyChannel,
 ] as const;
 
 /** Pushed to the renderer while a request runs (started, timing, headers, completed, error, cancelled). */
@@ -70,3 +111,4 @@ export const EXECUTION_EVENT = 'execution.event';
 
 export type SendInputMessage = z.infer<typeof sendInput>;
 export type ExecutionResultMessage = z.infer<typeof result>;
+export type ReadBodyReply = z.infer<(typeof executionReadBodyChannel)['response']>;

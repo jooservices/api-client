@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { FlowProps } from './flow.js';
 import type { MethodsApi } from '../request/api.js';
 import type { ExecutionApi } from '../request/execution-api.js';
+import type { Engine } from '../response/engine.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import { MainWindow } from '../../shell/main-window.js';
 import type { CollectionsApi } from '../collections/api.js';
@@ -20,12 +21,14 @@ export function Workbench({
   methods,
   workspaces,
   execution,
+  engine,
   presets,
   collections,
 }: Pick<FlowProps, 'state' | 'send'> & {
   readonly methods: MethodsApi;
   readonly workspaces: WorkspacesApi;
   readonly execution: ExecutionApi;
+  readonly engine: Engine;
   readonly presets: PresetsApi;
   readonly collections: CollectionsApi;
 }): ReactNode {
@@ -48,6 +51,7 @@ export function Workbench({
       <MainWindow
         methods={methods}
         execution={execution}
+        engine={engine}
         presets={presets}
         banner={banner}
         sessionLabel={guest ? 'Guest session' : (state.context.snapshot.profile?.name ?? '')}
