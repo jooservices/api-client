@@ -56,7 +56,7 @@ describe('URL parser and serializer', () => {
   });
 
   it('Given text with a line break, when parsed, then it is kept whole as the host and restored unchanged', () => {
-    expect(serializeUrl(parseUrl('a\nb'))).toBe('a\nb');
+    expect(serializeUrl(parseUrl('http://h#a\nb'))).toBe('http://h#a\nb');
   });
 
   it('Given a full URL, when parsed, then every component is found', () => {
@@ -85,6 +85,10 @@ describe('URL encoding', () => {
     expect(encodeUrl('http://us er:p@ss@h ost/a b/c%20d/é?q=a b&r={x}#fr ag')).toBe(
       'http://us%20er:p%40ss@h ost/a%20b/c%20d/%C3%A9?q=a%20b&r=%7Bx%7D#fr%20ag',
     );
+  });
+
+  it('Given a URL with only a host and a path, when encoded, then components that are absent stay absent', () => {
+    expect(encodeUrl('http://h/a b')).toBe('http://h/a%20b');
   });
 
   it('Given variables, percent escapes and path variables, when encoded, then they are left alone and encoding twice changes nothing', () => {

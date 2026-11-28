@@ -263,6 +263,9 @@ importers:
       '@api-client/profiles':
         specifier: workspace:*
         version: link:../../modules/profiles
+      '@api-client/requests':
+        specifier: workspace:*
+        version: link:../../modules/requests
       '@api-client/storage':
         specifier: workspace:*
         version: link:../../platform/storage

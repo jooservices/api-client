@@ -20,8 +20,8 @@ export function parseUrl(text: string): UrlParts {
   return {
     scheme: match[1],
     userinfo: match[2],
-    host: match[3] ?? '',
-    path: match[4] ?? '',
+    host: String(match[3]),
+    path: String(match[4]),
     query: match[5],
     fragment: match[6],
   };

@@ -14,7 +14,7 @@ test('Given no profile is signed in, when the app starts, then the start screen 
 test('Given Continue as guest, when it is chosen, then a request tab and the guest banner appear, the session is a temporary profile with no stored key, and the banner can be hidden', async () => {
   const { app, page, databasePath } = await launch();
   await page.getByRole('button', { name: 'Continue as guest' }).click();
-  await expect(page.getByRole('tab', { name: 'New Request' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Untitled Request' })).toBeVisible();
   const banner = page.getByRole('region', { name: 'Guest session' });
   await expect(banner).toBeVisible();
   expect(rows(databasePath, 'SELECT is_temporary AS flag, name FROM profile')).toEqual([{ flag: 1, name: 'Guest' }]);
@@ -27,7 +27,7 @@ test('Given Continue as guest, when it is chosen, then a request tab and the gue
 test('Given a guest session, when the window is closed, then the dialog offers its five choices, Cancel keeps the session and Discard deletes it and closes the app', async () => {
   const { app, page, databasePath } = await launch();
   await page.getByRole('button', { name: 'Continue as guest' }).click();
-  await expect(page.getByRole('tab', { name: 'New Request' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Untitled Request' })).toBeVisible();
   const close = (): Promise<void> => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
   await close();
   const dialog = page.getByRole('dialog', { name: 'Close the guest session?' });
@@ -63,7 +63,7 @@ test('Given an abandoned guest session, when the user recovers it, then the work
   const first = await crashWithGuestSession();
   const second = await launch(first);
   await second.page.getByRole('button', { name: 'Recover' }).click();
-  await expect(second.page.getByRole('tab', { name: 'New Request' })).toBeVisible();
+  await expect(second.page.getByRole('tab', { name: 'Untitled Request' })).toBeVisible();
   await exit(second.app);
 });
 
@@ -72,7 +72,7 @@ test('Given only the keyboard, when the start screen and the close dialog are us
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Continue as guest' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('tab', { name: 'New Request' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Untitled Request' })).toBeVisible();
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
   const dialog = page.getByRole('dialog', { name: 'Close the guest session?' });
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();

@@ -4,7 +4,7 @@ import { exit, launch } from './launch.js';
 async function guestWindow(): Promise<Awaited<ReturnType<typeof launch>>> {
   const launched = await launch();
   await launched.page.getByRole('button', { name: 'Continue as guest' }).click();
-  await launched.page.getByRole('tab', { name: /New Request/ }).waitFor();
+  await launched.page.getByRole('tab', { name: /Untitled Request/ }).waitFor();
   return launched;
 }
 

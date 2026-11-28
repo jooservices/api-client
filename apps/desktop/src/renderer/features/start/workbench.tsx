@@ -1,11 +1,16 @@
 import { GuestBanner } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { FlowProps } from './flow.js';
+import type { MethodsApi } from '../request/api.js';
 import { MainWindow } from '../../shell/main-window.js';
 import { CloseDialog } from './screens.js';
 
 /** The window of a session: the guest banner only for guests, and the close dialog while a close is requested. */
-export function Workbench({ state, send }: Pick<FlowProps, 'state' | 'send'>): ReactNode {
+export function Workbench({
+  state,
+  send,
+  methods,
+}: Pick<FlowProps, 'state' | 'send'> & { readonly methods: MethodsApi }): ReactNode {
   const guest = state.context.snapshot.state !== 'signedIn';
   const banner =
     state.context.bannerCollapsed || !guest ? null : (
@@ -20,6 +25,7 @@ export function Workbench({ state, send }: Pick<FlowProps, 'state' | 'send'>): R
   return (
     <>
       <MainWindow
+        methods={methods}
         banner={banner}
         sessionLabel={guest ? 'Guest session' : (state.context.snapshot.profile?.name ?? '')}
       />

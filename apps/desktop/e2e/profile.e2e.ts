@@ -25,7 +25,7 @@ async function createProfile(page: Page, username: string, password: string, dis
   const key = (await page.getByTestId('recovery-key').textContent({ timeout: SLOW.timeout })) ?? '';
   await page.getByLabel('I saved my recovery key').check();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('tab', { name: 'New Request' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Untitled Request' })).toBeVisible();
   return key;
 }
 

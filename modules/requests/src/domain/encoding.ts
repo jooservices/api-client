@@ -9,34 +9,30 @@ export const ALLOWED = {
   fragment: `${UNRESERVED}${SUB_DELIMS}:@/?`,
 } as const;
 
-const PERCENT_ESCAPE = /^%[0-9A-Fa-f]{2}/;
-const VARIABLE = /^\{\{[^{}]*\}\}/;
-
 function encodeCharacter(character: string): string {
   return [...new TextEncoder().encode(character)]
     .map((byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`)
     .join('');
 }
 
+// Splitting on a capturing group puts the parts to keep at the odd positions.
+const KEEP = /(%[0-9A-Fa-f]{2}|\{\{[^{}]*\}\})/;
+
 /**
  * Percent-encodes what the component does not allow. Existing `%XX` escapes and `{{variables}}` are left alone, so
  * encoding twice gives the same result.
  */
 export function encodeComponent(text: string, allowed: string): string {
-  let result = '';
-  let rest = text;
-  while (rest.length > 0) {
-    const kept = PERCENT_ESCAPE.exec(rest) ?? VARIABLE.exec(rest);
-    if (kept !== null) {
-      result += kept[0];
-      rest = rest.slice(kept[0].length);
-      continue;
-    }
-    const character = String.fromCodePoint(rest.codePointAt(0) ?? 0);
-    result += allowed.includes(character) ? character : encodeCharacter(character);
-    rest = rest.slice(character.length);
-  }
-  return result;
+  return text
+    .split(KEEP)
+    .map((part, index) =>
+      index % 2 === 1
+        ? part
+        : Array.from(part, (character) => (allowed.includes(character) ? character : encodeCharacter(character))).join(
+            '',
+          ),
+    )
+    .join('');
 }
 
 /** The right-click action "EncodeURIComponent" on selected text. */
