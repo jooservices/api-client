@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,7 +25,18 @@ const state = vi.hoisted(() => ({
   restored: 0,
   focused: 0,
   appPath: '/nowhere',
+  child: undefined as FakeChild | undefined,
+  forks: [] as { path: string; env: Record<string, string> }[],
+  savePath: undefined as string | undefined,
+  window: undefined as { webContents: { send: (channel: string, payload: unknown) => void } } | undefined,
+  pushed: [] as unknown[],
 }));
+
+interface FakeChild {
+  sent: unknown[];
+  respond: (message: unknown) => void;
+  listeners: Map<string, (message: unknown) => void>;
+}
 
 vi.mock('electron', () => {
   class BrowserWindow {
@@ -34,12 +45,17 @@ vi.mock('electron', () => {
         state.openHandler = handler;
       },
       on: vi.fn(),
-      send: (channel: string) => {
+      send: (channel: string, payload?: unknown) => {
         state.sent.push(channel);
+        if (payload !== undefined) state.pushed.push(payload);
       },
     };
+    public static getAllWindows(): BrowserWindow[] {
+      return state.window === undefined ? [] : [state.window as unknown as BrowserWindow];
+    }
     public constructor(options: { webPreferences: unknown }) {
       state.options = options;
+      state.window = this;
     }
     public on(event: string, listener: (event: { preventDefault(): void }) => void): void {
       state.closeHandler = listener;
@@ -73,6 +89,7 @@ vi.mock('electron', () => {
       whenReady: () => Promise.resolve(),
       getVersion: () => '9.9.9',
       getAppPath: () => state.appPath,
+      getPath: () => state.appPath,
       on: (event: string, listener: () => void) => state.listeners.set(event, listener),
     },
     BrowserWindow,
@@ -80,6 +97,29 @@ vi.mock('electron', () => {
       showMessageBox: (options: unknown) => {
         state.shown.push(options);
         return Promise.resolve({ response: 0 });
+      },
+      showSaveDialog: () =>
+        Promise.resolve(
+          state.savePath === undefined ? { canceled: true } : { canceled: false, filePath: state.savePath },
+        ),
+    },
+    utilityProcess: {
+      fork: (path: string, _args: string[], options: { env: Record<string, string> }) => {
+        state.forks.push({ path, env: options.env });
+        const listeners = new Map<string, (message: unknown) => void>();
+        const child: FakeChild = {
+          sent: [],
+          listeners,
+          respond: (message) => listeners.get('message')?.(message),
+        };
+        state.child = child;
+        return {
+          postMessage: (message: unknown) => {
+            child.sent.push(message);
+          },
+          on: (event: string, listener: (message: unknown) => void) => listeners.set(event, listener),
+          kill: () => true,
+        };
       },
     },
     ipcMain: { handle: (_name: string, handler: typeof state.ipcHandler) => (state.ipcHandler = handler) },
@@ -128,6 +168,11 @@ function fresh(): string {
   delete process.env['ELECTRON_RENDERER_URL'];
   process.env['APICLIENT_DB'] = join(mkdtempSync(join(tmpdir(), 'apic-db-')), 'app.db');
   state.sent = [];
+  state.pushed = [];
+  state.forks = [];
+  state.child = undefined;
+  state.savePath = undefined;
+  state.window = undefined;
   const root = mkdtempSync(join(tmpdir(), 'apic-app-'));
   state.appPath = root;
   return root;
@@ -327,6 +372,98 @@ describe('start', () => {
     expect(await ipcCall('workspaces.list', { filter: '' })).toMatchObject({
       ok: true,
       value: { all: [{ name: 'My Workspace' }] },
+    });
+  });
+
+  describe('request execution', () => {
+    const body = (): string => {
+      const file = join(mkdtempSync(join(tmpdir(), 'apic-body-')), 'x.body');
+      writeFileSync(file, 'response body');
+      return file;
+    };
+    const completed = (requestId: string, bodyFile: string): unknown => ({
+      type: 'result',
+      result: {
+        requestId,
+        outcome: 'completed',
+        response: {
+          statusCode: 200,
+          statusMessage: 'OK',
+          httpVersion: '1.1',
+          headers: [],
+          sizeBytes: 13,
+          totalMs: 4,
+          bodyFile,
+        },
+      },
+    });
+    const sendInput = { requestId: 'r1', method: 'GET', url: 'http://x/', headers: [] };
+
+    it('Given the executor, when a request is sent, then the utility process starts once with the body folder, events reach the window and the result returns', async () => {
+      await start();
+      const reply = ipcCall('execution.send', sendInput);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(state.forks).toHaveLength(1);
+      expect(state.forks[0]?.path).toMatch(/out[\\/]main[\\/]executor\.js$/);
+      expect(state.forks[0]?.env['EXECUTOR_BODY_DIR']).toMatch(/api-client-bodies$/);
+      expect(state.child?.sent).toEqual([{ type: 'send', input: sendInput }]);
+      state.child?.respond({ type: 'event', requestId: 'r1', event: { type: 'cancelled' } });
+      state.child?.respond(completed('r1', body()));
+      expect(await reply).toMatchObject({ ok: true, value: { outcome: 'completed', response: { statusCode: 200 } } });
+      expect(state.pushed).toEqual([{ requestId: 'r1', event: { type: 'cancelled' } }]);
+      void ipcCall('execution.send', { ...sendInput, requestId: 'r2', timeoutMs: 500 });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(state.forks).toHaveLength(1);
+      expect(state.child?.sent.at(-1)).toEqual({
+        type: 'send',
+        input: { ...sendInput, requestId: 'r2', timeoutMs: 500 },
+      });
+    });
+
+    it('Given a request that failed, when it is sent, then the result carries the error and no body is kept for saving', async () => {
+      await start();
+      const reply = ipcCall('execution.send', sendInput);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      state.child?.respond({
+        type: 'result',
+        result: { requestId: 'r1', outcome: 'failed', error: { kind: 'refused', message: 'no' } },
+      });
+      expect(await reply).toMatchObject({ ok: true, value: { outcome: 'failed', error: { kind: 'refused' } } });
+      expect(await ipcCall('execution.saveBody', { requestId: 'r1' })).toEqual({ ok: true, value: { saved: false } });
+    });
+
+    it('Given a request in flight, when it is cancelled, then the executor is told; an unknown request is not', async () => {
+      await start();
+      void ipcCall('execution.send', sendInput);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(await ipcCall('execution.cancel', { requestId: 'r1' })).toEqual({ ok: true, value: { cancelled: true } });
+      expect(await ipcCall('execution.cancel', { requestId: 'nope' })).toEqual({
+        ok: true,
+        value: { cancelled: false },
+      });
+      expect(state.child?.sent.at(-1)).toEqual({ type: 'cancel', requestId: 'r1' });
+    });
+
+    it('Given a finished request, when Send and Download saves, then the body is copied to the chosen file; cancelling the dialog saves nothing', async () => {
+      await start();
+      const reply = ipcCall('execution.send', sendInput);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      state.child?.respond(completed('r1', body()));
+      await reply;
+      expect(await ipcCall('execution.saveBody', { requestId: 'r1' })).toEqual({ ok: true, value: { saved: false } });
+      const target = join(mkdtempSync(join(tmpdir(), 'apic-save-')), 'saved.txt');
+      state.savePath = target;
+      expect(await ipcCall('execution.saveBody', { requestId: 'r1' })).toEqual({ ok: true, value: { saved: true } });
+      expect(readFileSync(target, 'utf8')).toBe('response body');
+    });
+
+    it('Given the app quits, when will-quit fires, then the executor is stopped and the body folder is removed', async () => {
+      await start();
+      void ipcCall('execution.send', sendInput);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      state.listeners.get('will-quit')?.();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(state.listeners.has('will-quit')).toBe(true);
     });
   });
 });

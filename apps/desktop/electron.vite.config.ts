@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 
@@ -10,13 +11,27 @@ const bundled = [
   '@api-client/requests',
   '@api-client/requests/adapters',
   '@api-client/workspaces',
+  '@api-client/execution',
+  '@api-client/execution/adapters',
+  '@api-client/protocols',
   '@api-client/ui',
   'zod',
   'kysely',
 ];
 
 export default defineConfig({
-  main: { build: { externalizeDeps: { exclude: bundled } } },
+  // The main process and the executor utility process are two entries of one build.
+  main: {
+    build: {
+      externalizeDeps: { exclude: bundled },
+      rolldownOptions: {
+        input: {
+          index: resolve(import.meta.dirname, 'src/main/index.ts'),
+          executor: resolve(import.meta.dirname, 'src/main/executor/entry.ts'),
+        },
+      },
+    },
+  },
   // A sandboxed preload must be one CommonJS file.
   preload: {
     build: {

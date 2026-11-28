@@ -242,6 +242,8 @@ describe('pane sizes and shortcuts', () => {
     expect(tabCommand(key({ key: 'w', altKey: true }))).toBe('forceCloseTab');
     expect(tabCommand(key({ key: 'T', shiftKey: true }))).toBe('reopenClosedTab');
     expect(tabCommand(key({ key: 'a', shiftKey: true }))).toBe('searchTabs');
+    expect(tabCommand(key({ key: 'Enter' }))).toBe('sendRequest');
+    expect(tabCommand(key({ key: 'Enter', ctrlKey: false, metaKey: true }))).toBe('sendRequest');
   });
 
   it('Given keys without Ctrl or Cmd or without a command, when mapped, then there is no command', () => {

@@ -257,12 +257,18 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@api-client/execution':
+        specifier: workspace:*
+        version: link:../../modules/execution
       '@api-client/ipc':
         specifier: workspace:*
         version: link:../../platform/ipc
       '@api-client/profiles':
         specifier: workspace:*
         version: link:../../modules/profiles
+      '@api-client/protocols':
+        specifier: workspace:*
+        version: link:../../modules/protocols
       '@api-client/requests':
         specifier: workspace:*
         version: link:../../modules/requests
@@ -334,7 +340,11 @@ importers:
 
   modules/docs: {}
 
-  modules/execution: {}
+  modules/execution:
+    devDependencies:
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/flows: {}
 
@@ -363,7 +373,15 @@ importers:
         specifier: workspace:*
         version: link:../../platform/testing
 
-  modules/protocols: {}
+  modules/protocols:
+    dependencies:
+      '@api-client/execution':
+        specifier: workspace:*
+        version: link:../execution
+    devDependencies:
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/requests:
     dependencies:

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 interface Exposed {
   invoke(channel: string, request: unknown): Promise<unknown>;
   onCloseRequested(listener: () => void): () => void;
+  onExecutionEvent(listener: (message: unknown) => void): () => void;
 }
 
 const exposed = vi.hoisted((): { api: Exposed | undefined; name: string } => ({ api: undefined, name: '' }));
@@ -48,5 +49,21 @@ describe('preload', () => {
     expect(listener).toHaveBeenCalledOnce();
     stop();
     expect(ipc.removeListener).toHaveBeenCalledWith('app.closeRequested', handler);
+  });
+
+  it('Given an execution listener, when the main process pushes progress, then the message reaches it; the returned function stops listening', async () => {
+    await import('./index.js');
+    const api = exposed.api;
+    if (api === undefined) throw new Error('The bridge was not exposed.');
+    const listener = vi.fn();
+    const stop = api.onExecutionEvent(listener);
+    const call = ipc.on.mock.calls.find(([event]) => event === 'execution.event') as [
+      string,
+      (e: unknown, m: unknown) => void,
+    ];
+    call[1]({}, { requestId: 'r' });
+    expect(listener).toHaveBeenCalledWith({ requestId: 'r' });
+    stop();
+    expect(ipc.removeListener).toHaveBeenCalledWith('execution.event', call[1]);
   });
 });

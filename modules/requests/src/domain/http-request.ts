@@ -1,6 +1,6 @@
 import { assertValidMethod } from './http-method.js';
 import { mergeQuery, replaceQuery, syncPathVariables, type Param, type PathVariable } from './params.js';
-import { encodeUrl, parseUrl } from './url.js';
+import { encodeUrl, parseUrl, serializeUrl } from './url.js';
 
 export type ProtocolType = 'http' | 'graphql' | 'grpc' | 'websocket' | 'socketio' | 'mqtt' | 'kafka' | 'mcp' | 'data';
 
@@ -81,4 +81,17 @@ export function markSaved(request: HttpRequest): HttpRequest {
 /** The URL that is sent: encoded per component when "Encode URL automatically" is on. */
 export function effectiveUrl(request: HttpRequest): string {
   return request.encodeUrlAutomatically ? encodeUrl(request.url) : request.url;
+}
+
+/** The URL of a Send: `:name` path segments are replaced by the path variable values, then the URL is encoded. */
+export function urlToSend(request: HttpRequest): string {
+  const parts = parseUrl(request.url);
+  const path = parts.path
+    .split('/')
+    .map((segment) => {
+      const variable = request.pathVariables.find((candidate) => segment === `:${candidate.key}`);
+      return variable === undefined || variable.value === '' ? segment : variable.value;
+    })
+    .join('/');
+  return effectiveUrl({ ...request, url: serializeUrl({ ...parts, path }) });
 }

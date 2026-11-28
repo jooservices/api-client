@@ -17,7 +17,9 @@
     "xstate": "5.33.4",
     "@xstate/react": "6.1.0",
     "@api-client/requests": "workspace:*",
-    "@api-client/workspaces": "workspace:*"
+    "@api-client/workspaces": "workspace:*",
+    "@api-client/execution": "workspace:*",
+    "@api-client/protocols": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.3",

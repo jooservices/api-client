@@ -3,5 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Protocol adapters: http, graphql, grpc, websocket, socketio, mqtt, kafka, mcp, data, sse, uds"
+  "description": "Protocol adapters: http, graphql, grpc, websocket, socketio, mqtt, kafka, mcp, data, sse, uds",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@api-client/execution": "workspace:*"
+  },
+  "devDependencies": {
+    "@api-client/testing": "workspace:*"
+  }
 }

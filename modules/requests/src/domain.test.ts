@@ -6,6 +6,7 @@ import {
   assertValidMethod,
   decodeSelection,
   effectiveUrl,
+  urlToSend,
   encodeComponent,
   encodeSelection,
   encodeUrl,
@@ -251,6 +252,18 @@ describe('request model', () => {
     const typed = withUrl(newHttpRequest(), 'http://h.test/a b?q=c d');
     expect(effectiveUrl(typed)).toBe('http://h.test/a%20b?q=c%20d');
     expect(effectiveUrl(withEncoding(typed, false))).toBe('http://h.test/a b?q=c d');
+  });
+
+  it('Given path variables, when the URL to send is built, then filled `:name` segments are replaced and empty or unknown ones stay', () => {
+    const typed = withUrl(newHttpRequest(), 'http://h.test/users/:id/posts/:post/:other?x=1');
+    const filled = withPathVariables(typed, [
+      { key: 'id', value: '42', description: '' },
+      { key: 'post', value: '', description: '' },
+    ]);
+    expect(urlToSend(filled)).toBe('http://h.test/users/42/posts/:post/:other?x=1');
+    expect(
+      urlToSend(withEncoding(withPathVariables(filled, [{ key: 'id', value: 'a b', description: '' }]), false)),
+    ).toBe('http://h.test/users/a b/posts/:post/:other?x=1');
   });
 });
 

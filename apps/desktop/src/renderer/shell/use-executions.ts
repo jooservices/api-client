@@ -1,0 +1,67 @@
+import { urlToSend, type HttpRequest } from '@api-client/requests';
+import { useEffect, useRef, useState } from 'react';
+import type { ExecutionApi } from '../features/request/execution-api.js';
+import { IDLE, type RunState } from '../features/request/run-status.js';
+
+export interface Executions {
+  /** The run of a tab; a tab that never sent has the idle run. */
+  readonly runOf: (tabId: string) => RunState;
+  /** Sends the request of a tab; with `download` the body is saved to a file chosen by the user when it arrives. */
+  readonly send: (tabId: string, request: HttpRequest, download: boolean) => void;
+  readonly cancel: (tabId: string) => void;
+}
+
+/** Used when the window has no way to execute requests: Send reports that instead of doing nothing. */
+export const unavailableExecution: ExecutionApi = {
+  send: (input) =>
+    Promise.resolve({
+      requestId: input.requestId,
+      outcome: 'failed',
+      error: { kind: 'invalid', message: 'Sending is not available in this window.' },
+    }),
+  cancel: () => Promise.resolve(false),
+  saveBody: () => Promise.resolve(false),
+  onProgress: () => () => undefined,
+};
+
+/** The run of each tab: several tabs can have a request in flight at the same time. */
+export function useExecutions(execution?: ExecutionApi): Executions {
+  const api = execution ?? unavailableExecution;
+  const [runs, setRuns] = useState<Readonly<Record<string, RunState>>>({});
+  const tabOfRequest = useRef(new Map<string, string>());
+  const requestOfTab = useRef(new Map<string, string>());
+  const counter = useRef(0);
+  const set = (tabId: string, run: RunState): void => {
+    setRuns((current) => ({ ...current, [tabId]: run }));
+  };
+  useEffect(
+    () =>
+      api.onProgress((requestId, event) => {
+        const tabId = tabOfRequest.current.get(requestId);
+        if (tabId === undefined || event.type !== 'headers') return;
+        const receiving = `${String(event.statusCode)} ${String(event.statusMessage)}`;
+        setRuns((current) => ({ ...current, [tabId]: { status: 'sending', requestId, receiving } }));
+      }),
+    [api],
+  );
+  return {
+    runOf: (tabId) => runs[tabId] ?? IDLE,
+    send: (tabId, request, download) => {
+      counter.current += 1;
+      const requestId = `${tabId}-${String(counter.current)}`;
+      tabOfRequest.current.set(requestId, tabId);
+      requestOfTab.current.set(tabId, requestId);
+      set(tabId, { status: 'sending', requestId });
+      void api
+        .send({ requestId, method: request.method, url: urlToSend(request), headers: [] })
+        .then(async (outcome) => {
+          tabOfRequest.current.delete(requestId);
+          set(tabId, { status: 'finished', outcome });
+          if (download && outcome.outcome === 'completed') await api.saveBody(requestId);
+        });
+    },
+    cancel: (tabId) => {
+      void api.cancel(String(requestOfTab.current.get(tabId)));
+    },
+  };
+}

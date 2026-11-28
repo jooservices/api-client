@@ -1,6 +1,7 @@
 import { createBridge } from '@api-client/ipc';
 import { contextBridge, ipcRenderer } from 'electron';
 import { CLOSE_REQUESTED_EVENT, channels } from '../shared/channels.js';
+import { EXECUTION_EVENT } from '../shared/execution-channels.js';
 
 type Invoke = ReturnType<typeof createBridge>;
 
@@ -18,5 +19,13 @@ contextBridge.exposeInMainWorld('apiClient', {
     };
     ipcRenderer.on(CLOSE_REQUESTED_EVENT, handler);
     return () => ipcRenderer.removeListener(CLOSE_REQUESTED_EVENT, handler);
+  },
+  /** Calls back with the progress events of requests; returns the function that stops listening. */
+  onExecutionEvent: (listener: (message: unknown) => void): (() => void) => {
+    const handler = (_event: unknown, message: unknown): void => {
+      listener(message);
+    };
+    ipcRenderer.on(EXECUTION_EVENT, handler);
+    return () => ipcRenderer.removeListener(EXECUTION_EVENT, handler);
   },
 });

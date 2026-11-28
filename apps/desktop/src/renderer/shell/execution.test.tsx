@@ -1,0 +1,274 @@
+// @vitest-environment jsdom
+import type { Invoke } from '@api-client/ipc';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ExecutionResultMessage } from '../../shared/execution-channels.js';
+import { createExecutionApi, type ExecutionApi, type ProgressEvent } from '../features/request/execution-api.js';
+import { describeRun } from '../features/request/run-status.js';
+import { MainWindow } from './main-window.js';
+import { unavailableExecution } from './use-executions.js';
+
+afterEach(cleanup);
+
+const response = {
+  statusCode: 200,
+  statusMessage: 'OK',
+  httpVersion: '1.1',
+  headers: [],
+  sizeBytes: 2048,
+  totalMs: 12,
+  bodyFile: '/tmp/x',
+};
+const done: ExecutionResultMessage = { requestId: 'x', outcome: 'completed', response };
+
+interface Fake {
+  readonly api: ExecutionApi;
+  readonly sent: { requestId: string; method: string; url: string }[];
+  readonly cancelled: string[];
+  readonly saved: string[];
+  finish(index: number, result: ExecutionResultMessage): void;
+  progress(index: number, event: ProgressEvent): void;
+}
+
+/** An API whose requests stay in flight until the test finishes them. */
+function fake(): Fake {
+  const sent: Fake['sent'] = [];
+  const cancelled: string[] = [];
+  const saved: string[] = [];
+  const resolvers: ((result: ExecutionResultMessage) => void)[] = [];
+  let listener: (requestId: string, event: ProgressEvent) => void = () => undefined;
+  return {
+    sent,
+    cancelled,
+    saved,
+    api: {
+      send: (input) => {
+        sent.push(input);
+        return new Promise((resolve) => resolvers.push(resolve));
+      },
+      cancel: (requestId) => {
+        cancelled.push(requestId);
+        return Promise.resolve(true);
+      },
+      saveBody: (requestId) => {
+        saved.push(requestId);
+        return Promise.resolve(true);
+      },
+      onProgress: (next) => {
+        listener = next;
+        return () => undefined;
+      },
+    },
+    finish: (index, result) => {
+      act(() => {
+        resolvers[index]?.({ ...result, requestId: sent[index]?.requestId ?? '' });
+      });
+    },
+    progress: (index, event) => {
+      act(() => {
+        listener(sent[index]?.requestId ?? '', event);
+      });
+    },
+  };
+}
+
+const url = (value: string): void => {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Request URL' }), { target: { value } });
+};
+
+describe('Send, Cancel and Send and Download', () => {
+  it('Given a request, when Send is clicked, then it is sent, the button becomes Cancel and the result is shown when it arrives', async () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/users/:id');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(f.sent).toEqual([expect.objectContaining({ method: 'GET', url: 'http://h.test/users/:id', headers: [] })]);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Sending…');
+    f.finish(0, done);
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('200 OK · 12 ms · 2.0 KB');
+    });
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
+  });
+
+  it('Given a request in flight, when the headers arrive, then the status shows what is being received', () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    f.progress(0, { type: 'started' });
+    f.progress(0, { type: 'headers', statusCode: 200, statusMessage: 'OK' });
+    expect(screen.getByRole('status').textContent).toBe('Receiving 200 OK…');
+    f.progress(99, { type: 'headers', statusCode: 500, statusMessage: 'No' });
+    expect(screen.getByRole('status').textContent).toBe('Receiving 200 OK…');
+  });
+
+  it('Given a request in flight, when Cancel is clicked, then the call is cancelled and the result says Request cancelled', async () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/slow');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(f.cancelled).toEqual([f.sent[0]?.requestId]);
+    f.finish(0, { requestId: 'x', outcome: 'cancelled' });
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('Request cancelled');
+    });
+  });
+
+  it('Given Send and Download, when the response arrives, then the body is saved; a failed request is not saved', async () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/file');
+    fireEvent.click(screen.getByRole('button', { name: 'Send options' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Send and Download' }));
+    f.finish(0, done);
+    await waitFor(() => {
+      expect(f.saved).toEqual([f.sent[0]?.requestId]);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send options' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Send and Download' }));
+    f.finish(1, { requestId: 'x', outcome: 'failed', error: { kind: 'refused', message: 'no' } });
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('The connection was refused: no');
+    });
+    expect(f.saved).toHaveLength(1);
+  });
+
+  it('Given Ctrl or Cmd plus Enter, when pressed, then the active request is sent, unless it is already in flight', () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/');
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
+    expect(f.sent).toHaveLength(1);
+  });
+
+  it('Given two tabs, when both are sent, then both are in flight at the same time and finish independently', async () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/one');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.keyDown(window, { key: 't', ctrlKey: true });
+    url('http://h.test/two');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(f.sent.map((s) => s.url)).toEqual(['http://h.test/one', 'http://h.test/two']);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    f.finish(1, done);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
+    });
+    const tabs = screen.getAllByRole('tab', { name: /Untitled Request/ });
+    fireEvent.click(tabs[0] ?? document.body);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+  });
+
+  it('Given no execution api, when Send is clicked, then the window says that sending is not available', async () => {
+    render(<MainWindow banner={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe(
+        'The request is not valid: Sending is not available in this window.',
+      );
+    });
+  });
+
+  it('Given a request without any edit, when Ctrl+Enter is pressed, then the new request is sent as it is', () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    expect(f.sent).toEqual([expect.objectContaining({ method: 'GET', url: '' })]);
+  });
+
+  it('Given the unavailable api, when its other calls are made, then nothing is cancelled or saved and listening is a no-op', async () => {
+    expect(await unavailableExecution.cancel('r')).toBe(false);
+    expect(await unavailableExecution.saveBody('r')).toBe(false);
+    const stop = unavailableExecution.onProgress(() => undefined);
+    expect(typeof stop).toBe('function');
+    stop();
+  });
+
+  it('Given a window without any tab, when Ctrl+Enter is pressed, then nothing is sent', () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    fireEvent.keyDown(window, { key: 'w', ctrlKey: true, altKey: true });
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    expect(f.sent).toEqual([]);
+  });
+});
+
+describe('run status text', () => {
+  it('Given each kind of result, when described, then the line is the status, "Request cancelled" or the typed error', () => {
+    expect(describeRun({ status: 'idle' })).toBe('');
+    expect(describeRun({ status: 'sending', requestId: 'r' })).toBe('Sending…');
+    expect(describeRun({ status: 'finished', outcome: { requestId: 'r', outcome: 'cancelled' } })).toBe(
+      'Request cancelled',
+    );
+    expect(
+      describeRun({
+        status: 'finished',
+        outcome: { requestId: 'r', outcome: 'completed', response: { ...response, sizeBytes: 11 } },
+      }),
+    ).toContain('11 B');
+    for (const [kind, text] of [
+      ['dns', 'The host name could not be found'],
+      ['timeout', 'The request timed out'],
+      ['tls', 'The secure connection failed'],
+      ['network', 'The network request failed'],
+      ['invalid', 'The request is not valid'],
+    ] as const) {
+      const outcome: ExecutionResultMessage = { requestId: 'r', outcome: 'failed', error: { kind, message: 'm' } };
+      expect(describeRun({ status: 'finished', outcome })).toBe(`${text}: m`);
+    }
+    expect(describeRun({ status: 'finished', outcome: { requestId: 'r', outcome: 'failed' } })).toBe(
+      'The network request failed: ',
+    );
+  });
+});
+
+describe('execution api', () => {
+  it('Given the bridge, when calling send, cancel and saveBody, then they go over the channels and answers are unwrapped', async () => {
+    const calls: string[] = [];
+    const invoke: Invoke = (channel) => {
+      calls.push(channel);
+      if (channel === 'execution.send') {
+        return Promise.resolve({ ok: true, value: { requestId: 'r', outcome: 'cancelled' } });
+      }
+      return Promise.resolve({
+        ok: true,
+        value: channel === 'execution.cancel' ? { cancelled: true } : { saved: false },
+      });
+    };
+    const api = createExecutionApi({ invoke });
+    expect(await api.send({ requestId: 'r', method: 'GET', url: 'http://x', headers: [] })).toEqual({
+      requestId: 'r',
+      outcome: 'cancelled',
+    });
+    expect(await api.cancel('r')).toBe(true);
+    expect(await api.saveBody('r')).toBe(false);
+    expect(calls).toEqual(['execution.send', 'execution.cancel', 'execution.saveBody']);
+  });
+
+  it('Given a bridge with and without events, when listening, then messages are unpacked and without events nothing is listened to', () => {
+    const invoke: Invoke = () => Promise.resolve({ ok: false, code: 'FORBIDDEN' });
+    let push: (message: unknown) => void = () => undefined;
+    const stop = vi.fn();
+    const withEvents = createExecutionApi({
+      invoke,
+      onExecutionEvent: (next) => {
+        push = next;
+        return stop;
+      },
+    });
+    const seen: [string, string][] = [];
+    const off = withEvents.onProgress((requestId, event) => seen.push([requestId, event.type]));
+    push({ requestId: 'r', event: { type: 'started' } });
+    off();
+    expect(seen).toEqual([['r', 'started']]);
+    expect(stop).toHaveBeenCalled();
+    const silent = createExecutionApi({ invoke }).onProgress(() => undefined);
+    expect(typeof silent).toBe('function');
+    silent();
+  });
+});
