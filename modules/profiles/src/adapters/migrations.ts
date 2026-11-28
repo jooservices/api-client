@@ -20,4 +20,14 @@ CREATE TABLE profile_key (
   PRIMARY KEY (profile_id, kind)
 );`,
   },
+  {
+    version: 101,
+    name: 'profile_credentials',
+    sql: `ALTER TABLE profile ADD COLUMN username TEXT;
+ALTER TABLE profile ADD COLUMN avatar TEXT;
+ALTER TABLE profile ADD COLUMN password_hash TEXT;
+ALTER TABLE profile ADD COLUMN is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1));
+ALTER TABLE profile ADD COLUMN stay_signed_in INTEGER NOT NULL DEFAULT 0 CHECK (stay_signed_in IN (0, 1));
+CREATE UNIQUE INDEX profile_username ON profile (username) WHERE username IS NOT NULL;`,
+  },
 ];

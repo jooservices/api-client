@@ -1,5 +1,6 @@
 import { defineChannel } from '@api-client/ipc';
 import { z } from 'zod';
+import { profileChannels, sessionSchema as session } from './profile-channels.js';
 
 const versions = z.object({
   app: z.string(),
@@ -7,14 +8,6 @@ const versions = z.object({
   node: z.string(),
   chromium: z.string(),
   sqlite: z.string(),
-});
-
-const profile = z.object({ id: z.string(), name: z.string(), isTemporary: z.boolean(), createdAt: z.string() });
-
-const session = z.object({
-  state: z.enum(['start', 'guest', 'signedIn', 'locked', 'ending']),
-  profile: profile.optional(),
-  abandoned: z.number(),
 });
 
 const nothing = z.object({});
@@ -33,6 +26,7 @@ export const channels = [
   recoverChannel,
   declineRecoveryChannel,
   discardAndQuitChannel,
+  ...profileChannels,
 ] as const;
 
 /** Sent by the main process when the user tries to close a window that has a guest session. */

@@ -1,7 +1,10 @@
 import { readFileSync, existsSync } from 'node:fs';
+import type { KdfParams } from '@api-client/crypto';
 import { createTestDatabase } from '@api-client/testing';
 import { describe, expect, it } from 'vitest';
 import {
+  CryptoKeyWrapper,
+  CryptoPasswordHasher,
   EndGuestSession,
   InvalidTransitionError,
   MemoryKeyStore,
@@ -17,6 +20,9 @@ import {
   type SessionEvent,
   type SessionState,
 } from './index.js';
+
+const FAST = (): KdfParams => ({ algorithm: 'scrypt', salt: 'c2FsdA==', n: 1024, r: 8, p: 1 });
+const ACCOUNTS = { hasher: new CryptoPasswordHasher(FAST), wrapper: new CryptoKeyWrapper(FAST) };
 
 const clockAt = (iso: string): Clock => ({ now: () => new Date(iso) });
 const sequence = (): IdGenerator => {
@@ -186,7 +192,10 @@ describe('session service', () => {
   }> {
     const { repository, keys, db } = await setup();
     return {
-      session: new SessionService({ profiles: repository, keys, clock: clockAt(createdAt), ids: sequence() }, START),
+      session: new SessionService(
+        { profiles: repository, keys, clock: clockAt(createdAt), ids: sequence(), ...ACCOUNTS },
+        START,
+      ),
       db,
       keys,
       repository,
@@ -225,13 +234,25 @@ describe('session service', () => {
     const left = await service('2026-11-28T09:00:00Z');
     left.session.startGuest();
     const again = new SessionService(
-      { profiles: left.repository, keys: left.keys, clock: clockAt('2026-11-28T10:30:00Z'), ids: sequence() },
+      {
+        profiles: left.repository,
+        keys: left.keys,
+        clock: clockAt('2026-11-28T10:30:00Z'),
+        ids: sequence(),
+        ...ACCOUNTS,
+      },
       START,
     );
     expect(again.snapshot().abandoned).toBe(1);
     expect(again.recover()).toMatchObject({ state: 'guest', abandoned: 0, profile: { id: 'p1' } });
     const third = new SessionService(
-      { profiles: left.repository, keys: left.keys, clock: clockAt('2026-11-28T10:40:00Z'), ids: sequence() },
+      {
+        profiles: left.repository,
+        keys: left.keys,
+        clock: clockAt('2026-11-28T10:40:00Z'),
+        ids: sequence(),
+        ...ACCOUNTS,
+      },
       new Date('2026-11-28T10:35:00Z'),
     );
     expect(third.snapshot().abandoned).toBe(1);

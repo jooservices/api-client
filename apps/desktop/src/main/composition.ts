@@ -1,7 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname } from 'node:path';
-import { MemoryKeyStore, SessionService, SqliteProfileRepository, profileMigrations } from '@api-client/profiles';
+import {
+  CryptoKeyWrapper,
+  CryptoPasswordHasher,
+  MemoryKeyStore,
+  SessionService,
+  SqliteProfileRepository,
+  profileMigrations,
+} from '@api-client/profiles';
 import {
   defaultDatabasePath,
   migrate,
@@ -22,6 +29,8 @@ export async function createSession(env: Readonly<Record<string, string | undefi
     {
       profiles: new SqliteProfileRepository(connection),
       keys: new MemoryKeyStore(),
+      hasher: new CryptoPasswordHasher(),
+      wrapper: new CryptoKeyWrapper(),
       clock: { now: () => new Date() },
       ids: { next: () => randomUUID() },
     },
