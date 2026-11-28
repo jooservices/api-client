@@ -40,7 +40,12 @@ export async function crashWithGuestSession(): Promise<Launched> {
   await first.page.getByRole('button', { name: 'Continue as guest' }).click();
   await first.page.getByRole('tab', { name: 'New Request' }).waitFor();
   const exited = first.app.waitForEvent('close');
-  process.kill(first.app.process().pid ?? 0, 'SIGKILL');
+  // process.crash() ends the main process abruptly on every operating system, without any close event.
+  await first.app
+    .evaluate(() => {
+      process.crash();
+    })
+    .catch(() => undefined);
   await exited;
   return first;
 }
