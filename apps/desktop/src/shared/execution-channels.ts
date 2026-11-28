@@ -1,5 +1,6 @@
 import { defineChannel } from '@api-client/ipc';
 import { z } from 'zod';
+import { bodySchema } from './body-schema.js';
 
 const header = z.object({ name: z.string(), value: z.string() });
 const kind = z.enum(['dns', 'refused', 'timeout', 'tls', 'network', 'invalid']);
@@ -10,6 +11,10 @@ const sendInput = z.object({
   url: z.string(),
   headers: z.array(header),
   timeoutMs: z.number().int().nonnegative().optional(),
+  /** The body of the request; its bytes, Content-Type and Content-Length are made by the main process. */
+  body: bodySchema.optional(),
+  /** Whether the main process adds the Content-Type and the Content-Length of the body (the user did not set them). */
+  generated: z.object({ contentType: z.boolean(), contentLength: z.boolean() }).optional(),
 });
 
 const result = z.object({
@@ -46,7 +51,19 @@ export const executionSaveBodyChannel = defineChannel(
   z.object({ saved: z.boolean() }),
 );
 
-export const executionChannels = [executionSendChannel, executionCancelChannel, executionSaveBodyChannel] as const;
+/** Asks the user for files (a file part of a form, a binary body); an empty list when the dialog is cancelled. */
+export const filesChooseChannel = defineChannel(
+  'files.choose',
+  z.object({ multiple: z.boolean() }),
+  z.object({ paths: z.array(z.string()) }),
+);
+
+export const executionChannels = [
+  executionSendChannel,
+  executionCancelChannel,
+  executionSaveBodyChannel,
+  filesChooseChannel,
+] as const;
 
 /** Pushed to the renderer while a request runs (started, timing, headers, completed, error, cancelled). */
 export const EXECUTION_EVENT = 'execution.event';

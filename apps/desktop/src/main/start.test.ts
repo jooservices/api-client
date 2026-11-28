@@ -28,6 +28,8 @@ const state = vi.hoisted(() => ({
   child: undefined as FakeChild | undefined,
   forks: [] as { path: string; env: Record<string, string> }[],
   savePath: undefined as string | undefined,
+  openPaths: undefined as string[] | undefined,
+  openOptions: undefined as { properties: string[] } | undefined,
   window: undefined as { webContents: { send: (channel: string, payload: unknown) => void } } | undefined,
   pushed: [] as unknown[],
 }));
@@ -97,6 +99,12 @@ vi.mock('electron', () => {
       showMessageBox: (options: unknown) => {
         state.shown.push(options);
         return Promise.resolve({ response: 0 });
+      },
+      showOpenDialog: (options: { properties: string[] }) => {
+        state.openOptions = options;
+        return Promise.resolve(
+          state.openPaths === undefined ? { canceled: true } : { canceled: false, filePaths: state.openPaths },
+        );
       },
       showSaveDialog: () =>
         Promise.resolve(
@@ -172,6 +180,8 @@ function fresh(): string {
   state.forks = [];
   state.child = undefined;
   state.savePath = undefined;
+  state.openPaths = undefined;
+  state.openOptions = undefined;
   state.window = undefined;
   const root = mkdtempSync(join(tmpdir(), 'apic-app-'));
   state.appPath = root;
@@ -432,6 +442,76 @@ describe('start', () => {
         type: 'send',
         input: { ...sendInput, requestId: 'r2', timeoutMs: 500 },
       });
+    });
+
+    it('Given a request with a raw body and generated headers, when it is sent, then the executor gets the bytes and the Content-Type and Content-Length of the body', async () => {
+      await start();
+      void ipcCall('execution.send', {
+        ...sendInput,
+        method: 'POST',
+        headers: [{ name: 'Accept', value: '*/*' }],
+        body: { schemaVersion: 1, mode: 'raw', language: 'json', text: '{"é":1}', allowComments: false },
+        generated: { contentType: true, contentLength: true },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      const input = (state.child?.sent.at(-1) as { input: { headers: unknown; body: Uint8Array } }).input;
+      expect(input.headers).toEqual([
+        { name: 'Accept', value: '*/*' },
+        { name: 'Content-Type', value: 'application/json' },
+        { name: 'Content-Length', value: '8' },
+      ]);
+      expect(new TextDecoder().decode(input.body)).toBe('{"é":1}');
+    });
+
+    it('Given a form-data body with a file, when it is sent, then the file is read here and the boundary is in the content type', async () => {
+      const file = join(mkdtempSync(join(tmpdir(), 'apic-part-')), 'part.txt');
+      writeFileSync(file, 'FILE-CONTENT');
+      await start();
+      void ipcCall('execution.send', {
+        ...sendInput,
+        method: 'POST',
+        body: {
+          schemaVersion: 1,
+          mode: 'formData',
+          fields: [
+            { enabled: true, key: 'doc', kind: 'file', value: '', files: [file], contentType: '', description: '' },
+          ],
+        },
+        generated: { contentType: true, contentLength: false },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      const input = (
+        state.child?.sent.at(-1) as { input: { headers: { name: string; value: string }[]; body: Uint8Array } }
+      ).input;
+      expect(input.headers).toHaveLength(1);
+      expect(input.headers[0]?.value).toMatch(/^multipart\/form-data; boundary=----APIClientBoundary[0-9a-f]{24}$/);
+      expect(new TextDecoder().decode(input.body)).toContain('FILE-CONTENT');
+    });
+
+    it('Given a body whose file cannot be read, when it is sent, then the result is a failure of kind invalid and the window is told', async () => {
+      await start();
+      const reply = await ipcCall('execution.send', {
+        ...sendInput,
+        body: { schemaVersion: 1, mode: 'binary', path: join(tmpdir(), 'apic-missing-file.bin') },
+        generated: { contentType: false, contentLength: true },
+      });
+      expect(reply).toMatchObject({ ok: true, value: { outcome: 'failed', error: { kind: 'invalid' } } });
+      expect(state.pushed.at(-1)).toMatchObject({ requestId: 'r1', event: { type: 'error', kind: 'invalid' } });
+      expect(state.child).toBeUndefined();
+    });
+
+    it('Given the file chooser, when files are chosen, then their paths return; when the dialog is cancelled the list is empty; several files are allowed only when asked', async () => {
+      await start();
+      state.openPaths = ['/a.txt', '/b.txt'];
+      expect(await ipcCall('files.choose', { multiple: true })).toEqual({
+        ok: true,
+        value: { paths: ['/a.txt', '/b.txt'] },
+      });
+      expect(state.openOptions?.properties).toEqual(['openFile', 'multiSelections']);
+      expect(await ipcCall('files.choose', { multiple: false })).toMatchObject({ ok: true });
+      expect(state.openOptions?.properties).toEqual(['openFile']);
+      state.openPaths = undefined;
+      expect(await ipcCall('files.choose', { multiple: true })).toEqual({ ok: true, value: { paths: [] } });
     });
 
     it('Given a request that failed, when it is sent, then the result carries the error and no body is kept for saving', async () => {
