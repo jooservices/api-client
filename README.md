@@ -4,12 +4,12 @@ A free, local-first API client for Windows, macOS and Linux: compose and send re
 
 Status: planning and foundation. The product is built from the documents in this repository.
 
-| Document | Purpose |
-|---|---|
+| Document                                                         | Purpose                                                                                  |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | [`docs/business-requirements.md`](docs/business-requirements.md) | What the product must do and why: goals, features, user stories, use cases, requirements |
-| [`docs/architecture.md`](docs/architecture.md) | How it is built: processes, modules, data, security, standards, quality gates |
-| [`design/prototype.html`](design/prototype.html) | Clickable UI prototype (open in a browser) |
-| [`plan/README.md`](plan/README.md) | Implementation plan: epics, stories, tasks, sub-tasks, traceability |
+| [`docs/architecture.md`](docs/architecture.md)                   | How it is built: processes, modules, data, security, standards, quality gates            |
+| [`design/prototype.html`](design/prototype.html)                 | Clickable UI prototype (open in a browser)                                               |
+| [`plan/README.md`](plan/README.md)                               | Implementation plan: epics, stories, tasks, sub-tasks, traceability                      |
 
 The Jira project is `APIC` and the Confluence space is `APIC` on `jooservices.atlassian.net`; this repository is the source of truth and those pages are generated from it.
 

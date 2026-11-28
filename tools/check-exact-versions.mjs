@@ -42,7 +42,11 @@ export function checkPins(versions, rootManifest, nodeVersionFile) {
 
 export function run(root) {
   const read = (file) => readFileSync(join(root, file), 'utf8');
-  const problems = checkPins(JSON.parse(read('versions.json')), JSON.parse(read('package.json')), read('.node-version'));
+  const problems = checkPins(
+    JSON.parse(read('versions.json')),
+    JSON.parse(read('package.json')),
+    read('.node-version'),
+  );
   for (const file of findManifests(root)) {
     problems.push(...checkManifest(JSON.parse(readFileSync(file, 'utf8')), relative(root, file)));
   }
