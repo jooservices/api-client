@@ -245,7 +245,12 @@ function menus(
 }
 
 /** The main window: header, sidebar, tabs with their menus and shortcuts, right rail and footer. */
-export function MainWindow({ banner, sessionLabel = 'Guest session', elements = [], onExternalChange }: MainWindowProps): ReactNode {
+export function MainWindow({
+  banner,
+  sessionLabel = 'Guest session',
+  elements = [],
+  onExternalChange,
+}: MainWindowProps): ReactNode {
   const [state, setState] = useState<store.TabState>(() => store.openNew(store.emptyTabs));
   const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
   const [sidebarVisible, setSidebarVisible] = useState(true);

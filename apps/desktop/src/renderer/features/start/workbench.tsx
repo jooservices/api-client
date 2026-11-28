@@ -19,7 +19,10 @@ export function Workbench({ state, send }: Pick<FlowProps, 'state' | 'send'>): R
     );
   return (
     <>
-      <MainWindow banner={banner} sessionLabel={guest ? 'Guest session' : (state.context.snapshot.profile?.name ?? '')} />
+      <MainWindow
+        banner={banner}
+        sessionLabel={guest ? 'Guest session' : (state.context.snapshot.profile?.name ?? '')}
+      />
       {state.matches({ workbench: 'closing' }) ? (
         <CloseDialog
           onCancel={() => {
