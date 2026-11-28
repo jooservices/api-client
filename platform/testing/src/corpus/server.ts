@@ -4,6 +4,8 @@ import type { AddressInfo } from 'node:net';
 
 export interface CorpusServer {
   readonly baseUrl: string;
+  /** Resolves when a request for the path next arrives, so a test can act while it is in flight. */
+  nextRequest(path: string): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -17,9 +19,12 @@ const NONCE = createHash('md5').update('api-client-corpus').digest('hex');
 
 /** A local HTTP server with the few behaviours the corpus needs: echo, digest challenge, cookies, delay and redirect. */
 export async function startCorpusServer(): Promise<CorpusServer> {
+  const waiting = new Map<string, (() => void)[]>();
   const server: Server = createServer((request, response) => {
     void (async () => {
       const url = new URL(String(request.url), 'http://localhost');
+      for (const resolve of waiting.get(url.pathname) ?? []) resolve();
+      waiting.delete(url.pathname);
       const body = await read(request);
       if (url.pathname === '/digest' && !(request.headers.authorization ?? '').startsWith('Digest ')) {
         response.writeHead(401, {
@@ -53,6 +58,10 @@ export async function startCorpusServer(): Promise<CorpusServer> {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
   return {
+    nextRequest: (path) =>
+      new Promise<void>((resolve) => {
+        waiting.set(path, [...(waiting.get(path) ?? []), resolve]);
+      }),
     baseUrl: `http://127.0.0.1:${String(port)}`,
     close: () =>
       new Promise<void>((resolve) => {

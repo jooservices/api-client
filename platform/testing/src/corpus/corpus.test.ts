@@ -65,9 +65,11 @@ describe('Postman compatibility corpus seed', () => {
     expect(results.every((r) => r.assertions.length >= 2)).toBe(true);
   });
 
-  it('Given a slow request, when the run is aborted, then it ends early instead of waiting for the response', async () => {
-    const result = await runCase(withPath('redirect', '/delay?ms=3000'), 150);
-    expect(result.durationMs).toBeLessThan(2500);
+  it('Given a request in flight, when the run is aborted, then postman-runtime lets that request finish (cancellation must be done by the executor)', async () => {
+    const inFlight = server.nextRequest('/delay');
+    const result = await runCase(withPath('redirect', '/delay?ms=1000'), inFlight);
+    expect(result.durationMs).toBeGreaterThanOrEqual(1000);
+    expect(result.errors).toEqual([]);
   });
 });
 

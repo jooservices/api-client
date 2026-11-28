@@ -13,10 +13,10 @@ export interface RunnerLike {
   run(collection: unknown, options: Record<string, unknown>, callback: (error: Error | null, run: Run) => void): void;
 }
 
-/** Runs one corpus case through postman-runtime; `abortAfterMs` aborts the run that long after its first request starts. */
+/** Runs one corpus case through postman-runtime; `abortWhen` aborts the run once it resolves. */
 export function runCase(
   entry: CorpusCase,
-  abortAfterMs?: number,
+  abortWhen?: Promise<void>,
   runner: RunnerLike = new runtime.Runner(),
 ): Promise<CaseResult> {
   return new Promise((resolve, reject) => {
@@ -31,13 +31,10 @@ export function runCase(
           reject(error);
           return;
         }
+        void abortWhen?.then(() => {
+          run.abort();
+        });
         run.start({
-          beforeRequest: () => {
-            if (abortAfterMs !== undefined)
-              setTimeout(() => {
-                run.abort();
-              }, abortAfterMs);
-          },
           assertion: (_cursor, list) => {
             for (const a of list) assertions.push({ name: a.name, passed: a.passed });
           },
