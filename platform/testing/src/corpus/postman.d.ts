@@ -6,6 +6,7 @@ declare module 'postman-runtime' {
   }
   export interface Callbacks {
     assertion?(cursor: unknown, assertions: readonly Assertion[]): void;
+    beforeRequest?(error: Error | null, cursor: unknown): void;
     request?(error: Error | null, cursor: unknown, response: { code: number } | undefined): void;
     script?(error: Error | null, cursor: unknown): void;
     done(error: Error | null): void;
