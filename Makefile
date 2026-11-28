@@ -1,5 +1,5 @@
 # Local gates. CI runs exactly these targets (precheck/verify parity).
-.PHONY: precheck verify test coverage gate-tests commitlint parity
+.PHONY: precheck verify test coverage gate-tests commitlint parity codegen
 
 COVER = node --test --experimental-test-coverage --test-coverage-include='tools/**' \
 	--test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'tests/*.test.mjs'
@@ -14,6 +14,9 @@ test:
 coverage:
 	$(COVER)
 	npx --no-install vitest run --coverage
+
+codegen:
+	npx --no-install tsx tools/codegen.ts
 
 gate-tests:
 	node --test 'tests/real/*.test.mjs'

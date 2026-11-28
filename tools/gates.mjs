@@ -26,6 +26,7 @@ export function precheckChecks(root, hasTs = hasTypeScript(root)) {
     { name: 'unused', cmd: BIN('knip'), args: [] },
   ];
   const typed = [
+    { name: 'codegen', cmd: BIN('tsx'), args: ['tools/codegen.ts', '--check'] },
     { name: 'types', cmd: BIN('tsc'), args: ['-p', 'tsconfig.json'] },
     { name: 'lint', cmd: BIN('eslint'), args: ['.', '--ignore-pattern', 'tests/fixtures/**'] },
     {

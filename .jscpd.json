@@ -4,7 +4,7 @@
   "minLines": 5,
   "gitignore": true,
   "absolute": false,
-  "ignore": ["**/node_modules/**", "**/fixtures/**", "pnpm-lock.yaml", "plan/**", "docs/**"],
+  "ignore": ["**/node_modules/**", "**/fixtures/**", "pnpm-lock.yaml", "plan/**", "docs/**", "**/generated/**"],
   "path": ["apps", "modules", "platform", "ui", "tools", "tests"],
   "reporters": ["console"],
   "exitCode": 1

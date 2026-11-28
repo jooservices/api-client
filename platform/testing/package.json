@@ -3,5 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Test utilities, contract-test harness, fixtures (development only)"
+  "description": "Test utilities, contract-test harness, fixtures (development only)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@api-client/storage": "workspace:*"
+  }
 }

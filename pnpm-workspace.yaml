@@ -3,6 +3,9 @@ packages:
   - modules/*
   - platform/*
   - ui
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
 minimumReleaseAgeExclude:
   - '@commitlint/cli@21.3.0'
   - '@commitlint/config-conventional@21.3.0'
@@ -20,4 +23,3 @@ minimumReleaseAgeExclude:
   - '@eslint/config-array@0.23.7'
   - eslint@10.16.0
   - knip@6.49.0
-onlyBuiltDependencies: []
