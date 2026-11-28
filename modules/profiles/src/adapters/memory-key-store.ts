@@ -13,6 +13,10 @@ export class MemoryKeyStore implements KeyStore {
     this.keys.set(profileId, Buffer.from(key));
   }
 
+  public get(profileId: string): Buffer | undefined {
+    return this.keys.get(profileId);
+  }
+
   public has(profileId: string): boolean {
     return this.keys.has(profileId);
   }

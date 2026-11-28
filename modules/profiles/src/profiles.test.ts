@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs';
 import type { KdfParams } from '@api-client/crypto';
-import { createTestDatabase } from '@api-client/testing';
+import { FakeKeychain, createTestDatabase } from '@api-client/testing';
 import { describe, expect, it } from 'vitest';
 import {
   CryptoKeyWrapper,
@@ -22,7 +22,11 @@ import {
 } from './index.js';
 
 const FAST = (): KdfParams => ({ algorithm: 'scrypt', salt: 'c2FsdA==', n: 1024, r: 8, p: 1 });
-const ACCOUNTS = { hasher: new CryptoPasswordHasher(FAST), wrapper: new CryptoKeyWrapper(FAST) };
+const ACCOUNTS = {
+  hasher: new CryptoPasswordHasher(FAST),
+  wrapper: new CryptoKeyWrapper(FAST),
+  keychain: new FakeKeychain(),
+};
 
 const clockAt = (iso: string): Clock => ({ now: () => new Date(iso) });
 const sequence = (): IdGenerator => {
