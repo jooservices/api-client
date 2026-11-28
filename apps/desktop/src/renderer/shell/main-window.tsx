@@ -31,6 +31,12 @@ export interface MainWindowProps {
   readonly execution?: ExecutionApi;
   /** The header presets of the profile; without it the Presets menu of the Headers tab is not offered. */
   readonly presets?: PresetsApi | undefined;
+  /** The Collections panel of the sidebar; it receives the function that opens a request in the preview tab. */
+  readonly collections?: (open: (element: store.ElementRef) => void) => ReactNode;
+  /** The page of the selected collection or folder, shown below the open tab. */
+  readonly collectionPage?: ReactNode;
+  /** Called when New > Collection is chosen. */
+  readonly onCreateCollection?: () => void;
 }
 
 const ELEMENT_TYPES = ['Collections', 'Environments', 'History'] as const;
@@ -39,9 +45,11 @@ const MORE_TYPES = ['Flows', 'Mock servers', 'APIs'] as const;
 function Sidebar({
   elements,
   onOpen,
+  collections,
 }: {
   readonly elements: readonly store.ElementRef[];
   readonly onOpen: (element: store.ElementRef) => void;
+  readonly collections: ((open: (element: store.ElementRef) => void) => ReactNode) | undefined;
 }): ReactNode {
   const [type, setType] = useState<string>(ELEMENT_TYPES[0]);
   const choose = (name: string): MenuItem => ({
@@ -71,7 +79,9 @@ function Sidebar({
         </MenuButton>
       </div>
       <div role="tabpanel" aria-label={type}>
-        {elements.length === 0 ? (
+        {type === 'Collections' && collections !== undefined ? (
+          collections(onOpen)
+        ) : elements.length === 0 ? (
           <p style={{ padding: 'var(--space-2)' }}>Nothing here yet.</p>
         ) : (
           elements.map((element) => (
@@ -310,6 +320,12 @@ function menus(
   };
 }
 
+/** What New > item does: a collection is created in the sidebar, anything else opens a new request tab. */
+function chooseNewItem(id: string, createCollection: (() => void) | undefined, openRequest: () => void): void {
+  if (id === 'collection' && createCollection !== undefined) createCollection();
+  else openRequest();
+}
+
 /** The main window: header, sidebar, tabs with their menus and shortcuts, right rail and footer. */
 export function MainWindow({
   banner,
@@ -320,6 +336,9 @@ export function MainWindow({
   workspaces,
   execution,
   presets,
+  collections,
+  collectionPage,
+  onCreateCollection,
 }: MainWindowProps): ReactNode {
   const [state, setState] = useState<store.TabState>(() => store.openNew(store.emptyTabs));
   const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
@@ -367,6 +386,7 @@ export function MainWindow({
           sidebarVisible ? (
             <Sidebar
               elements={elements}
+              collections={collections}
               onOpen={(e) => {
                 apply((s) => store.openPreview(s, e));
               }}
@@ -424,6 +444,7 @@ export function MainWindow({
                 presets={presets}
               />
             )}
+            {collectionPage}
             {workspaces}
           </>
         }
@@ -456,9 +477,11 @@ export function MainWindow({
       )}
       {creating ? (
         <NewDialog
-          onChoose={() => {
+          onChoose={(id) => {
             setCreating(false);
-            apply(store.openNew);
+            chooseNewItem(id, onCreateCollection, () => {
+              apply(store.openNew);
+            });
           }}
           onClose={() => {
             setCreating(false);

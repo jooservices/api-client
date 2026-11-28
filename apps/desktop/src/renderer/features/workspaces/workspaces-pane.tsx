@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { WorkspacesApi } from './api.js';
 import { DocumentsPanel } from './documents-panel.js';
 import { Overview } from './overview.js';
@@ -8,9 +8,20 @@ import { WorkspaceDetails } from './workspace-details.js';
 import { WorkspaceMenu } from './workspace-menu.js';
 
 /** The workspaces of the profile: the menu and the page of the selected workspace. */
-export function WorkspacesPane({ api }: { readonly api: WorkspacesApi }): ReactNode {
+export function WorkspacesPane({
+  api,
+  onSelectedChange,
+}: {
+  readonly api: WorkspacesApi;
+  /** Called with the id of the selected workspace whenever it changes. */
+  readonly onSelectedChange?: (workspaceId: string | undefined) => void;
+}): ReactNode {
   const [state, actions] = useWorkspaces(api);
   const { overview } = state;
+  const selected = overview?.workspace.id;
+  useEffect(() => {
+    onSelectedChange?.(selected);
+  }, [onSelectedChange, selected]);
   return (
     <div aria-label="Workspaces pane">
       <WorkspaceMenu

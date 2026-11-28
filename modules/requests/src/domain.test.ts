@@ -270,10 +270,10 @@ describe('request model', () => {
 });
 
 describe('New dialog catalogue', () => {
-  it('Given the catalogue, when listed, then request types come before element types, only HTTP is available and each has a description', () => {
+  it('Given the catalogue, when listed, then request types come before element types, only HTTP and Collection are available and each has a description', () => {
     const groups = NEW_ITEMS.map((item) => item.group);
     expect(groups.indexOf('element')).toBeGreaterThan(groups.lastIndexOf('request'));
-    expect(NEW_ITEMS.filter((item) => item.available).map((item) => item.id)).toEqual(['http']);
+    expect(NEW_ITEMS.filter((item) => item.available).map((item) => item.id)).toEqual(['http', 'collection']);
     expect(NEW_ITEMS.every((item) => item.description.length > 0 && item.label.length > 0)).toBe(true);
     for (const id of ['http', 'graphql', 'grpc', 'websocket', 'socketio', 'mqtt', 'kafka', 'mcp', 'data', 'ai']) {
       expect(NEW_ITEMS.some((item) => item.id === id)).toBe(true);

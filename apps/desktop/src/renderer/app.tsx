@@ -3,6 +3,7 @@ import { useMachine } from '@xstate/react';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { createProfilesApi } from './features/profiles/api.js';
 import { createMethodsApi } from './features/request/api.js';
+import { createCollectionsApi } from './features/collections/api.js';
 import { createWorkspacesApi } from './features/workspaces/api.js';
 import { createExecutionApi } from './features/request/execution-api.js';
 import { createPresetsApi } from './features/request/presets-api.js';
@@ -24,6 +25,7 @@ export function App({ bridge }: { readonly bridge: Bridge }): ReactNode {
   const workspaces = useMemo(() => createWorkspacesApi(bridge.invoke), [bridge]);
   const execution = useMemo(() => createExecutionApi(bridge), [bridge]);
   const presets = useMemo(() => createPresetsApi(bridge.invoke), [bridge]);
+  const collections = useMemo(() => createCollectionsApi(bridge.invoke), [bridge]);
   const machine = useMemo(() => createSessionMachine(createSessionApi(bridge.invoke), profiles), [bridge, profiles]);
   const [state, send] = useMachine(machine);
   useEffect(
@@ -44,6 +46,7 @@ export function App({ bridge }: { readonly bridge: Bridge }): ReactNode {
       workspaces={workspaces}
       execution={execution}
       presets={presets}
+      collections={collections}
     />
   );
 }

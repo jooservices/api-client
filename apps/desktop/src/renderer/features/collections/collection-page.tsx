@@ -1,0 +1,116 @@
+import { useState, type ReactNode } from 'react';
+import type { OverviewView } from './api.js';
+
+const COLLECTION_TABS = ['Overview', 'Authorization', 'Scripts', 'Variables', 'Runs', 'Settings'] as const;
+const FOLDER_TABS = ['Overview', 'Authorization', 'Scripts'] as const;
+
+const LATER: Readonly<Record<string, string>> = {
+  Authorization: 'Authorization is set up with the authorization settings.',
+  Scripts: 'Scripts run before and after requests once scripting is available.',
+  Variables: 'Variables arrive with environments and variables.',
+  Runs: 'Runs appear here after the collection runner is available.',
+  Settings: 'Collection settings arrive with the settings pages.',
+};
+
+const formatTime = (iso: string): string => iso.replace('T', ' ').slice(0, 19);
+
+function Overview({
+  overview,
+  onDescription,
+  onAddRequest,
+}: {
+  readonly overview: OverviewView;
+  readonly onDescription: (description: string) => void;
+  readonly onAddRequest: () => void;
+}): ReactNode {
+  const { node } = overview;
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const empty = overview.requestCount === 0 && overview.folderCount === 0;
+  const text = draft ?? node.description;
+  return (
+    <div>
+      {empty ? (
+        <button type="button" onClick={onAddRequest}>
+          Add a request
+        </button>
+      ) : null}
+      <label>
+        Description
+        <textarea
+          value={text}
+          onChange={(event) => {
+            setDraft(event.target.value);
+          }}
+          onBlur={() => {
+            if (draft !== undefined && draft !== node.description) onDescription(draft);
+            setDraft(undefined);
+          }}
+        />
+      </label>
+      <button type="button" disabled title="Available with documentation">
+        View complete documentation
+      </button>
+      <dl aria-label="Details">
+        <dt>Created</dt>
+        <dd>{formatTime(node.createdAt)}</dd>
+        <dt>Modified</dt>
+        <dd>{formatTime(node.modifiedAt)}</dd>
+        <dt>Requests</dt>
+        <dd>{overview.requestCount}</dd>
+        <dt>ID</dt>
+        <dd>{node.id}</dd>
+        <dt>Tags</dt>
+        <dd>{node.tags.length === 0 ? 'No tags' : node.tags.join(', ')}</dd>
+        <dt>Status</dt>
+        <dd>{node.status}</dd>
+      </dl>
+      <h3>Recent runs</h3>
+      {overview.recentRuns.length === 0 ? <p>No runs yet.</p> : <p>{overview.recentRuns.join(', ')}</p>}
+    </div>
+  );
+}
+
+export interface CollectionPageProps {
+  readonly overview: OverviewView;
+  readonly onDescription: (description: string) => void;
+  readonly onAddRequest: () => void;
+}
+
+/** The page of a collection or a folder: its tabs; tabs of later features show an empty state until then. */
+export function CollectionPage({ overview, onDescription, onAddRequest }: CollectionPageProps): ReactNode {
+  const tabs = overview.node.kind === 'collection' ? COLLECTION_TABS : FOLDER_TABS;
+  const [chosen, setChosen] = useState<string>('Overview');
+  const active = chosen;
+  return (
+    <section aria-label={`${overview.node.kind === 'collection' ? 'Collection' : 'Folder'} ${overview.node.name}`}>
+      <h2>{overview.node.name}</h2>
+      <div role="tablist" aria-label="Collection tabs">
+        {tabs.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={active === tab}
+            onClick={() => {
+              setChosen(tab);
+            }}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" aria-label={active}>
+        {active === 'Overview' ? (
+          <Overview
+            key={overview.node.id}
+            overview={overview}
+            onDescription={onDescription}
+            onAddRequest={onAddRequest}
+          />
+        ) : (
+          <p>{LATER[active]}</p>
+        )}
+      </div>
+    </section>
+  );
+}
