@@ -2,6 +2,7 @@ import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { defineProtocolContract } from '@api-client/execution/contract';
 import { type ExecutionContext, type ExecutionEvent } from '@api-client/execution';
+import { newHttpRequest, resolveHeaders, withHeaders, type Param } from '@api-client/requests';
 import { runCase, startCorpusServer } from '@api-client/testing';
 import { describe, expect, it } from 'vitest';
 import { errorKind, errorMessage } from './error-map.js';
@@ -105,6 +106,35 @@ describe('HttpAdapter request bytes', () => {
     const head = await server.head;
     server.close();
     expect(head.split('\r\n').filter((line) => line.toLowerCase().startsWith('host:'))).toEqual(['host: example.test']);
+  });
+
+  it('Given a body, when it is sent with the resolved headers, then Content-Length and Content-Type are computed from the body unless the user overrides them', async () => {
+    const corpus = await startCorpusServer();
+    const body = new TextEncoder().encode('{"hello":"wörld"}');
+    const send = async (user: Param[]): Promise<{ headers: Record<string, string>; body: string }> => {
+      const request = withHeaders(newHttpRequest(), user);
+      const { sent } = resolveHeaders(request, {
+        url: `${corpus.baseUrl}/echo`,
+        token: 't',
+        body: { contentType: 'application/json', length: body.length },
+      });
+      const chunks: Buffer[] = [];
+      for await (const event of new HttpAdapter().execute(
+        { ...base, method: 'POST', url: `${corpus.baseUrl}/echo`, headers: sent, body },
+        new AbortController().signal,
+      )) {
+        if (event.type === 'chunk') chunks.push(Buffer.from(event.bytes));
+      }
+      return JSON.parse(Buffer.concat(chunks).toString('utf8')) as { headers: Record<string, string>; body: string };
+    };
+    const computed = await send([]);
+    expect(computed.headers['content-type']).toBe('application/json');
+    expect(computed.headers['content-length']).toBe(String(body.length));
+    expect(computed.body).toBe('{"hello":"wörld"}');
+    const overridden = await send([{ enabled: true, key: 'content-type', value: 'text/plain', description: '' }]);
+    expect(overridden.headers['content-type']).toBe('text/plain');
+    expect(overridden.headers['content-length']).toBe(String(body.length));
+    await corpus.close();
   });
 
   it('Given a slow consumer of a large body, when it reads, then the socket is paused and resumed and every byte arrives', async () => {

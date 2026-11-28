@@ -1,6 +1,8 @@
 import {
   newHttpRequest,
   withEncoding,
+  withGeneratedHeader,
+  withHeaders,
   withMethod,
   withName,
   withParams,
@@ -30,6 +32,8 @@ export type DraftChange =
   | { readonly kind: 'url'; readonly url: string }
   | { readonly kind: 'params'; readonly params: readonly Param[] }
   | { readonly kind: 'pathVariables'; readonly pathVariables: readonly PathVariable[] }
+  | { readonly kind: 'headers'; readonly headers: readonly Param[] }
+  | { readonly kind: 'generatedHeader'; readonly name: string; readonly disabled: boolean }
   | { readonly kind: 'method'; readonly method: string }
   | { readonly kind: 'name'; readonly name: string }
   | { readonly kind: 'encoding'; readonly encodeUrlAutomatically: boolean };
@@ -43,6 +47,10 @@ export function updateRequestDraft(request: HttpRequest, change: DraftChange): H
       return withParams(request, change.params);
     case 'pathVariables':
       return withPathVariables(request, change.pathVariables);
+    case 'headers':
+      return withHeaders(request, change.headers);
+    case 'generatedHeader':
+      return withGeneratedHeader(request, change.name, change.disabled);
     case 'method':
       return withMethod(request, change.method);
     case 'name':

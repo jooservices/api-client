@@ -202,6 +202,8 @@ describe('request model', () => {
       params: [],
       pathVariables: [],
       encodeUrlAutomatically: true,
+      headers: [],
+      disabledGenerated: [],
       saved: false,
     });
   });

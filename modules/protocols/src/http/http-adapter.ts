@@ -108,6 +108,7 @@ export class HttpAdapter implements ProtocolAdapter {
     request.on('error', (error) => {
       finish({ type: 'error', kind: errorKind(error), message: errorMessage(error) });
     });
-    request.end();
+    if (context.body === undefined) request.end();
+    else request.end(context.body);
   }
 }
