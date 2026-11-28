@@ -1,3 +1,5 @@
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 const TS = ['**/*.ts', '**/*.tsx'];
@@ -26,6 +28,8 @@ export default tseslint.config(
     ...c,
     files: TS,
   })),
+  { ...reactHooks.configs.flat['recommended-latest'], files: ['**/*.tsx'] },
+  { ...jsxA11y.flatConfigs.recommended, files: ['**/*.tsx'] },
   {
     files: TS,
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },

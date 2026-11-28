@@ -33,6 +33,13 @@ test('Given a domain importing an adapter and a module importing the internals o
   assert.match(out.stdout, /R2-module-boundary/);
 });
 
+test('Given an application front end that imports module internals and production code that imports test helpers, when checked, then R5 and R8 fail', () => {
+  const out = depcruise('frontend');
+  assert.notEqual(out.status, 0);
+  assert.match(out.stdout, /R5-front-ends-thin/);
+  assert.match(out.stdout, /R8-no-test-code-in-production/);
+});
+
 test('Given a duplicated block of more than 100 tokens, when checked, then jscpd fails', () => {
   const block = Array.from(
     { length: 12 },
