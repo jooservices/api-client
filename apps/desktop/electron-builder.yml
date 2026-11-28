@@ -1,6 +1,5 @@
 appId: com.jooservices.apiclient
 productName: API Client
-executableName: api-client
 directories:
   app: stage
   output: release
@@ -12,5 +11,7 @@ mac:
   target: dir
 linux:
   target: dir
+  executableName: api-client
 win:
   target: dir
+  executableName: api-client

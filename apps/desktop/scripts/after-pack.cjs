@@ -4,7 +4,7 @@ const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
 
 function executable(context) {
   const { electronPlatformName: platform, appOutDir } = context;
-  const name = context.packager.executableName;
+  const name = context.packager.platformSpecificBuildOptions.executableName ?? context.packager.appInfo.productFilename;
   if (platform === 'darwin') {
     const product = context.packager.appInfo.productFilename;
     return path.join(appOutDir, `${product}.app`, 'Contents', 'MacOS', product);

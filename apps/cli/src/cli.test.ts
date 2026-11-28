@@ -116,7 +116,7 @@ describe('default database path', () => {
   it('Given each platform, when resolved, then the conventional application data folder is used', () => {
     const base = { home: '/h', env: {} };
     expect(defaultDatabasePath({ ...base, platform: 'darwin' })).toBe(
-      '/h/Library/Application Support/API Client/api-client.db',
+      join('/h', 'Library', 'Application Support', 'API Client', 'api-client.db'),
     );
     expect(defaultDatabasePath({ ...base, platform: 'linux' })).toBe(
       join('/h', '.local', 'share', 'api-client', 'api-client.db'),
@@ -128,7 +128,7 @@ describe('default database path', () => {
 
   it('Given XDG_DATA_HOME or APPDATA, when resolved, then they replace the home based folder', () => {
     expect(defaultDatabasePath({ home: '/h', platform: 'linux', env: { XDG_DATA_HOME: '/x' } })).toBe(
-      '/x/api-client/api-client.db',
+      join('/x', 'api-client', 'api-client.db'),
     );
     expect(defaultDatabasePath({ home: '/h', platform: 'win32', env: { APPDATA: '/a' } })).toBe(
       join('/a', 'API Client', 'api-client.db'),
