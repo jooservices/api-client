@@ -142,9 +142,7 @@ describe('Home in the main window', () => {
 
   it('Given the last tab is closed, when no tab is open, then Home is shown without being asked for', async () => {
     show();
-    fireEvent.click(
-      within(screen.getByRole('tablist', { name: 'Open requests' })).getByRole('button', { name: /Close/ }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /Close/ }));
     expect(await screen.findByRole('region', { name: 'Home' })).toBeTruthy();
   });
 

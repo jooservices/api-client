@@ -240,6 +240,7 @@ describe('undefined variables in the window', () => {
 /** Selects text in the window once the Set as variable button exists, and waits until it is enabled. */
 async function selectText(text: string): Promise<void> {
   await screen.findByRole('button', { name: 'Set as variable' });
+  await act(() => Promise.resolve());
   vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => text } as Selection);
   act(() => {
     document.dispatchEvent(new Event('selectionchange'));
@@ -263,6 +264,7 @@ describe('create variable dialog', () => {
     await openDialog(variables, 'hello world');
     const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Set as variable' });
     expect(button.disabled).toBe(true);
+    await act(() => Promise.resolve());
     vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'world' } as Selection);
     act(() => {
       document.dispatchEvent(new Event('selectionchange'));
@@ -330,6 +332,7 @@ describe('create variable dialog', () => {
   it('Given a selection that is not available, when the selection changes, then the button stays disabled', async () => {
     await openDialog(fakeVariables(), 'abc');
     await screen.findByRole('button', { name: 'Set as variable' });
+    await act(() => Promise.resolve());
     vi.spyOn(window, 'getSelection').mockReturnValue(null);
     act(() => {
       document.dispatchEvent(new Event('selectionchange'));

@@ -16,3 +16,14 @@ export function missingKeys(sources: readonly string[], catalogue: Catalogue): s
   const used = sources.flatMap((source) => [...source.matchAll(USAGE)].map((m) => String(m[1])));
   return [...new Set(used)].filter((key) => !(key in catalogue)).sort();
 }
+
+export { EN_CATALOGUE } from './en.js';
+export {
+  createLocaleFormatters,
+  formatDate,
+  formatDateTime,
+  formatNumber,
+  formatTime,
+  type DateInput,
+  type LocaleFormatters,
+} from './format.js';

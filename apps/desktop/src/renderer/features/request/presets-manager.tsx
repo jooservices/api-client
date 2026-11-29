@@ -1,5 +1,5 @@
 import { fromBulkText, toBulkText } from '@api-client/requests';
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { Preset, PresetsApi } from './presets-api.js';
 
@@ -24,6 +24,7 @@ export interface PresetsManagerProps {
 
 /** Manage Presets: create, edit and delete the header presets of the profile. */
 export function PresetsManager({ api, presets, onChanged, onClose }: PresetsManagerProps): ReactNode {
+  const { t, formatNumber } = useI18n();
   const [editing, setEditing] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
   const [text, setText] = useState('');
@@ -48,11 +49,11 @@ export function PresetsManager({ api, presets, onChanged, onClose }: PresetsMana
     });
   };
   return (
-    <Dialog title="Manage Presets" onEscape={onClose}>
-      <ul aria-label="Presets">
+    <Dialog title={t('presets.manageTitle')} onEscape={onClose}>
+      <ul aria-label={t('headers.presets')}>
         {presets.map((preset) => (
           <li key={preset.id}>
-            {preset.name} ({String(preset.headers.length)} headers)
+            {t('presets.itemSummary', { name: preset.name, count: formatNumber(preset.headers.length) })}
             <button
               type="button"
               onClick={() => {
@@ -62,7 +63,7 @@ export function PresetsManager({ api, presets, onChanged, onClose }: PresetsMana
                 setProblem('');
               }}
             >
-              Edit {preset.name}
+              {t('presets.edit', { name: preset.name })}
             </button>
             <button
               type="button"
@@ -70,13 +71,13 @@ export function PresetsManager({ api, presets, onChanged, onClose }: PresetsMana
                 void api.remove(preset.id).then(onChanged);
               }}
             >
-              Delete {preset.name}
+              {t('presets.delete', { name: preset.name })}
             </button>
           </li>
         ))}
       </ul>
       <label>
-        Preset name
+        {t('presets.nameLabel')}
         <input
           value={name}
           onChange={(event) => {
@@ -85,7 +86,7 @@ export function PresetsManager({ api, presets, onChanged, onClose }: PresetsMana
         />
       </label>
       <label>
-        Preset headers (one key:value per line)
+        {t('presets.headersLabel')}
         <textarea
           rows={5}
           value={text}
@@ -96,10 +97,10 @@ export function PresetsManager({ api, presets, onChanged, onClose }: PresetsMana
       </label>
       {problem === '' ? null : <p role="alert">{problem}</p>}
       <button type="button" onClick={save}>
-        {editing === undefined ? 'Create preset' : 'Save preset'}
+        {editing === undefined ? t('presets.create') : t('presets.save')}
       </button>
       <button type="button" onClick={onClose}>
-        Close
+        {t('action.close')}
       </button>
     </Dialog>
   );

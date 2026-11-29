@@ -5,7 +5,7 @@ import {
   type HttpRequest,
   type ProtocolType,
 } from '@api-client/requests';
-import { MenuButton, type MenuItem } from '@api-client/ui';
+import { MenuButton, useI18n, type MenuItem } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import { RequestParts } from './request-parts.js';
 import type { PresetsApi } from './presets-api.js';
@@ -70,6 +70,7 @@ export function RequestEditor({
   chooseFiles,
   variables,
 }: RequestEditorProps): ReactNode {
+  const { t } = useI18n();
   const edit = (change: DraftChange): void => {
     onChange(updateRequestDraft(request, change));
   };
@@ -82,17 +83,17 @@ export function RequestEditor({
   return (
     <div>
       <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-        <span aria-label="Protocol">{labelOf(request.protocol)}</span>
+        <span aria-label={t('history.protocol')}>{labelOf(request.protocol)}</span>
         <input
-          aria-label="Request name"
+          aria-label={t('request.name')}
           value={request.name}
           onChange={(event) => {
             edit({ kind: 'name', name: event.target.value });
           }}
         />
         {request.saved ? null : (
-          <MenuButton label="Switch request type" items={switchItems}>
-            Switch type
+          <MenuButton label={t('request.switchTypeLabel')} items={switchItems}>
+            {t('request.switchType')}
           </MenuButton>
         )}
       </div>
@@ -115,7 +116,7 @@ export function RequestEditor({
             />
             {run.status === 'sending' ? (
               <button type="button" onClick={onCancel}>
-                Cancel
+                {t('action.cancel')}
               </button>
             ) : (
               <>
@@ -125,10 +126,10 @@ export function RequestEditor({
                     onSend?.(false);
                   }}
                 >
-                  Send
+                  {t('request.send')}
                 </button>
                 <MenuButton
-                  label="Send options"
+                  label={t('request.sendOptions')}
                   items={[
                     {
                       label: 'Send and Download',
@@ -145,7 +146,7 @@ export function RequestEditor({
           </div>
           {variables === undefined ? null : <UndefinedVariables {...variables} texts={variableTexts(request)} />}
           <p role="status">{describeRun(run)}</p>
-          {request.verifyTls ? null : <p role="status">SSL certificate verification is off for this request.</p>}
+          {request.verifyTls ? null : <p role="status">{t('request.tlsOffNotice')}</p>}
           <label>
             <input
               type="checkbox"
@@ -154,12 +155,12 @@ export function RequestEditor({
                 edit({ kind: 'persistLastResponse', persistLastResponse: event.target.checked });
               }}
             />
-            Save the last response with the request
+            {t('request.persistLastResponse')}
           </label>
           <RequestParts request={request} edit={edit} presets={presets} chooseFiles={chooseFiles} />
         </>
       ) : (
-        <p>The {labelOf(request.protocol)} editor arrives in a later phase.</p>
+        <p>{t('request.protocolLater', { protocol: labelOf(request.protocol) })}</p>
       )}
     </div>
   );

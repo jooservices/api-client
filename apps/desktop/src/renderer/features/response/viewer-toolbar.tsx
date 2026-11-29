@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { BodyFormat } from './format.js';
 
@@ -46,12 +47,13 @@ export interface ViewerToolbarProps {
 
 /** The controls above the body: views, format, encoding, wrap, copy and save. */
 export function ViewerToolbar(props: ViewerToolbarProps): ReactNode {
+  const { t } = useI18n();
   const encodings = ENCODINGS.includes(props.encoding as (typeof ENCODINGS)[number])
     ? ENCODINGS
     : [props.encoding, ...ENCODINGS];
   return (
     <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
-      <div role="tablist" aria-label="Body views">
+      <div role="tablist" aria-label={t('response.bodyViews')}>
         {VIEWS.map(({ id, label }) => (
           <button
             key={id}
@@ -69,7 +71,7 @@ export function ViewerToolbar(props: ViewerToolbarProps): ReactNode {
         ))}
       </div>
       <label>
-        Format
+        {t('response.format')}
         <select
           value={props.format}
           onChange={(event) => {
@@ -84,7 +86,7 @@ export function ViewerToolbar(props: ViewerToolbarProps): ReactNode {
         </select>
       </label>
       <label>
-        Encoding
+        {t('response.encoding')}
         <select
           value={props.encoding}
           onChange={(event) => {
@@ -106,13 +108,13 @@ export function ViewerToolbar(props: ViewerToolbarProps): ReactNode {
             props.onWrap(event.target.checked);
           }}
         />
-        Wrap lines
+        {t('response.wrapLines')}
       </label>
       <button type="button" onClick={props.onCopy}>
-        Copy
+        {t('action.copy')}
       </button>
       <button type="button" onClick={props.onSave}>
-        Save to file
+        {t('response.saveToFile')}
       </button>
     </div>
   );

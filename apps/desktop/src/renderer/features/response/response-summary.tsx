@@ -1,4 +1,4 @@
-import { Popover } from '@api-client/ui';
+import { Popover, useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { ExecutionResultMessage } from '../../../shared/execution-channels.js';
 import { formatBytes, phasesOf, sizeBreakdown, statusClass, statusMeaning, type StatusClass } from './stats.js';
@@ -25,19 +25,20 @@ function Row({ name, value }: { readonly name: string; readonly value: string })
 }
 
 function TimeDetails({ response }: { readonly response: ResponseView }): ReactNode {
+  const { t, formatNumber } = useI18n();
   const phases = phasesOf(response.timings, response.totalMs);
   const total = Math.max(1, response.totalMs);
   return (
     <>
       <div
         role="img"
-        aria-label="Time by phase"
+        aria-label={t('response.timeByPhase')}
         style={{ display: 'flex', height: 10, marginBottom: 'var(--space-2)' }}
       >
         {phases.map((phase, index) => (
           <span
             key={phase.name}
-            title={`${phase.name}: ${String(phase.ms)} ms`}
+            title={t('response.phaseDuration', { name: phase.name, ms: formatNumber(phase.ms) })}
             style={{
               width: `${String((phase.ms / total) * 100)}%`,
               background: `hsl(${String(index * 55)} 60% 50%)`,
@@ -48,9 +49,9 @@ function TimeDetails({ response }: { readonly response: ResponseView }): ReactNo
       <table>
         <tbody>
           {phases.map((phase) => (
-            <Row key={phase.name} name={phase.name} value={`${String(phase.ms)} ms`} />
+            <Row key={phase.name} name={phase.name} value={t('unit.ms', { value: formatNumber(phase.ms) })} />
           ))}
-          <Row name="Total" value={`${String(response.totalMs)} ms`} />
+          <Row name={t('response.total')} value={t('unit.ms', { value: formatNumber(response.totalMs) })} />
         </tbody>
       </table>
     </>
@@ -109,11 +110,12 @@ function NetworkDetails({ response }: { readonly response: ResponseView }): Reac
 
 /** Status, time, size and network information of a response; each has details on hover, focus or click. */
 export function ResponseSummary({ response }: { readonly response: ResponseView }): ReactNode {
+  const { t, formatNumber } = useI18n();
   const kind = statusClass(response.statusCode);
   return (
     <div style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
       <Popover
-        label="Status"
+        label={t('common.status')}
         summary={
           <span title={statusMeaning(response.statusCode)} style={{ color: COLORS[kind] }} data-status-class={kind}>
             {String(response.statusCode)} {response.statusMessage}
@@ -122,13 +124,13 @@ export function ResponseSummary({ response }: { readonly response: ResponseView 
       >
         <p>{statusMeaning(response.statusCode)}</p>
       </Popover>
-      <Popover label="Time" summary={`${String(response.totalMs)} ms`}>
+      <Popover label={t('response.time')} summary={t('unit.ms', { value: formatNumber(response.totalMs) })}>
         <TimeDetails response={response} />
       </Popover>
-      <Popover label="Size" summary={formatBytes(sizeBreakdown(response).totalBytes)}>
+      <Popover label={t('response.size')} summary={formatBytes(sizeBreakdown(response).totalBytes)}>
         <SizeDetails response={response} />
       </Popover>
-      <Popover label="Network" summary="Network">
+      <Popover label={t('console.network')} summary={t('console.network')}>
         <NetworkDetails response={response} />
       </Popover>
     </div>

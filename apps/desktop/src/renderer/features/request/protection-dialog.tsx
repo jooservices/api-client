@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { ProtectionPrompt } from '../../shell/use-executions.js';
 
@@ -10,10 +10,11 @@ export interface ProtectionDialogProps {
 
 /** The question before a write is sent in a protected environment: what is sent, where, and "not again today". */
 function ProtectionDialog({ prompt, onAnswer }: ProtectionDialogProps): ReactNode {
+  const { t } = useI18n();
   const [skipToday, setSkipToday] = useState(false);
   return (
     <Dialog
-      title="Send a request that writes data?"
+      title={t('protection.title')}
       onEscape={() => {
         onAnswer(false, false);
       }}
@@ -22,7 +23,7 @@ function ProtectionDialog({ prompt, onAnswer }: ProtectionDialogProps): ReactNod
         <strong>{prompt.method}</strong> {prompt.url}
       </p>
       <p>
-        Environment: <strong>{prompt.environmentName}</strong> (protected)
+        {t('protection.environment')} <strong>{prompt.environmentName}</strong> {t('protection.protectedSuffix')}
       </p>
       <label>
         <input
@@ -32,7 +33,7 @@ function ProtectionDialog({ prompt, onAnswer }: ProtectionDialogProps): ReactNod
             setSkipToday(event.target.checked);
           }}
         />
-        Do not ask again for this request today
+        {t('protection.skipToday')}
       </label>
       <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
         <button
@@ -41,7 +42,7 @@ function ProtectionDialog({ prompt, onAnswer }: ProtectionDialogProps): ReactNod
             onAnswer(true, skipToday);
           }}
         >
-          Send
+          {t('protection.send')}
         </button>
         <button
           type="button"
@@ -50,7 +51,7 @@ function ProtectionDialog({ prompt, onAnswer }: ProtectionDialogProps): ReactNod
             onAnswer(false, false);
           }}
         >
-          Cancel
+          {t('action.cancel')}
         </button>
       </div>
     </Dialog>

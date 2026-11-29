@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { NodeView } from '../collections/api.js';
 import { filterPlaces, places } from '../collections/paths.js';
@@ -28,6 +28,7 @@ export function SaveDialog({
   onSave,
   onCancel,
 }: SaveDialogProps): ReactNode {
+  const { t } = useI18n();
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState('');
   const [query, setQuery] = useState('');
@@ -43,7 +44,7 @@ export function SaveDialog({
   return (
     <Dialog title={title} onEscape={onCancel}>
       <label>
-        Request name
+        {t('request.name')}
         <input
           data-autofocus
           value={name}
@@ -53,7 +54,7 @@ export function SaveDialog({
         />
       </label>
       <label>
-        Description
+        {t('common.description')}
         <textarea
           value={description}
           onChange={(event) => {
@@ -63,14 +64,14 @@ export function SaveDialog({
       </label>
       <input
         type="search"
-        aria-label="Search places"
-        placeholder="Search collections and folders"
+        aria-label={t('saveDialog.searchPlaces')}
+        placeholder={t('saveDialog.searchPlaceholder')}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
         }}
       />
-      <div role="radiogroup" aria-label="Save to">
+      <div role="radiogroup" aria-label={t('saveDialog.saveTo')}>
         {shown.map((place) => (
           <label key={place.id} style={{ display: 'block', paddingLeft: place.depth * 16 }}>
             <input
@@ -84,25 +85,25 @@ export function SaveDialog({
             {place.path.join(' / ')}
           </label>
         ))}
-        {shown.length === 0 ? <p>No matching collection or folder.</p> : null}
+        {shown.length === 0 ? <p>{t('saveDialog.noMatch')}</p> : null}
       </div>
       <button type="button" onClick={() => void create('collection')}>
-        New collection
+        {t('collections.newCollection')}
       </button>
       <button
         type="button"
         disabled={target === undefined}
-        title={target === undefined ? 'Choose a collection or folder first' : undefined}
+        title={target === undefined ? t('saveDialog.chooseFirst') : undefined}
         onClick={() => void create('folder')}
       >
-        New folder
+        {t('saveDialog.newFolder')}
       </button>
       <button type="button" onClick={onCancel}>
-        Cancel
+        {t('action.cancel')}
       </button>
       {target === undefined ? (
         <button type="button" disabled>
-          Save
+          {t('action.save')}
         </button>
       ) : (
         <button
@@ -112,7 +113,7 @@ export function SaveDialog({
             onSave({ parentId: target, name, description });
           }}
         >
-          Save
+          {t('action.save')}
         </button>
       )}
     </Dialog>

@@ -1,4 +1,5 @@
 import { parseSavedRequest, serializeRequest, withName, type HttpRequest } from '@api-client/requests';
+import { useI18n } from '@api-client/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { NodeView } from '../features/collections/api.js';
 import { pathOf } from '../features/collections/paths.js';
@@ -130,6 +131,7 @@ async function create(context: Context, asking: Asking, choice: Choice): Promise
  * the dialog, shows the information of a saved request, and saves edits by itself while Autosave is on.
  */
 export function useSavedRequests(inputs: SavedInputs): SavedRequests {
+  const { t } = useI18n();
   const { support, state, apply, drafts, requestOf, loadDraft } = inputs;
   const [loaded, setLoaded] = useState<ReadonlyMap<string, Details>>(new Map());
   const [asking, setAsking] = useState<Asking | undefined>(undefined);
@@ -200,7 +202,7 @@ export function useSavedRequests(inputs: SavedInputs): SavedRequests {
     asking === undefined || context === undefined ? null : (
       <>
         <SaveDialog
-          title="Save request"
+          title={t('saveDialog.title')}
           initialName={requestOf(asking.tab).name}
           nodes={context.support.nodes}
           createContainer={context.support.createContainer}

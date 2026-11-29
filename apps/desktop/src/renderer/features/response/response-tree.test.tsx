@@ -56,7 +56,7 @@ describe('ResponseTree', () => {
     const big = JSON.stringify(Array.from({ length: EXPAND_LIMIT + 5 }, (_, index) => ({ index })));
     render(<ResponseTree text={big} />);
     fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
-    expect(screen.getByText(`Only the first ${String(EXPAND_LIMIT)} containers were expanded.`)).toBeTruthy();
+    expect(screen.getByText('Only the first 2,000 containers were expanded.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
     expect(screen.queryByText(/Only the first/)).toBeNull();
   });

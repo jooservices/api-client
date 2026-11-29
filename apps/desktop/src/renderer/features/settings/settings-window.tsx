@@ -1,7 +1,7 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { AppSettingsApi } from './api.js';
-import { LATER, TABS, type TabId } from './copy.js';
+import { settingsLater, settingsTabs, type TabId } from './copy.js';
 import { AboutTab, AddonsTab, DataTab, UpdateTab, type AboutState } from './info-tabs.js';
 import { OptionsTab } from './options-tab.js';
 import { ShortcutsTab } from './shortcuts-tab.js';
@@ -36,18 +36,19 @@ function useAbout(api: AppSettingsApi): AboutState {
 
 /** The settings window (Ctrl or Cmd and comma): General, Themes, Shortcuts, Data, Add-ons, Certificates, Proxy, Update, About. */
 export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps): ReactNode {
+  const { t } = useI18n();
   const [tab, setTab] = useState<TabId>('general');
   const settings = useAppSettings(api, onChanged);
   const about = useAbout(api);
-  const later = LATER[tab];
+  const later = settingsLater(t)[tab];
   return (
-    <Dialog title="Settings" onEscape={onClose}>
+    <Dialog title={t('header.settings')} onEscape={onClose}>
       <div
         role="tablist"
-        aria-label="Settings sections"
+        aria-label={t('appSettings.sectionsLabel')}
         style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap' }}
       >
-        {TABS.map((entry) => (
+        {settingsTabs(t).map((entry) => (
           <button
             key={entry.id}
             type="button"
@@ -64,7 +65,9 @@ export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps)
         ))}
       </div>
       <div role="tabpanel" id="settings-panel" aria-labelledby={`settings-tab-${tab}`}>
-        {tab === 'general' ? <OptionsTab tab="general" settings={settings} title="General options" /> : null}
+        {tab === 'general' ? (
+          <OptionsTab tab="general" settings={settings} title={t('appSettings.generalOptions')} />
+        ) : null}
         {tab === 'shortcuts' ? <ShortcutsTab settings={settings} /> : null}
         {tab === 'data' ? <DataTab about={about} /> : null}
         {tab === 'addons' ? <AddonsTab /> : null}
@@ -80,7 +83,7 @@ export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps)
         {later === undefined ? null : <p>{later}</p>}
       </div>
       <button type="button" data-autofocus onClick={onClose}>
-        Close
+        {t('action.close')}
       </button>
     </Dialog>
   );

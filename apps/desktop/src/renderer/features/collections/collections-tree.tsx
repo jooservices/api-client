@@ -1,4 +1,4 @@
-import { Menu, MenuButton, TagChip, Toast, VirtualList, methodColor, type MenuItem } from '@api-client/ui';
+import { Menu, MenuButton, TagChip, Toast, VirtualList, methodColor, useI18n, type MenuItem } from '@api-client/ui';
 import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { statusLabel } from '../../../shared/collection-channels.js';
 import type { NodeView } from './api.js';
@@ -74,10 +74,11 @@ function NameCell({
   renaming: boolean;
   actions: CollectionsActions;
 }): ReactNode {
+  const { t } = useI18n();
   if (!renaming) return <span>{node.name}</span>;
   return (
     <input
-      aria-label={`Name of ${node.name}`}
+      aria-label={t('collections.nameOf', { name: node.name })}
       defaultValue={node.name}
       ref={focusAndSelect}
       onClick={(event) => {
@@ -119,10 +120,11 @@ function TagFilter({
   readonly selected: readonly string[];
   readonly actions: CollectionsActions;
 }): ReactNode {
+  const { t } = useI18n();
   if (tags.length === 0) return null;
   const pressed = (tag: string): boolean => selected.some((own) => own.toLowerCase() === tag.toLowerCase());
   return (
-    <div role="group" aria-label="Filter by tag">
+    <div role="group" aria-label={t('collections.filterByTag')}>
       {tags.map((tag) => (
         <button
           key={tag}
@@ -137,7 +139,7 @@ function TagFilter({
       ))}
       {selected.length === 0 ? null : (
         <button type="button" onClick={actions.clearTagFilter}>
-          Clear filter
+          {t('collections.clearFilter')}
         </button>
       )}
     </div>
@@ -174,6 +176,7 @@ function TreeRow({
   onKey,
   onOpenRequest,
 }: RowProps): ReactNode {
+  const { t } = useI18n();
   const { node } = row;
   const container = node.kind !== 'request';
   return (
@@ -229,7 +232,9 @@ function TreeRow({
         <button
           type="button"
           tabIndex={-1}
-          aria-label={row.expanded ? `Collapse ${node.name}` : `Expand ${node.name}`}
+          aria-label={
+            row.expanded ? t('collections.collapse', { name: node.name }) : t('collections.expand', { name: node.name })
+          }
           onClick={(event) => {
             event.stopPropagation();
             actions.toggle(node.id);
@@ -332,10 +337,11 @@ function UndoNote({
   readonly undo: { readonly token: string; readonly name: string };
   readonly actions: CollectionsActions;
 }): ReactNode {
+  const { t } = useI18n();
   return (
     <Toast
-      message={`Deleted "${undo.name}".`}
-      actionLabel="Undo"
+      message={t('collections.deletedToast', { name: undo.name })}
+      actionLabel={t('action.undo')}
       onAction={() => void actions.undoDelete(undo.token)}
       onDismiss={actions.dismissUndo}
     />
@@ -351,6 +357,7 @@ export interface CollectionsTreeProps {
 
 /** The Collections sidebar: a virtualised tree with drag and drop, keyboard moves, sorting and a context menu. */
 export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTreeProps): ReactNode {
+  const { t } = useI18n();
   const rows = visibleRows(filterByTags(state.nodes, state.tagFilter), state.expanded);
   const dragging = useRef<NodeView | undefined>(undefined);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
@@ -378,29 +385,29 @@ export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTr
     { label: 'Sort by method', onSelect: () => void actions.sort(sortParent, 'method') },
   ];
   return (
-    <div aria-label="Collections">
+    <div aria-label={t('collections.title')}>
       <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
         <button type="button" onClick={() => void actions.createCollection()}>
-          New collection
+          {t('collections.newCollection')}
         </button>
         <button type="button" onClick={actions.expandAll}>
-          Expand all
+          {t('collections.expandAll')}
         </button>
         <button type="button" onClick={actions.collapseAll}>
-          Collapse all
+          {t('collections.collapseAll')}
         </button>
-        <MenuButton label="Sort" items={sortItems}>
-          Sort
+        <MenuButton label={t('collections.sort')} items={sortItems}>
+          {t('collections.sort')}
         </MenuButton>
       </div>
       <TagFilter tags={allTags(state.nodes)} selected={state.tagFilter} actions={actions} />
       {state.message === '' ? null : <p role="alert">{state.message}</p>}
       {state.undo === undefined ? null : <UndoNote undo={state.undo} actions={actions} />}
       {rows.length === 0 ? (
-        <p>Nothing here yet.</p>
+        <p>{t('common.nothingHereYet')}</p>
       ) : (
         <VirtualList
-          label="Collections tree"
+          label={t('collections.treeLabel')}
           role="tree"
           items={rows}
           rowHeight={ROW_HEIGHT}
@@ -433,7 +440,7 @@ export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTr
       )}
       {menuNode === undefined ? null : (
         <Menu
-          label={`Actions for ${menuNode.name}`}
+          label={t('collections.actionsFor', { name: menuNode.name })}
           items={rowMenu(menuNode, actions, state.clipboard.length > 0, () => {
             setMenuNode(undefined);
           })}

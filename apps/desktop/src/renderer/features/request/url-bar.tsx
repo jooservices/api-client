@@ -1,5 +1,5 @@
 import { decodeSelection, encodeSelection, ensureScheme } from '@api-client/requests';
-import { Menu } from '@api-client/ui';
+import { Menu, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 
 export interface UrlBarProps {
@@ -12,6 +12,7 @@ export interface UrlBarProps {
  * menu on selected text offers EncodeURIComponent and DecodeURIComponent.
  */
 export function UrlBar({ url, onChange }: UrlBarProps): ReactNode {
+  const { t } = useI18n();
   const [selection, setSelection] = useState<{ start: number; end: number } | undefined>(undefined);
   const convert = (range: { start: number; end: number }, convertText: (text: string) => string): void => {
     onChange(url.slice(0, range.start) + convertText(url.slice(range.start, range.end)) + url.slice(range.end));
@@ -20,8 +21,8 @@ export function UrlBar({ url, onChange }: UrlBarProps): ReactNode {
     <span style={{ position: 'relative', flex: 1 }}>
       <input
         type="text"
-        aria-label="Request URL"
-        placeholder="Enter a URL"
+        aria-label={t('request.url')}
+        placeholder={t('request.urlPlaceholder')}
         spellCheck={false}
         value={url}
         style={{ width: '100%' }}
@@ -41,7 +42,7 @@ export function UrlBar({ url, onChange }: UrlBarProps): ReactNode {
       />
       {selection === undefined ? null : (
         <Menu
-          label="Selected text"
+          label={t('request.selectedText')}
           items={[
             {
               label: 'EncodeURIComponent',

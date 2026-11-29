@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { VariablesApi, Where } from './api.js';
 
@@ -16,6 +17,7 @@ export interface UndefinedVariablesProps {
 
 /** A notice under the URL bar for every `{{name}}` that no scope defines; the request is still sent as written. */
 export function UndefinedVariables({ api, where, texts, refreshKey, onCreate }: UndefinedVariablesProps): ReactNode {
+  const { t } = useI18n();
   const [names, setNames] = useState<readonly string[]>([]);
   const key = JSON.stringify(texts);
   const { workspaceId, elementId } = where;
@@ -33,18 +35,18 @@ export function UndefinedVariables({ api, where, texts, refreshKey, onCreate }: 
   }, [api, workspaceId, elementId, key, refreshKey]);
   if (names.length === 0) return null;
   return (
-    <section aria-label="Undefined variables" role="status">
+    <section aria-label={t('variables.undefinedLabel')} role="status">
       {names.map((name) => (
         <p key={name}>
-          <span>{`{{${name}}} has no value and is sent as written.`}</span>{' '}
+          <span>{t('variables.undefinedNotice', { token: `{{${name}}}` })}</span>{' '}
           <button
             type="button"
-            aria-label={`Create variable ${name}`}
+            aria-label={t('variables.createAria', { name })}
             onClick={() => {
               onCreate(name);
             }}
           >
-            Create
+            {t('action.create')}
           </button>
         </p>
       ))}

@@ -1,6 +1,7 @@
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { SettingDefinition, SettingValue } from './api.js';
-import { LABELS } from './copy.js';
+import { settingsLabels } from './copy.js';
 
 export interface OptionControlProps {
   readonly definition: SettingDefinition;
@@ -11,8 +12,9 @@ export interface OptionControlProps {
 
 /** An option typed in a box: it applies when the box loses the focus or Enter is pressed; a refused value is undone. */
 function TypedControl({ definition, value, onChange }: OptionControlProps): ReactNode {
+  const { t } = useI18n();
   const { key, kind } = definition;
-  const text = LABELS[key]?.label ?? key;
+  const text = settingsLabels(t)[key]?.label ?? key;
   const [draft, setDraft] = useState<string | undefined>(undefined);
   const shown = draft ?? String(value);
   const commit = (): void => {
@@ -44,8 +46,9 @@ function TypedControl({ definition, value, onChange }: OptionControlProps): Reac
 
 /** One option of the General or Update tab with the control of its kind; toggles and choices apply at once. */
 export function OptionControl(props: OptionControlProps): ReactNode {
+  const { t } = useI18n();
   const { definition, value, onChange } = props;
-  const label = LABELS[definition.key];
+  const label = settingsLabels(t)[definition.key];
   const text = label?.label ?? definition.key;
   const hint = label?.hint;
   const { kind } = definition;

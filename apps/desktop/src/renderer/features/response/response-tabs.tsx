@@ -1,4 +1,5 @@
 import { cookiesOfResponse } from '@api-client/network';
+import { useI18n } from '@api-client/ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import { BodyPanel, type BodyPanelProps } from './body-panel.js';
 import { CookiesTab, HeadersTab, cookieDefaults } from './headers-tab.js';
@@ -12,6 +13,7 @@ export interface ResponseTabsProps extends BodyPanelProps {
 
 /** The Body, Cookies and Headers tabs of a response; the counts show without opening the tab. */
 export function ResponseTabs(props: ResponseTabsProps): ReactNode {
+  const { t } = useI18n();
   const { response, requestUrl } = props;
   const [active, setActive] = useState<TabName>('body');
   const now = useMemo(() => new Date(), []);
@@ -23,7 +25,7 @@ export function ResponseTabs(props: ResponseTabsProps): ReactNode {
   ];
   return (
     <div>
-      <div role="tablist" aria-label="Response parts">
+      <div role="tablist" aria-label={t('response.parts')}>
         {tabs.map((tab) => (
           <button
             key={tab.id}

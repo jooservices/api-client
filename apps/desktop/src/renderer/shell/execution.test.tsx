@@ -675,7 +675,7 @@ describe('writes in a protected environment', () => {
     const { api, f } = guarded(true);
     render(<MainWindow banner={null} execution={api} />);
     url('http://h.test/o');
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /^HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'DELETE' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     const dialog = await screen.findByRole('dialog', { name: 'Send a request that writes data?' });
@@ -709,7 +709,7 @@ describe('writes in a protected environment', () => {
   it('Given the window, when a POST is sent in a protected environment, then the dialog shows and Send in it sends; Escape cancels', async () => {
     const { api, f } = guarded(true);
     render(<MainWindow banner={null} execution={api} />);
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /^HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'POST' }));
     url('http://h.test/o');
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));

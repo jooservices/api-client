@@ -60,4 +60,24 @@ describe('VirtualList', () => {
     rerender(list(1000, undefined));
     expect(screen.getByText('row 101')).toBeTruthy();
   });
+
+  it('Given a tree role, then rows use presentation wrappers so children provide treeitem roles', () => {
+    render(
+      <VirtualList
+        label="Nodes"
+        role="tree"
+        items={['a']}
+        rowHeight={20}
+        height={40}
+        rowKey={(item) => item}
+        renderRow={(item) => (
+          <div role="treeitem" aria-selected={false}>
+            {item}
+          </div>
+        )}
+      />,
+    );
+    expect(screen.getByRole('tree', { name: 'Nodes' })).toBeTruthy();
+    expect(screen.getByRole('treeitem', { name: 'a' })).toBeTruthy();
+  });
 });

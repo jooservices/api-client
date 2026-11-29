@@ -1,34 +1,49 @@
-/** The text of the settings window, in one place so that it can be translated (NFR-L10N-01). */
-export const TABS = [
-  { id: 'general', title: 'General' },
-  { id: 'themes', title: 'Themes' },
-  { id: 'shortcuts', title: 'Shortcuts' },
-  { id: 'data', title: 'Data' },
-  { id: 'addons', title: 'Add-ons' },
-  { id: 'certificates', title: 'Certificates' },
-  { id: 'proxy', title: 'Proxy' },
-  { id: 'update', title: 'Update' },
-  { id: 'about', title: 'About' },
-] as const;
+export type TabId =
+  'general' | 'themes' | 'shortcuts' | 'data' | 'addons' | 'certificates' | 'proxy' | 'update' | 'about';
 
-export type TabId = (typeof TABS)[number]['id'];
+export interface TabCopy {
+  readonly id: TabId;
+  readonly title: string;
+}
+
+export type Translate = (key: string) => string;
+
+/** The tabs of the settings window in display order. */
+export function settingsTabs(t: Translate): readonly TabCopy[] {
+  return [
+    { id: 'general', title: t('appSettings.tab.general') },
+    { id: 'themes', title: t('appSettings.tab.themes') },
+    { id: 'shortcuts', title: t('appSettings.tab.shortcuts') },
+    { id: 'data', title: t('appSettings.tab.data') },
+    { id: 'addons', title: t('appSettings.tab.addons') },
+    { id: 'certificates', title: t('appSettings.tab.certificates') },
+    { id: 'proxy', title: t('appSettings.tab.proxy') },
+    { id: 'update', title: t('appSettings.tab.update') },
+    { id: 'about', title: t('appSettings.tab.about') },
+  ];
+}
 
 /** The tabs whose content arrives with a later story, and the story that delivers it. */
-export const LATER: Readonly<Partial<Record<TabId, string>>> = {
-  themes: 'Themes arrive with the appearance settings.',
-  certificates: 'CA and client certificates arrive with the network settings.',
-  proxy: 'Proxy settings arrive with the network settings.',
-};
+export function settingsLater(t: Translate): Readonly<Partial<Record<TabId, string>>> {
+  return {
+    themes: t('appSettings.later.themes'),
+    certificates: t('appSettings.later.certificates'),
+    proxy: t('appSettings.later.proxy'),
+  };
+}
 
-export const SECTIONS: Readonly<Record<string, string>> = {
-  request: 'Request',
-  workingDirectory: 'Working directory',
-  headers: 'Headers',
-  ui: 'User interface',
-  editor: 'Editor',
-  application: 'Application',
-  update: 'Update',
-};
+/** Localized section headings shown in OptionsTab fieldsets. */
+export function settingsSections(t: Translate): Readonly<Record<string, string>> {
+  return {
+    request: t('appSettings.section.request'),
+    workingDirectory: t('appSettings.section.workingDirectory'),
+    headers: t('appSettings.section.headers'),
+    ui: t('appSettings.section.ui'),
+    editor: t('appSettings.section.editor'),
+    application: t('appSettings.section.application'),
+    update: t('appSettings.section.update'),
+  };
+}
 
 export interface Label {
   readonly label: string;
@@ -37,69 +52,111 @@ export interface Label {
   readonly choices?: Readonly<Record<string, string>>;
 }
 
-export const LABELS: Readonly<Record<string, Label>> = {
-  'request.httpVersion': {
-    label: 'HTTP version',
-    choices: { auto: 'Auto', http1: 'HTTP/1.x', http2: 'HTTP/2' },
-  },
-  'request.timeoutMs': { label: 'Request timeout (ms)', hint: '0 never times out.' },
-  'request.maxResponseMb': { label: 'Max response size (MB)', hint: '0 means no limit.' },
-  'request.verifyTls': { label: 'SSL certificate verification' },
-  'request.tlsKeyLog': { label: 'SSL/TLS key log', hint: 'Writes an SSLKEYLOGFILE for tools such as Wireshark.' },
-  'request.useCookies': { label: 'Use cookies' },
-  'request.responseFormat': { label: 'Response format detection', choices: { auto: 'Auto', json: 'Force JSON' } },
-  'request.languageDetection': { label: 'Language detection for raw bodies' },
-  'workingDirectory.path': { label: 'Working directory' },
-  'workingDirectory.readOutside': { label: 'Read files outside the working directory' },
-  'headers.noCache': { label: 'Send no-cache header' },
-  'headers.clientToken': { label: 'Send client token header' },
-  'headers.retainOnLinks': { label: 'Retain headers when clicking on links in a response' },
-  'headers.followRedirects': { label: 'Automatically follow redirects' },
-  'ui.openInNewTab': { label: 'Always open sidebar item in new tab' },
-  'ui.askBeforeClosingUnsaved': { label: 'Always ask when closing unsaved tabs' },
-  'ui.tabIcons': { label: 'Show icons with tab names' },
-  'ui.twoPane': { label: 'Two-pane view', hint: 'Shows the response beside the request.' },
-  'ui.variableAutocomplete': { label: 'Variable autocomplete' },
-  'ui.documentationEditor': {
-    label: 'Default documentation editor',
-    choices: { markdown: 'Markdown', rich: 'Rich text' },
-  },
-  'editor.fontFamily': { label: 'Font family', hint: 'A comma-separated list; the first available font is used.' },
-  'editor.fontSize': { label: 'Font size (px)' },
-  'editor.indentCount': { label: 'Indentation count' },
-  'editor.indentType': { label: 'Indentation type', choices: { space: 'Space', tab: 'Tab' } },
-  'editor.autoCloseBrackets': { label: 'Auto close brackets' },
-  'editor.autoCloseQuotes': { label: 'Auto close quotes' },
-  'editor.lineWrap': { label: 'Line wrap' },
-  'editor.lineNumbers': { label: 'Show line numbers' },
-  'application.language': { label: 'Language of the interface', hint: 'English is the source language.' },
-  'application.autosave': { label: 'Autosave' },
-  'application.telemetry': {
-    label: 'Send anonymous usage data',
-    hint: 'Off by default; nothing is sent while it is off.',
-  },
-  'application.notificationBadge': { label: 'Show notification badge on app icon' },
-  'application.checkForUpdates': { label: 'Check for updates automatically' },
-  'application.hardwareAcceleration': { label: 'Hardware acceleration' },
-  'update.autoDownload': { label: 'Download updates automatically' },
-};
+function requestLabels(t: Translate): Readonly<Record<string, Label>> {
+  return {
+    'request.httpVersion': {
+      label: t('appSettings.option.request.httpVersion'),
+      choices: {
+        auto: t('common.auto'),
+        http1: t('appSettings.choice.http1'),
+        http2: t('appSettings.choice.http2'),
+      },
+    },
+    'request.timeoutMs': {
+      label: t('appSettings.option.request.timeoutMs'),
+      hint: t('appSettings.option.request.timeoutMsHint'),
+    },
+    'request.maxResponseMb': {
+      label: t('appSettings.option.request.maxResponseMb'),
+      hint: t('appSettings.option.request.maxResponseMbHint'),
+    },
+    'request.verifyTls': { label: t('appSettings.option.request.verifyTls') },
+    'request.tlsKeyLog': {
+      label: t('appSettings.option.request.tlsKeyLog'),
+      hint: t('appSettings.option.request.tlsKeyLogHint'),
+    },
+    'request.useCookies': { label: t('appSettings.option.request.useCookies') },
+    'request.responseFormat': {
+      label: t('appSettings.option.request.responseFormat'),
+      choices: { auto: t('common.auto'), json: t('appSettings.choice.forceJson') },
+    },
+    'request.languageDetection': { label: t('appSettings.option.request.languageDetection') },
+    'workingDirectory.path': { label: t('appSettings.option.workingDirectory.path') },
+    'workingDirectory.readOutside': { label: t('appSettings.option.workingDirectory.readOutside') },
+    'headers.noCache': { label: t('appSettings.option.headers.noCache') },
+    'headers.clientToken': { label: t('appSettings.option.headers.clientToken') },
+    'headers.retainOnLinks': { label: t('appSettings.option.headers.retainOnLinks') },
+    'headers.followRedirects': { label: t('appSettings.option.headers.followRedirects') },
+  };
+}
 
-const CLI_ADDON = {
-  name: 'Command line (apiclient)',
-  how: 'The command line shares the database of the app. Standalone binaries and the npm package arrive with the release builds.',
-};
+function interfaceLabels(t: Translate): Readonly<Record<string, Label>> {
+  return {
+    'ui.openInNewTab': { label: t('appSettings.option.ui.openInNewTab') },
+    'ui.askBeforeClosingUnsaved': { label: t('appSettings.option.ui.askBeforeClosingUnsaved') },
+    'ui.tabIcons': { label: t('appSettings.option.ui.tabIcons') },
+    'ui.twoPane': {
+      label: t('appSettings.option.ui.twoPane'),
+      hint: t('appSettings.option.ui.twoPaneHint'),
+    },
+    'ui.variableAutocomplete': { label: t('appSettings.option.ui.variableAutocomplete') },
+    'ui.documentationEditor': {
+      label: t('appSettings.option.ui.documentationEditor'),
+      choices: { markdown: t('appSettings.choice.markdown'), rich: t('appSettings.choice.richText') },
+    },
+    'editor.fontFamily': {
+      label: t('appSettings.option.editor.fontFamily'),
+      hint: t('appSettings.option.editor.fontFamilyHint'),
+    },
+    'editor.fontSize': { label: t('appSettings.option.editor.fontSize') },
+    'editor.indentCount': { label: t('appSettings.option.editor.indentCount') },
+    'editor.indentType': {
+      label: t('appSettings.option.editor.indentType'),
+      choices: { space: t('appSettings.choice.space'), tab: t('appSettings.choice.tab') },
+    },
+    'editor.autoCloseBrackets': { label: t('appSettings.option.editor.autoCloseBrackets') },
+    'editor.autoCloseQuotes': { label: t('appSettings.option.editor.autoCloseQuotes') },
+    'editor.lineWrap': { label: t('appSettings.option.editor.lineWrap') },
+    'editor.lineNumbers': { label: t('appSettings.option.editor.lineNumbers') },
+  };
+}
 
-export const ADDONS = [
-  CLI_ADDON,
-  {
-    name: 'Browser capture extension',
-    how: 'It arrives with traffic capture; install it from the browser store when it is published.',
-  },
-  {
-    name: 'Editor extension',
-    how: 'It arrives with the editor extension; install it from the editor marketplace when it is published.',
-  },
-] as const;
+function appLabels(t: Translate): Readonly<Record<string, Label>> {
+  return {
+    'application.language': {
+      label: t('appSettings.option.application.language'),
+      hint: t('appSettings.option.application.languageHint'),
+    },
+    'application.autosave': { label: t('appSettings.option.application.autosave') },
+    'application.telemetry': {
+      label: t('appSettings.option.application.telemetry'),
+      hint: t('appSettings.option.application.telemetryHint'),
+    },
+    'application.notificationBadge': { label: t('appSettings.option.application.notificationBadge') },
+    'application.checkForUpdates': { label: t('appSettings.option.application.checkForUpdates') },
+    'application.hardwareAcceleration': { label: t('appSettings.option.application.hardwareAcceleration') },
+    'update.autoDownload': { label: t('appSettings.option.update.autoDownload') },
+  };
+}
+
+/** Labels, hints and choice captions for typed settings. */
+export function settingsLabels(t: Translate): Readonly<Record<string, Label>> {
+  return { ...requestLabels(t), ...interfaceLabels(t), ...appLabels(t) };
+}
+
+export interface AddonCopy {
+  readonly name: string;
+  readonly how: string;
+}
+
+/** Descriptions shown in the Add-ons tab. */
+export function settingsAddons(t: Translate): readonly AddonCopy[] {
+  return [
+    { name: t('appSettings.addons.cliName'), how: t('appSettings.addons.cliHow') },
+    { name: t('appSettings.addons.browserName'), how: t('appSettings.addons.browserHow') },
+    { name: t('appSettings.addons.editorName'), how: t('appSettings.addons.editorHow') },
+  ];
+}
 
 /** The text of Settings > Shortcuts. */
 export const SHORTCUT_COPY = {

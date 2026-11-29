@@ -1,9 +1,10 @@
-import { CommandPalette, MenuButton, type MenuItem } from '@api-client/ui';
+import { CommandPalette, MenuButton, useI18n, type MenuItem } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { FooterCommand } from './footer-commands.js';
 
 /** The footer buttons and the Tools menu, both built from the same commands as the command palette. */
 export function FooterItems({ commands }: { readonly commands: readonly FooterCommand[] }): ReactNode {
+  const { t } = useI18n();
   const tools: readonly MenuItem[] = commands
     .filter((command) => command.placement === 'tools')
     .map((command) => ({ label: command.title, onSelect: command.run }));
@@ -17,8 +18,8 @@ export function FooterItems({ commands }: { readonly commands: readonly FooterCo
           </button>
         ))}
       {tools.length === 0 ? null : (
-        <MenuButton label="Tools" items={tools}>
-          Tools
+        <MenuButton label={t('footer.tools')} items={tools}>
+          {t('footer.tools')}
         </MenuButton>
       )}
     </>

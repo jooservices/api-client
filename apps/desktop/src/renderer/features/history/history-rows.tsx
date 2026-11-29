@@ -1,5 +1,5 @@
 import { groupByDay } from '@api-client/requests';
-import { methodColor } from '@api-client/ui';
+import { methodColor, useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { HistoryEntryView } from './api.js';
 
@@ -24,9 +24,6 @@ export function statusText(entry: HistoryEntryView): string {
   return entry.statusCode === undefined ? OUTCOME_TEXT[entry.outcome] : String(entry.statusCode);
 }
 
-const timeOf = (entry: HistoryEntryView): string =>
-  new Date(entry.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
 export interface RowActions {
   readonly selected: ReadonlySet<string>;
   readonly onToggle: (id: string) => void;
@@ -36,6 +33,7 @@ export interface RowActions {
 
 /** One row of the list: a day heading or an entry with its checkbox, its summary and its actions. */
 export function Row({ row, actions }: { readonly row: HistoryRow; readonly actions: RowActions }): ReactNode {
+  const { t, formatTime } = useI18n();
   if (row.kind === 'day') {
     return (
       <h3 style={{ margin: 0, padding: 'var(--space-1) var(--space-2)', fontSize: 12 }} aria-label={row.label}>
@@ -49,7 +47,7 @@ export function Row({ row, actions }: { readonly row: HistoryRow; readonly actio
     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
       <input
         type="checkbox"
-        aria-label={`Select ${name}`}
+        aria-label={t('history.selectEntry', { name })}
         checked={actions.selected.has(entry.id)}
         onChange={() => {
           actions.onToggle(entry.id);
@@ -66,19 +64,19 @@ export function Row({ row, actions }: { readonly row: HistoryRow; readonly actio
         <span style={{ color: methodColor(entry.method), fontWeight: 600, fontSize: 11 }}>{entry.method}</span>
         <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.url}</span>
         <span>{statusText(entry)}</span>
-        <span>{timeOf(entry)}</span>
+        <span>{formatTime(entry.sentAt, { hour: '2-digit', minute: '2-digit' })}</span>
       </button>
-      <button type="button" aria-label={`Save ${name} to a collection`} title="Available with saved requests" disabled>
-        Save
+      <button type="button" aria-label={t('history.saveEntry', { name })} title={t('history.saveHint')} disabled>
+        {t('action.save')}
       </button>
       <button
         type="button"
-        aria-label={`Delete ${name}`}
+        aria-label={t('history.deleteEntry', { name })}
         onClick={() => {
           actions.onRemove(entry.id);
         }}
       >
-        Delete
+        {t('action.delete')}
       </button>
     </div>
   );

@@ -1,4 +1,4 @@
-import { UntrustedFrame } from '@api-client/ui';
+import { UntrustedFrame, useI18n } from '@api-client/ui';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { mediaType, previewKind, toBase64 } from './format.js';
 
@@ -12,7 +12,7 @@ export interface PreviewProps {
 const escapeAttribute = (value: string): string =>
   value.replace(/[&"<>]/g, (char) => `&#${String(char.charCodeAt(0))};`);
 
-function PdfObject({ bytes }: { readonly bytes: Uint8Array }): ReactNode {
+function PdfObject({ bytes, label }: { readonly bytes: Uint8Array; readonly label: string }): ReactNode {
   const url = useMemo(() => URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' })), [bytes]);
   useEffect(
     () => () => {
@@ -20,9 +20,7 @@ function PdfObject({ bytes }: { readonly bytes: Uint8Array }): ReactNode {
     },
     [url],
   );
-  return (
-    <object data={url} type="application/pdf" aria-label="PDF preview" style={{ width: '100%', height: '60vh' }} />
-  );
+  return <object data={url} type="application/pdf" aria-label={label} style={{ width: '100%', height: '60vh' }} />;
 }
 
 /**
@@ -30,24 +28,25 @@ function PdfObject({ bytes }: { readonly bytes: Uint8Array }): ReactNode {
  * application; PDF uses the built-in viewer on a blob; anything else offers Save to file.
  */
 export function Preview({ bytes, text, contentType, onSave }: PreviewProps): ReactNode {
+  const { t } = useI18n();
   const kind = previewKind(contentType);
   const type = escapeAttribute(mediaType(contentType));
-  if (kind === 'html') return <UntrustedFrame title="HTML preview" markup={text} />;
+  if (kind === 'html') return <UntrustedFrame title={t('preview.html')} markup={text} />;
   if (kind === 'image') {
     const source = `data:${type};base64,${toBase64(bytes)}`;
-    return <UntrustedFrame title="Image preview" markup={`<img alt="" style="max-width:100%" src="${source}">`} />;
+    return <UntrustedFrame title={t('preview.image')} markup={`<img alt="" style="max-width:100%" src="${source}">`} />;
   }
   if (kind === 'media') {
     const tag = type.startsWith('video/') ? 'video' : 'audio';
     const markup = `<${tag} controls style="max-width:100%" src="data:${type};base64,${toBase64(bytes)}"></${tag}>`;
-    return <UntrustedFrame title="Media preview" markup={markup} />;
+    return <UntrustedFrame title={t('preview.media')} markup={markup} />;
   }
-  if (kind === 'pdf') return <PdfObject bytes={bytes} />;
+  if (kind === 'pdf') return <PdfObject bytes={bytes} label={t('preview.pdf')} />;
   return (
     <div aria-live="polite">
-      <p>This content cannot be previewed.</p>
+      <p>{t('preview.unsupported')}</p>
       <button type="button" onClick={onSave}>
-        Save to file
+        {t('response.saveToFile')}
       </button>
     </div>
   );

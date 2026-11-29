@@ -1,4 +1,4 @@
-import { VirtualList } from '@api-client/ui';
+import { VirtualList, useI18n } from '@api-client/ui';
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { expandAll, visibleRows, type TreeRow } from './tree.js';
 
@@ -34,6 +34,7 @@ interface RowProps {
 }
 
 function Row({ row, active, onToggle, onActive, onCopy }: RowProps): ReactNode {
+  const { t } = useI18n();
   const keys = (event: KeyboardEvent): void => {
     if (event.key === 'ArrowRight' && row.expandable && !row.expanded) onToggle(row);
     if (event.key === 'ArrowLeft' && row.expanded) onToggle(row);
@@ -64,7 +65,9 @@ function Row({ row, active, onToggle, onActive, onCopy }: RowProps): ReactNode {
       {row.expandable ? (
         <button
           type="button"
-          aria-label={`${row.expanded ? 'Collapse' : 'Expand'} ${row.label}`}
+          aria-label={
+            row.expanded ? t('collections.collapse', { name: row.label }) : t('collections.expand', { name: row.label })
+          }
           onClick={() => {
             onToggle(row);
           }}
@@ -80,13 +83,13 @@ function Row({ row, active, onToggle, onActive, onCopy }: RowProps): ReactNode {
       </span>
       <button
         type="button"
-        aria-label={`Copy JSONPath of ${row.label}`}
+        aria-label={t('tree.copyPathOf', { label: row.label })}
         style={{ opacity: active ? 1 : 0 }}
         onClick={() => {
           onCopy(row);
         }}
       >
-        Copy JSONPath
+        {t('tree.copyPath')}
       </button>
     </div>
   );
@@ -97,13 +100,14 @@ function Row({ row, active, onToggle, onActive, onCopy }: RowProps): ReactNode {
  * so a very large response opens at once. Each node shows its type and size and can copy its JSONPath.
  */
 export function ResponseTree({ text, onCopyPath }: ResponseTreeProps): ReactNode {
+  const { t, formatNumber } = useI18n();
   const parsed = useMemo(() => parse(text), [text]);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set(['$']));
   const [truncated, setTruncated] = useState(false);
   const [active, setActive] = useState('');
   const [copied, setCopied] = useState('');
   const rows = useMemo(() => (parsed.ok ? visibleRows(parsed.root, expanded) : []), [parsed, expanded]);
-  if (!parsed.ok) return <p role="alert">The body is not valid JSON: {parsed.error}</p>;
+  if (!parsed.ok) return <p role="alert">{t('tree.invalidJson', { error: parsed.error })}</p>;
   const toggle = (row: TreeRow): void => {
     const next = new Set(expanded);
     if (next.has(row.id)) next.delete(row.id);
@@ -126,7 +130,7 @@ export function ResponseTree({ text, onCopyPath }: ResponseTreeProps): ReactNode
             setTruncated(all.truncated);
           }}
         >
-          Expand all
+          {t('collections.expandAll')}
         </button>
         <button
           type="button"
@@ -135,12 +139,12 @@ export function ResponseTree({ text, onCopyPath }: ResponseTreeProps): ReactNode
             setTruncated(false);
           }}
         >
-          Collapse all
+          {t('collections.collapseAll')}
         </button>
       </div>
-      {truncated ? <p aria-live="polite">Only the first {EXPAND_LIMIT} containers were expanded.</p> : null}
+      {truncated ? <p aria-live="polite">{t('tree.truncated', { limit: formatNumber(EXPAND_LIMIT) })}</p> : null}
       <VirtualList
-        label="Response tree"
+        label={t('tree.title')}
         role="tree"
         items={rows}
         rowHeight={ROW_HEIGHT}
@@ -150,7 +154,7 @@ export function ResponseTree({ text, onCopyPath }: ResponseTreeProps): ReactNode
           <Row row={row} active={active === row.id} onToggle={toggle} onActive={setActive} onCopy={copy} />
         )}
       />
-      <p aria-live="polite">{copied === '' ? '' : `Copied ${copied}`}</p>
+      <p aria-live="polite">{copied === '' ? '' : t('tree.copied', { path: copied })}</p>
     </div>
   );
 }

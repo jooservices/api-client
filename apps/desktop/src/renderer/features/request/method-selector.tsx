@@ -1,5 +1,5 @@
 import { isValidMethod, STANDARD_METHODS } from '@api-client/requests';
-import { MenuButton, methodColor, type MenuItem } from '@api-client/ui';
+import { MenuButton, methodColor, useI18n, type MenuItem } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 
 export interface MethodSelectorProps {
@@ -13,6 +13,7 @@ export interface MethodSelectorProps {
 
 /** The method dropdown: the standard methods in their colours, remembered custom ones, and "Type a new method". */
 export function MethodSelector({ value, custom, onChange, onRemember }: MethodSelectorProps): ReactNode {
+  const { t } = useI18n();
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
   const invalid = draft !== '' && !isValidMethod(draft);
@@ -40,13 +41,13 @@ export function MethodSelector({ value, custom, onChange, onRemember }: MethodSe
   };
   return (
     <span>
-      <MenuButton label="HTTP method" items={items}>
+      <MenuButton label={t('request.httpMethodValue', { method: value })} items={items}>
         <span style={{ color: methodColor(value), fontWeight: 600 }}>{value}</span>
       </MenuButton>
       {typing ? (
         <span>
           <input
-            aria-label="New method"
+            aria-label={t('request.newMethod')}
             aria-invalid={invalid}
             data-autofocus
             value={draft}
@@ -59,13 +60,9 @@ export function MethodSelector({ value, custom, onChange, onRemember }: MethodSe
             }}
           />
           <button type="button" onClick={add}>
-            Add
+            {t('action.add')}
           </button>
-          {invalid ? (
-            <span role="alert">
-              A method is letters, digits and the characters ! # $ % &amp; &apos; * + - . ^ _ ` | ~
-            </span>
-          ) : null}
+          {invalid ? <span role="alert">{t('request.invalidMethod')}</span> : null}
         </span>
       ) : null}
     </span>

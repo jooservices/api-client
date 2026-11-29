@@ -1,4 +1,4 @@
-import { CodeView, type CodeLanguage } from '@api-client/ui';
+import { CodeView, useI18n, type CodeLanguage } from '@api-client/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Engine } from './engine.js';
 import { FilterBar } from './filter-bar.js';
@@ -32,20 +32,23 @@ function TooLarge(props: {
   readonly onSave: () => void;
   readonly onCancel: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <section role="alert" aria-label="Large response">
+    <section role="alert" aria-label={t('response.largeTitle')}>
       <p>
-        The body is {formatBytes(props.sizeBytes)}, more than the maximum response size of{' '}
-        {formatBytes(DEFAULT_MAX_BODY_BYTES)}.
+        {t('response.largeMessage', {
+          size: formatBytes(props.sizeBytes),
+          max: formatBytes(DEFAULT_MAX_BODY_BYTES),
+        })}
       </p>
       <button type="button" onClick={props.onRaise}>
-        Raise the limit for this request
+        {t('response.raiseLimit')}
       </button>
       <button type="button" onClick={props.onSave}>
-        Save to file
+        {t('response.saveToFile')}
       </button>
       <button type="button" onClick={props.onCancel}>
-        Cancel
+        {t('action.cancel')}
       </button>
     </section>
   );
@@ -137,6 +140,7 @@ interface TextViewProps {
 
 /** The Pretty and Raw views: filter, search and the text of the body. */
 function TextView(props: TextViewProps): ReactNode {
+  const { t } = useI18n();
   const { filter } = props;
   return (
     <>
@@ -149,12 +153,12 @@ function TextView(props: TextViewProps): ReactNode {
       />
       <FindBar text={props.shown} onReveal={props.onReveal} />
       {props.formatting ? (
-        <p aria-live="polite">Formatting the body…</p>
+        <p aria-live="polite">{t('response.formatting')}</p>
       ) : (
         <CodeView
           text={props.shown}
           language={props.language}
-          label="Response body"
+          label={t('examples.responseBody')}
           wrap={props.wrap}
           reveal={props.reveal}
           onOpenLink={props.onOpenLink}
@@ -172,6 +176,7 @@ function SetAsVariable({
   readonly onSet: ((text: string) => void) | undefined;
   readonly visible: boolean;
 }): ReactNode {
+  const { t } = useI18n();
   const selected = useSelectedText();
   if (onSet === undefined || !visible) return null;
   return (
@@ -182,7 +187,7 @@ function SetAsVariable({
         onSet(selected);
       }}
     >
-      Set as variable
+      {t('response.setAsVariable')}
     </button>
   );
 }
@@ -258,15 +263,16 @@ export function BodyPanel({
   onOpenLink,
   onSetAsVariable,
 }: BodyPanelProps): ReactNode {
+  const { t } = useI18n();
   const [limit, setLimit] = useState(DEFAULT_MAX_BODY_BYTES);
   const [dismissed, setDismissed] = useState(false);
   const body = useBody(api, requestId, limit);
   const save = (): void => {
     void api.saveBody(requestId);
   };
-  if (dismissed) return <p aria-live="polite">The body was not opened.</p>;
-  if (body.status === 'loading') return <p aria-live="polite">Loading the body…</p>;
-  if (body.status === 'missing') return <p aria-live="polite">The body is no longer available.</p>;
+  if (dismissed) return <p aria-live="polite">{t('response.bodyNotOpened')}</p>;
+  if (body.status === 'loading') return <p aria-live="polite">{t('response.loadingBody')}</p>;
+  if (body.status === 'missing') return <p aria-live="polite">{t('response.missingBody')}</p>;
   if (body.status === 'tooLarge') {
     return (
       <TooLarge

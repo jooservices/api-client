@@ -1,47 +1,15 @@
 import type { HttpRequest } from '@api-client/requests';
-import { Dialog } from '@api-client/ui';
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { AccountMenu } from './account-menu.js';
 import { layoutOf } from './layout.js';
+import { SavePrompt } from './save-prompt.js';
 import type { CloseAnswer, TabState } from './tab-store.js';
 
 /** Signing out with unsaved tabs: keep them for the next sign-in, drop the unsaved edits, or stay signed in. */
 function SignOutQuestion({ onAnswer }: { readonly onAnswer: (a: CloseAnswer) => void }): ReactNode {
-  return (
-    <Dialog
-      title="Sign out with unsaved changes?"
-      onEscape={() => {
-        onAnswer('cancel');
-      }}
-    >
-      <p>Some tabs have unsaved changes.</p>
-      <button
-        type="button"
-        onClick={() => {
-          onAnswer('save');
-        }}
-      >
-        Save
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onAnswer('discard');
-        }}
-      >
-        Don&apos;t save
-      </button>
-      <button
-        type="button"
-        data-autofocus
-        onClick={() => {
-          onAnswer('cancel');
-        }}
-      >
-        Cancel
-      </button>
-    </Dialog>
-  );
+  const { t } = useI18n();
+  return <SavePrompt title={t('signOut.unsavedTitle')} message={t('signOut.unsavedMessage')} onAnswer={onAnswer} />;
 }
 
 export interface SignOut {

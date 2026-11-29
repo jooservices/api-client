@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { ConsoleApi } from './api.js';
 import { ConsoleToolbar } from './console-toolbar.js';
@@ -20,17 +20,15 @@ function RawWarning({
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <Dialog title="Show raw values?" onEscape={onCancel}>
-      <p>
-        Raw values can contain secrets such as tokens, cookies and passwords. Anyone who can see this screen can read
-        them.
-      </p>
+    <Dialog title={t('console.rawWarningTitle')} onEscape={onCancel}>
+      <p>{t('console.rawWarningMessage')}</p>
       <button type="button" onClick={onConfirm}>
-        Show raw values
+        {t('console.showRaw')}
       </button>
       <button type="button" data-autofocus onClick={onCancel}>
-        Cancel
+        {t('action.cancel')}
       </button>
     </Dialog>
   );
@@ -38,6 +36,7 @@ function RawWarning({
 
 /** The console at the bottom of the window: every request of this run with its details, filters and tools. */
 export function ConsoleDrawer({ api, refreshKey, onClose }: ConsoleDrawerProps): ReactNode {
+  const { t, formatNumber } = useI18n();
   const [state, actions] = useConsole(api, refreshKey);
   const [filter, setFilter] = useState<ConsoleFilter>(NO_FILTER);
   const [timestamps, setTimestamps] = useState(true);
@@ -45,7 +44,7 @@ export function ConsoleDrawer({ api, refreshKey, onClose }: ConsoleDrawerProps):
   const shown = filterViews(state.views, filter);
   return (
     <section
-      aria-label="Console"
+      aria-label={t('console.title')}
       style={{
         borderTop: '1px solid var(--color-border)',
         height: '40vh',
@@ -69,14 +68,14 @@ export function ConsoleDrawer({ api, refreshKey, onClose }: ConsoleDrawerProps):
         }}
         onClose={onClose}
       />
-      {state.dropped > 0 ? <p role="status">{String(state.dropped)} older entries were dropped.</p> : null}
-      {shown.length === 0 ? <p>No requests yet.</p> : null}
+      {state.dropped > 0 ? <p role="status">{t('console.dropped', { count: formatNumber(state.dropped) })}</p> : null}
+      {shown.length === 0 ? <p>{t('console.empty')}</p> : null}
       {shown.map((view) => (
         <details key={view.entry.id} data-level={view.entry.level}>
           <summary>
             {timestamps ? `${timeOf(view.entry.at)} ` : ''}
             <strong>{view.entry.level.toUpperCase()}</strong> {view.entry.method} {view.entry.url} {statusOf(view)}
-            {view.entry.totalMs === undefined ? '' : ` ${String(view.entry.totalMs)} ms`}
+            {view.entry.totalMs === undefined ? '' : ` ${t('unit.ms', { value: formatNumber(view.entry.totalMs) })}`}
           </summary>
           <EntryDetails view={view} />
         </details>

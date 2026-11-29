@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { useI18n } from './i18n.js';
 
 export interface PopoverProps {
   /** What is always visible (a status, a time, a size). */
@@ -10,12 +11,17 @@ export interface PopoverProps {
 
 /** Details that show on hover or focus and stay open after a click, closing on the next click. */
 export function Popover({ summary, label, children }: PopoverProps): ReactNode {
+  const { t } = useI18n();
+  const id = useId();
   const [hover, setHover] = useState(false);
   const [pinned, setPinned] = useState(false);
+  const labelId = `${id}-label`;
+  const summaryId = `${id}-summary`;
+  const sameText = summary === label;
   return (
     <details open={hover || pinned} style={{ position: 'relative', display: 'inline-block' }}>
       <summary
-        aria-label={label}
+        aria-labelledby={sameText ? summaryId : `${labelId} ${summaryId}`}
         onClick={(event) => {
           event.preventDefault();
           setPinned(!pinned);
@@ -34,10 +40,15 @@ export function Popover({ summary, label, children }: PopoverProps): ReactNode {
         }}
         style={{ cursor: 'pointer', listStyle: 'none' }}
       >
-        {summary}
+        {sameText ? null : (
+          <span id={labelId} className="visually-hidden">
+            {label}:{' '}
+          </span>
+        )}
+        <span id={summaryId}>{summary}</span>
       </summary>
       <section
-        aria-label={`${label} details`}
+        aria-label={t('popover.details', { label })}
         style={{
           position: 'absolute',
           zIndex: 10,

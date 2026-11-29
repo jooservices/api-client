@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { ExecutionResultMessage } from '../../../shared/execution-channels.js';
 import { explainTlsError } from './stats.js';
@@ -25,30 +26,31 @@ export interface ErrorPanelProps {
 
 /** A failed request: the typed error and, for a certificate problem, what it means and what can be done. */
 export function ErrorPanel({ error, verifyTls, onDisableVerification, onOpenConsole }: ErrorPanelProps): ReactNode {
+  const { t } = useI18n();
   return (
-    <section aria-label="Error" role="alert">
+    <section aria-label={t('response.errorTitle')} role="alert">
       <h3>{TITLES[error.kind]}</h3>
       <p>{error.kind === 'tls' ? explainTlsError(error.code, error.message) : error.message}</p>
       {error.kind === 'tls' ? (
         <>
           <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             <button type="button" disabled={!verifyTls} onClick={onDisableVerification}>
-              Disable SSL verification for this request
+              {t('response.disableSsl')}
             </button>
-            <button type="button" disabled title="Available with settings">
-              Settings
+            <button type="button" disabled title={t('response.settingsHint')}>
+              {t('header.settings')}
             </button>
             <button type="button" disabled={onOpenConsole === undefined} onClick={onOpenConsole}>
-              Console
+              {t('console.title')}
             </button>
           </div>
           <details>
-            <summary>Troubleshooting help</summary>
+            <summary>{t('response.troubleshooting')}</summary>
             <ul>
-              <li>Check that the URL uses the host name written in the certificate.</li>
-              <li>A self-signed or private certificate authority is not trusted by this computer.</li>
-              <li>Check the date of this computer: a certificate is valid only between two dates.</li>
-              <li>Disabling verification affects this request only and the request shows it.</li>
+              <li>{t('response.tlsTipHost')}</li>
+              <li>{t('response.tlsTipCa')}</li>
+              <li>{t('response.tlsTipDate')}</li>
+              <li>{t('response.tlsTipScope')}</li>
             </ul>
           </details>
         </>

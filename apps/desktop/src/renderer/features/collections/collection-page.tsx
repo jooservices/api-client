@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import { COLLECTION_STATUS_OPTIONS } from '../../../shared/collection-channels.js';
 import type { OverviewView } from './api.js';
@@ -14,8 +15,6 @@ const LATER: Readonly<Record<string, string>> = {
   Settings: 'Collection settings arrive with the settings pages.',
 };
 
-const formatTime = (iso: string): string => iso.replace('T', ' ').slice(0, 19);
-
 function Overview({
   overview,
   onDescription,
@@ -29,6 +28,7 @@ function Overview({
   readonly onStatus: (status: string) => void;
   readonly onAddRequest: () => void;
 }): ReactNode {
+  const { t, formatDateTime, formatNumber } = useI18n();
   const { node } = overview;
   const [draft, setDraft] = useState<string | undefined>(undefined);
   const empty = overview.requestCount === 0 && overview.folderCount === 0;
@@ -37,11 +37,11 @@ function Overview({
     <div>
       {empty ? (
         <button type="button" onClick={onAddRequest}>
-          Add a request
+          {t('collections.addRequest')}
         </button>
       ) : null}
       <label>
-        Description
+        {t('common.description')}
         <textarea
           value={text}
           onChange={(event) => {
@@ -53,24 +53,24 @@ function Overview({
           }}
         />
       </label>
-      <button type="button" disabled title="Available with documentation">
-        View complete documentation
+      <button type="button" disabled title={t('collections.docsHint')}>
+        {t('collections.viewDocs')}
       </button>
-      <dl aria-label="Details">
-        <dt>Created</dt>
-        <dd>{formatTime(node.createdAt)}</dd>
-        <dt>Modified</dt>
-        <dd>{formatTime(node.modifiedAt)}</dd>
-        <dt>Requests</dt>
-        <dd>{overview.requestCount}</dd>
-        <dt>ID</dt>
+      <dl aria-label={t('common.details')}>
+        <dt>{t('common.created')}</dt>
+        <dd>{formatDateTime(node.createdAt)}</dd>
+        <dt>{t('common.modified')}</dt>
+        <dd>{formatDateTime(node.modifiedAt)}</dd>
+        <dt>{t('collections.requestsCount')}</dt>
+        <dd>{formatNumber(overview.requestCount)}</dd>
+        <dt>{t('common.id')}</dt>
         <dd>{node.id}</dd>
       </dl>
       {node.kind === 'collection' ? (
         <>
           <TagsEditor tags={node.tags} onChange={onTags} />
           <label>
-            Status
+            {t('common.status')}
             <select
               value={node.status}
               onChange={(event) => {
@@ -86,8 +86,8 @@ function Overview({
           </label>
         </>
       ) : null}
-      <h3>Recent runs</h3>
-      {overview.recentRuns.length === 0 ? <p>No runs yet.</p> : <p>{overview.recentRuns.join(', ')}</p>}
+      <h3>{t('home.recentRuns')}</h3>
+      {overview.recentRuns.length === 0 ? <p>{t('collections.noRuns')}</p> : <p>{overview.recentRuns.join(', ')}</p>}
     </div>
   );
 }
@@ -112,13 +112,20 @@ export function CollectionPage({
   onAddRequest,
   variables,
 }: CollectionPageProps): ReactNode {
+  const { t } = useI18n();
   const tabs = overview.node.kind === 'collection' ? COLLECTION_TABS : FOLDER_TABS;
   const [chosen, setChosen] = useState<string>('Overview');
   const active = chosen;
   return (
-    <section aria-label={`${overview.node.kind === 'collection' ? 'Collection' : 'Folder'} ${overview.node.name}`}>
+    <section
+      aria-label={
+        overview.node.kind === 'collection'
+          ? t('collections.collectionHeading', { name: overview.node.name })
+          : t('collections.folderHeading', { name: overview.node.name })
+      }
+    >
       <h2>{overview.node.name}</h2>
-      <div role="tablist" aria-label="Collection tabs">
+      <div role="tablist" aria-label={t('collections.tabsLabel')}>
         {tabs.map((tab) => (
           <button
             key={tab}

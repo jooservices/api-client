@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { SessionSnapshot } from '../start/api.js';
 import { Field } from './field.js';
@@ -12,11 +13,12 @@ export interface DataSectionProps {
 }
 
 function ExportForm({ api }: { readonly api: ManageApi }): ReactNode {
+  const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   return (
     <form
-      aria-label="Export profile"
+      aria-label={t('profiles.exportProfile')}
       style={{ display: 'grid', gap: 'var(--space-2)' }}
       onSubmit={(event) => {
         event.preventDefault();
@@ -30,28 +32,29 @@ function ExportForm({ api }: { readonly api: ManageApi }): ReactNode {
         });
       }}
     >
-      <p>The archive is encrypted. It opens with the password of this profile on any installation.</p>
+      <p>{t('profiles.exportNote')}</p>
       <Field
         id="settings-export-password"
         type="password"
-        label="Password to export"
+        label={t('profiles.exportPassword')}
         value={password}
         error={undefined}
         onChange={setPassword}
       />
-      <button type="submit">Export profile</button>
+      <button type="submit">{t('profiles.exportProfile')}</button>
       {message === '' ? null : <span role="status">{message}</span>}
     </form>
   );
 }
 
 function DeleteForm({ username, api, onDeleted }: DataSectionProps): ReactNode {
+  const { t } = useI18n();
   const [typed, setTyped] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   return (
     <form
-      aria-label="Delete profile"
+      aria-label={t('profiles.deleteAccount')}
       style={{ display: 'grid', gap: 'var(--space-2)' }}
       onSubmit={(event) => {
         event.preventDefault();
@@ -64,10 +67,10 @@ function DeleteForm({ username, api, onDeleted }: DataSectionProps): ReactNode {
         });
       }}
     >
-      <p>Deleting the profile removes all of its data from this computer. This cannot be undone.</p>
+      <p>{t('profiles.deleteNote')}</p>
       <Field
         id="settings-delete-username"
-        label={`Type ${username} to confirm`}
+        label={t('profiles.confirmDelete', { username })}
         value={typed}
         error={undefined}
         onChange={setTyped}
@@ -75,13 +78,13 @@ function DeleteForm({ username, api, onDeleted }: DataSectionProps): ReactNode {
       <Field
         id="settings-delete-password"
         type="password"
-        label="Password to delete"
+        label={t('profiles.deletePassword')}
         value={password}
         error={undefined}
         onChange={setPassword}
       />
       <button type="submit" disabled={typed.trim().toLowerCase() !== username}>
-        Delete profile
+        {t('profiles.deleteAccount')}
       </button>
       {message === '' ? null : <span role="status">{message}</span>}
     </form>
@@ -90,11 +93,12 @@ function DeleteForm({ username, api, onDeleted }: DataSectionProps): ReactNode {
 
 /** Exporting the profile to an encrypted archive and deleting it with all of its data. */
 export function DataSection(props: DataSectionProps): ReactNode {
+  const { t } = useI18n();
   return (
-    <section aria-label="Profile data" style={{ display: 'grid', gap: 'var(--space-2)' }}>
-      <h3>Export</h3>
+    <section aria-label={t('profiles.dataLabel')} style={{ display: 'grid', gap: 'var(--space-2)' }}>
+      <h3>{t('profiles.exportAction')}</h3>
       <ExportForm api={props.api} />
-      <h3>Delete</h3>
+      <h3>{t('profiles.deleteAction')}</h3>
       <DeleteForm {...props} />
     </section>
   );

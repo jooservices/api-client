@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { HistoryApi, HistorySettingsView } from './api.js';
 
@@ -13,11 +14,12 @@ export function HistorySettings({
   readonly initial: HistorySettingsView;
   readonly onSaved: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   const [settings, setSettings] = useState(initial);
   const [problem, setProblem] = useState('');
   return (
     <form
-      aria-label="History settings"
+      aria-label={t('history.settingsTitle')}
       onSubmit={(event) => {
         event.preventDefault();
         void api.saveSettings(settings).then((outcome) => {
@@ -34,34 +36,34 @@ export function HistorySettings({
             setSettings({ ...settings, saveResponses: event.target.checked });
           }}
         />
-        Save responses in history
+        {t('history.saveResponses')}
       </label>
       <label>
-        Keep at most
+        {t('history.keepAtMost')}
         <input
           type="number"
-          aria-label="Maximum entries"
+          aria-label={t('history.maxEntries')}
           value={settings.maxEntries}
           onChange={(event) => {
             setSettings({ ...settings, maxEntries: number(event.target.value) });
           }}
         />
-        entries
+        {t('history.entries')}
       </label>
       <label>
-        for at most
+        {t('history.forAtMost')}
         <input
           type="number"
-          aria-label="Maximum age in days"
+          aria-label={t('history.maxAgeDays')}
           value={settings.maxAgeDays}
           onChange={(event) => {
             setSettings({ ...settings, maxAgeDays: number(event.target.value) });
           }}
         />
-        days
+        {t('history.days')}
       </label>
       {problem === '' ? null : <p role="alert">{problem}</p>}
-      <button type="submit">Save settings</button>
+      <button type="submit">{t('history.saveSettings')}</button>
     </form>
   );
 }

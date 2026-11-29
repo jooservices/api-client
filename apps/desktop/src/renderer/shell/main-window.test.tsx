@@ -27,7 +27,7 @@ function first<T>(items: readonly T[], index = 0): T {
 const press = (init: KeyboardEventInit): void => {
   fireEvent.keyDown(window, init);
 };
-const choose = (button: string, item: string | RegExp): void => {
+const choose = (button: string | RegExp, item: string | RegExp): void => {
   fireEvent.click(screen.getByRole('button', { name: button }));
   fireEvent.click(screen.getByRole('menuitem', { name: item }));
 };
@@ -38,7 +38,7 @@ const type = (text: string): void => {
 describe('layout', () => {
   it('Given the main window, when rendered, then it has the header controls, sidebar, workbench, right rail and footer', () => {
     render(<MainWindow banner={<span>BANNER</span>} />);
-    for (const name of ['Back', 'Forward', 'Home', 'Workspace switcher', 'Profile menu', 'Settings menu']) {
+    for (const name of ['Back', 'Forward', 'Home', /Workspace switcher/, 'Profile menu', 'Settings menu']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
     expect(screen.getByRole('searchbox', { name: 'Search' })).toBeTruthy();
@@ -325,13 +325,13 @@ describe('requests in tabs', () => {
 
   it('Given a request, when its method and name change, then the tab shows them and each tab keeps its own request', () => {
     render(<MainWindow banner={null} />);
-    choose('HTTP method', 'POST');
+    choose(/HTTP method/, 'POST');
     fireEvent.change(screen.getByRole('textbox', { name: 'Request name' }), { target: { value: 'Create user' } });
     expect(screen.getByRole('tab', { name: /Create user/ }).textContent).toContain('POST');
     fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
-    expect(screen.getByRole('button', { name: 'HTTP method' }).textContent).toBe('GET');
+    expect(screen.getByRole('button', { name: /HTTP method/ }).textContent).toBe('GET');
     fireEvent.click(screen.getByRole('tab', { name: /Create user/ }));
-    expect(screen.getByRole('button', { name: 'HTTP method' }).textContent).toBe('POST');
+    expect(screen.getByRole('button', { name: /HTTP method/ }).textContent).toBe('POST');
   });
 
   it('Given a methods api, when the window opens, then the remembered methods are listed and a new one is sent to the api', async () => {
@@ -340,22 +340,22 @@ describe('requests in tabs', () => {
       remember: vi.fn(() => Promise.resolve(['PURGE', 'COPY'])),
     };
     render(<MainWindow banner={null} methods={methods} />);
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     expect(await screen.findByRole('menuitem', { name: 'PURGE' })).toBeTruthy();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Type a new method' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'New method' }), { target: { value: 'COPY' } });
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'New method' }), { key: 'Enter' });
     expect(methods.remember).toHaveBeenCalledWith('COPY');
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     expect(await screen.findByRole('menuitem', { name: 'COPY' })).toBeTruthy();
   });
 
   it('Given no methods api, when a custom method is typed, then it is kept for the window', () => {
     render(<MainWindow banner={null} />);
-    choose('HTTP method', 'Type a new method');
+    choose(/HTTP method/, 'Type a new method');
     fireEvent.change(screen.getByRole('textbox', { name: 'New method' }), { target: { value: 'LINK' } });
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'New method' }), { key: 'Enter' });
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     expect(screen.getByRole('menuitem', { name: 'LINK' })).toBeTruthy();
   });
 });

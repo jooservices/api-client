@@ -7,7 +7,7 @@ import {
   type HttpRequest,
   type Param,
 } from '@api-client/requests';
-import { CodeEditor, Dialog, type EditorLanguage } from '@api-client/ui';
+import { CodeEditor, Dialog, useI18n, type EditorLanguage } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import { KeyValueTable } from '../request/key-value-table.js';
 import { MethodSelector } from '../request/method-selector.js';
@@ -60,6 +60,7 @@ export function ExampleEditor({
   onSave,
   onCancel,
 }: ExampleEditorProps): ReactNode {
+  const { t } = useI18n();
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
   const [request, setRequest] = useState<HttpRequest>(() => parseSavedRequest(initial.request) ?? newHttpRequest());
@@ -85,7 +86,7 @@ export function ExampleEditor({
   return (
     <Dialog title={title} onEscape={onCancel}>
       <label>
-        Example name
+        {t('examples.name')}
         <input
           value={name}
           onChange={(event) => {
@@ -94,7 +95,7 @@ export function ExampleEditor({
         />
       </label>
       <label>
-        Example description
+        {t('examples.description')}
         <textarea
           value={description}
           onChange={(event) => {
@@ -102,8 +103,8 @@ export function ExampleEditor({
           }}
         />
       </label>
-      <section aria-label="Example request">
-        <h3>Request</h3>
+      <section aria-label={t('examples.requestSection')}>
+        <h3>{t('examples.requestHeading')}</h3>
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <MethodSelector
             value={request.method}
@@ -122,10 +123,10 @@ export function ExampleEditor({
         </div>
         <RequestParts request={request} edit={edit} presets={presets} chooseFiles={chooseFiles} />
       </section>
-      <section aria-label="Example response">
-        <h3>Response</h3>
+      <section aria-label={t('examples.responseSection')}>
+        <h3>{t('examples.responseHeading')}</h3>
         <label>
-          Status code
+          {t('examples.statusCode')}
           <input
             inputMode="numeric"
             value={status}
@@ -135,7 +136,7 @@ export function ExampleEditor({
           />
         </label>
         <label>
-          Status text
+          {t('examples.statusText')}
           <input
             value={statusText}
             onChange={(event) => {
@@ -143,9 +144,9 @@ export function ExampleEditor({
             }}
           />
         </label>
-        <KeyValueTable label="Response headers" rows={headers} onChange={setHeaders} />
+        <KeyValueTable label={t('examples.responseHeaders')} rows={headers} onChange={setHeaders} />
         <label>
-          Body format
+          {t('examples.bodyFormat')}
           <select
             value={format}
             onChange={(event) => {
@@ -159,14 +160,14 @@ export function ExampleEditor({
             ))}
           </select>
         </label>
-        <CodeEditor label="Response body" value={body} language={LANGUAGES[format]} onChange={setBody} />
+        <CodeEditor label={t('examples.responseBody')} value={body} language={LANGUAGES[format]} onChange={setBody} />
       </section>
       {message === '' ? null : <p role="alert">{message}</p>}
       <button type="button" onClick={save}>
-        Save example
+        {t('examples.save')}
       </button>
       <button type="button" onClick={onCancel}>
-        Cancel
+        {t('action.cancel')}
       </button>
     </Dialog>
   );

@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { CreateInput, FormCheck, ProfileForm } from './api.js';
 import { Field } from './field.js';
@@ -28,6 +29,7 @@ function readAvatar(file: File | undefined, done: (avatar: string | undefined) =
 
 /** The create-profile form: live reasons and password strength come from the main process while the user types. */
 export function CreateProfileForm({ check, serverErrors, onSubmit, onBack }: CreateProfileFormProps): ReactNode {
+  const { t } = useI18n();
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -53,7 +55,7 @@ export function CreateProfileForm({ check, serverErrors, onSubmit, onBack }: Cre
 
   return (
     <main aria-labelledby="create-profile-title" style={{ maxWidth: 480, margin: '6vh auto' }}>
-      <h1 id="create-profile-title">Create profile</h1>
+      <h1 id="create-profile-title">{t('action.createProfile')}</h1>
       <form
         style={{ display: 'grid', gap: 'var(--space-3)' }}
         onSubmit={(event) => {
@@ -63,7 +65,7 @@ export function CreateProfileForm({ check, serverErrors, onSubmit, onBack }: Cre
       >
         <Field
           id="display-name"
-          label="Display name"
+          label={t('profiles.displayName')}
           value={displayName}
           error={errorOf('displayName')}
           onChange={(value) => {
@@ -73,7 +75,7 @@ export function CreateProfileForm({ check, serverErrors, onSubmit, onBack }: Cre
         />
         <Field
           id="username"
-          label="Username"
+          label={t('profiles.username')}
           value={username}
           error={errorOf('username')}
           onChange={(value) => {
@@ -83,7 +85,7 @@ export function CreateProfileForm({ check, serverErrors, onSubmit, onBack }: Cre
         />
         <Field
           id="password"
-          label="Password"
+          label={t('profiles.password')}
           type="password"
           value={password}
           error={errorOf('password')}
@@ -93,12 +95,12 @@ export function CreateProfileForm({ check, serverErrors, onSubmit, onBack }: Cre
           }}
         />
         <div>
-          <meter aria-label="Password strength" min={0} max={4} value={checked.strength} />{' '}
+          <meter aria-label={t('profiles.passwordStrength')} min={0} max={4} value={checked.strength} />{' '}
           <span>{STRENGTH_LABELS[checked.strength] ?? STRENGTH_LABELS[0]}</span>
         </div>
         <Field
           id="confirmation"
-          label="Confirm password"
+          label={t('profiles.confirmPassword')}
           type="password"
           value={confirmation}
           error={mismatch}
@@ -108,7 +110,7 @@ export function CreateProfileForm({ check, serverErrors, onSubmit, onBack }: Cre
           }}
         />
         <div style={{ display: 'grid', gap: 'var(--space-1)' }}>
-          <label htmlFor="avatar">Avatar (optional)</label>
+          <label htmlFor="avatar">{t('profiles.avatarOptional')}</label>
           <input
             id="avatar"
             type="file"
@@ -128,14 +130,14 @@ export function CreateProfileForm({ check, serverErrors, onSubmit, onBack }: Cre
               setStaySignedIn(event.target.checked);
             }}
           />{' '}
-          Stay signed in on this computer
+          {t('profiles.staySignedIn')}
         </label>
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <button type="submit" disabled={invalid}>
-            Create profile
+            {t('action.createProfile')}
           </button>
           <button type="button" onClick={onBack}>
-            Back
+            {t('action.back')}
           </button>
         </div>
       </form>

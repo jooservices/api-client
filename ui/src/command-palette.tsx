@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Dialog } from './dialog.js';
+import { useI18n } from './i18n.js';
 
 export interface PaletteCommand {
   readonly id: string;
@@ -27,6 +28,7 @@ export interface CommandPaletteProps {
 
 /** A search box over commands: type to filter, arrows to move, Enter to run, Escape to close. */
 export function CommandPalette({ commands, onClose }: CommandPaletteProps): ReactNode {
+  const { t } = useI18n();
   const [text, setText] = useState('');
   const [selected, setSelected] = useState(0);
   const found = matchCommands(commands, text);
@@ -36,9 +38,9 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps): Reac
     command.run();
   };
   return (
-    <Dialog title="Command palette" onEscape={onClose}>
+    <Dialog title={t('palette.title')} onEscape={onClose}>
       <input
-        aria-label="Search commands"
+        aria-label={t('palette.search')}
         value={text}
         data-autofocus
         onChange={(event) => {
@@ -54,7 +56,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps): Reac
           }
         }}
       />
-      <ul role="listbox" aria-label="Commands" style={{ listStyle: 'none', padding: 0 }}>
+      <ul role="listbox" aria-label={t('palette.commands')} style={{ listStyle: 'none', padding: 0 }}>
         {found.map((command, index) => (
           <li key={command.id} role="presentation">
             <button
@@ -70,7 +72,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps): Reac
           </li>
         ))}
       </ul>
-      {found.length === 0 ? <p role="status">No command matches.</p> : null}
+      {found.length === 0 ? <p role="status">{t('palette.empty')}</p> : null}
     </Dialog>
   );
 }

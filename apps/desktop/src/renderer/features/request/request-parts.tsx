@@ -1,4 +1,5 @@
 import { headerCount, type DraftChange, type HttpRequest, type Param } from '@api-client/requests';
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import { BodyPanel } from './body-panel.js';
 import { HeadersPanel } from './headers-panel.js';
@@ -51,6 +52,7 @@ function PartContent({
   presets,
   chooseFiles,
 }: RequestPartsProps & { readonly part: Part }): ReactNode {
+  const { t } = useI18n();
   if (part === 'settings') return <SettingsPanel request={request} edit={edit} />;
   if (part === 'body') {
     return (
@@ -67,7 +69,7 @@ function PartContent({
   if (part === 'path' && request.pathVariables.length > 0) return <PathVariables request={request} edit={edit} />;
   return (
     <KeyValueTable
-      label="Query Params"
+      label={t('request.queryParams')}
       rows={request.params}
       onChange={(params: readonly Param[]) => {
         edit({ kind: 'params', params });
@@ -78,29 +80,30 @@ function PartContent({
 
 /** The tabs under the URL bar: Params, Headers, Body and (when the URL has `:name` segments) Path Variables. */
 export function RequestParts(props: RequestPartsProps): ReactNode {
+  const { t, formatNumber } = useI18n();
   const { request } = props;
   const [part, setPart] = useState<Part>('params');
   const hasParams = request.params.some((param) => param.enabled && (param.key !== '' || param.value !== ''));
   const headers = headerCount(request.headers);
   return (
     <>
-      <div role="tablist" aria-label="Request parts">
+      <div role="tablist" aria-label={t('request.parts')}>
         <Tab part="params" current={part} onChoose={setPart}>
-          {hasParams ? 'Params •' : 'Params'}
+          {hasParams ? t('request.paramsActive') : t('request.params')}
         </Tab>
         <Tab part="headers" current={part} onChoose={setPart}>
-          {headers > 0 ? `Headers (${String(headers)})` : 'Headers'}
+          {headers > 0 ? t('request.headersCount', { count: formatNumber(headers) }) : t('headers.title')}
         </Tab>
         <Tab part="body" current={part} onChoose={setPart}>
-          {request.body.mode === 'none' ? 'Body' : 'Body •'}
+          {request.body.mode === 'none' ? t('request.body') : t('request.bodyActive')}
         </Tab>
         {request.pathVariables.length > 0 ? (
           <Tab part="path" current={part} onChoose={setPart}>
-            Path Variables
+            {t('request.pathVariables')}
           </Tab>
         ) : null}
         <Tab part="settings" current={part} onChoose={setPart}>
-          Settings
+          {t('header.settings')}
         </Tab>
       </div>
       <PartContent {...props} part={part} />
@@ -115,13 +118,14 @@ function PathVariables({
   readonly request: HttpRequest;
   readonly edit: (change: DraftChange) => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <table aria-label="Path Variables">
+    <table aria-label={t('request.pathVariables')}>
       <thead>
         <tr>
-          <th scope="col">Key</th>
-          <th scope="col">Value</th>
-          <th scope="col">Description</th>
+          <th scope="col">{t('table.key')}</th>
+          <th scope="col">{t('table.value')}</th>
+          <th scope="col">{t('common.description')}</th>
         </tr>
       </thead>
       <tbody>
@@ -131,7 +135,11 @@ function PathVariables({
             {(['value', 'description'] as const).map((field) => (
               <td key={field}>
                 <input
-                  aria-label={`${field === 'value' ? 'Value' : 'Description'} of ${row.key}`}
+                  aria-label={
+                    field === 'value'
+                      ? t('request.valueOf', { key: row.key })
+                      : t('request.descriptionOf', { key: row.key })
+                  }
                   value={row[field]}
                   onChange={(event) => {
                     edit({

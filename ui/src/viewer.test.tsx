@@ -121,7 +121,7 @@ describe('Popover', () => {
         <p>phases</p>
       </Popover>,
     );
-    const summary = screen.getByLabelText('Time');
+    const summary = screen.getByLabelText(/^Time:/);
     const details = must(summary.closest('details'));
     expect(details.open).toBe(false);
     fireEvent.mouseEnter(summary);
@@ -137,6 +137,15 @@ describe('Popover', () => {
     fireEvent.click(summary);
     expect(details.open).toBe(false);
     expect(screen.getByLabelText('Time details')).toBeTruthy();
+  });
+
+  it('Given a summary matching its label, then its accessible name is not duplicated', () => {
+    render(
+      <Popover label="Network" summary="Network">
+        <p>sockets</p>
+      </Popover>,
+    );
+    expect(screen.getByLabelText('Network').textContent).toBe('Network');
   });
 });
 

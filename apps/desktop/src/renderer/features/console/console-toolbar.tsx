@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { ConsoleFilter, LevelFilter, TypeFilter } from './filter.js';
 
@@ -25,39 +26,44 @@ export function ConsoleToolbar({
   onCopy,
   onClose,
 }: ConsoleToolbarProps): ReactNode {
+  const { t } = useI18n();
   return (
-    <div role="toolbar" aria-label="Console tools" style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+    <div
+      role="toolbar"
+      aria-label={t('console.tools')}
+      style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}
+    >
       <label>
-        Level{' '}
+        {t('console.level')}{' '}
         <select
           value={filter.level}
           onChange={(event) => {
             onFilter({ ...filter, level: event.target.value as LevelFilter });
           }}
         >
-          <option value="all">All levels</option>
-          <option value="info">Info</option>
-          <option value="warn">Warnings</option>
-          <option value="error">Errors</option>
+          <option value="all">{t('console.allLevels')}</option>
+          <option value="info">{t('console.info')}</option>
+          <option value="warn">{t('console.warnings')}</option>
+          <option value="error">{t('console.errors')}</option>
         </select>
       </label>
       <label>
-        Type{' '}
+        {t('console.type')}{' '}
         <select
           value={filter.type}
           onChange={(event) => {
             onFilter({ ...filter, type: event.target.value as TypeFilter });
           }}
         >
-          <option value="all">All types</option>
-          <option value="network">Network</option>
-          <option value="log">Script logs</option>
+          <option value="all">{t('console.allTypes')}</option>
+          <option value="network">{t('console.network')}</option>
+          <option value="log">{t('console.scriptLogs')}</option>
         </select>
       </label>
       <input
         type="search"
-        aria-label="Search the console"
-        placeholder="Search"
+        aria-label={t('console.search')}
+        placeholder={t('header.search')}
         value={filter.text}
         onChange={(event) => {
           onFilter({ ...filter, text: event.target.value });
@@ -71,7 +77,7 @@ export function ConsoleToolbar({
             onTimestamps(event.target.checked);
           }}
         />{' '}
-        Timestamps
+        {t('console.timestamps')}
       </label>
       <label>
         <input
@@ -81,18 +87,18 @@ export function ConsoleToolbar({
             onFilter({ ...filter, hideNetwork: event.target.checked });
           }}
         />{' '}
-        Hide network
+        {t('console.hideNetwork')}
       </label>
       <button type="button" aria-pressed={showRaw} onClick={onToggleRaw}>
-        {showRaw ? 'Hide raw values' : 'Show raw values'}
+        {showRaw ? t('console.hideRaw') : t('console.showRaw')}
       </button>
       <button type="button" onClick={onCopy}>
-        Copy
+        {t('action.copy')}
       </button>
       <button type="button" onClick={onClear}>
-        Clear
+        {t('action.clear')}
       </button>
-      <button type="button" aria-label="Close the console" onClick={onClose}>
+      <button type="button" aria-label={t('console.close')} onClick={onClose}>
         ×
       </button>
     </div>

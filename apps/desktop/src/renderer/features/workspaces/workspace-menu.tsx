@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { Template, WorkspaceLists, WorkspaceView } from './api.js';
 
@@ -62,13 +62,14 @@ function CreateDialog({
   readonly onCreate: MenuProps['onCreate'];
   readonly onClose: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [template, setTemplate] = useState<Template>('blank');
   return (
-    <Dialog title="Create workspace" onEscape={onClose}>
+    <Dialog title={t('workspaces.create')} onEscape={onClose}>
       <label>
-        Name
+        {t('common.name')}
         <input
           value={name}
           onChange={(event) => {
@@ -77,7 +78,7 @@ function CreateDialog({
         />
       </label>
       <label>
-        Description (optional)
+        {t('workspaces.descriptionOptional')}
         <input
           value={description}
           onChange={(event) => {
@@ -86,7 +87,7 @@ function CreateDialog({
         />
       </label>
       <label>
-        Template
+        {t('workspaces.template')}
         <select
           value={template}
           onChange={(event) => {
@@ -109,10 +110,10 @@ function CreateDialog({
           });
         }}
       >
-        Create
+        {t('action.create')}
       </button>
       <button type="button" onClick={onClose}>
-        Cancel
+        {t('action.cancel')}
       </button>
     </Dialog>
   );
@@ -120,6 +121,7 @@ function CreateDialog({
 
 /** The Workspaces menu: recent and all workspaces with a filter, and Create workspace. */
 export function WorkspaceMenu(props: MenuProps): ReactNode {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const choose = (id: string): void => {
@@ -127,7 +129,7 @@ export function WorkspaceMenu(props: MenuProps): ReactNode {
     setOpen(false);
   };
   return (
-    <nav aria-label="Workspaces">
+    <nav aria-label={t('workspaces.title')}>
       <button
         type="button"
         aria-expanded={open}
@@ -135,12 +137,12 @@ export function WorkspaceMenu(props: MenuProps): ReactNode {
           setOpen(!open);
         }}
       >
-        Workspaces
+        {t('workspaces.title')}
       </button>
       {open ? (
-        <div role="group" aria-label="Workspaces menu">
+        <div role="group" aria-label={t('workspaces.menu')}>
           <label>
-            Filter workspaces
+            {t('workspaces.filter')}
             <input
               value={props.filter}
               onChange={(event) => {
@@ -148,8 +150,18 @@ export function WorkspaceMenu(props: MenuProps): ReactNode {
               }}
             />
           </label>
-          <Entries title="Recent" items={props.lists.recent} selectedId={props.selectedId} onSelect={choose} />
-          <Entries title="All workspaces" items={props.lists.all} selectedId={props.selectedId} onSelect={choose} />
+          <Entries
+            title={t('home.recent')}
+            items={props.lists.recent}
+            selectedId={props.selectedId}
+            onSelect={choose}
+          />
+          <Entries
+            title={t('workspaces.all')}
+            items={props.lists.all}
+            selectedId={props.selectedId}
+            onSelect={choose}
+          />
           <button
             type="button"
             onClick={() => {
@@ -157,7 +169,7 @@ export function WorkspaceMenu(props: MenuProps): ReactNode {
               setOpen(false);
             }}
           >
-            Create workspace
+            {t('workspaces.create')}
           </button>
         </div>
       ) : null}

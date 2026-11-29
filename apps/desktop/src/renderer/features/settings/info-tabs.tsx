@@ -1,13 +1,15 @@
+import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { About } from './api.js';
-import { ADDONS } from './copy.js';
+import { settingsAddons } from './copy.js';
 import { OptionsTab } from './options-tab.js';
 import type { UseAppSettings } from './use-app-settings.js';
 
 export type AboutState = About | 'loading' | 'failed';
 
 function Waiting({ state }: { readonly state: 'loading' | 'failed' }): ReactNode {
-  return <p>{state === 'loading' ? 'Loading' : 'This information could not be loaded.'}</p>;
+  const { t } = useI18n();
+  return <p>{state === 'loading' ? t('appSettings.info.loading') : t('appSettings.info.failed')}</p>;
 }
 
 /** The Update tab: the version, check now, release notes and the automatic download option. */
@@ -18,22 +20,23 @@ export function UpdateTab({
   readonly about: AboutState;
   readonly settings: UseAppSettings;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <section aria-label="Update">
+    <section aria-label={t('appSettings.tab.update')}>
       {typeof about === 'string' ? (
         <Waiting state={about} />
       ) : (
         <>
-          <p>Current version: {about.version}</p>
-          <p>Build: {about.build}</p>
+          <p>{t('appSettings.update.currentVersion', { version: about.version })}</p>
+          <p>{t('appSettings.about.build', { build: about.build })}</p>
         </>
       )}
-      <button type="button" disabled title="Updates arrive with the release builds">
-        Check now
+      <button type="button" disabled title={t('appSettings.update.checkHint')}>
+        {t('appSettings.update.checkNow')}
       </button>
-      <h3>Release notes</h3>
-      <p>No release notes yet: this is a development build.</p>
-      <OptionsTab tab="update" settings={settings} title="Update options" />
+      <h3>{t('appSettings.update.releaseNotes')}</h3>
+      <p>{t('appSettings.update.noReleaseNotes')}</p>
+      <OptionsTab tab="update" settings={settings} title={t('appSettings.update.optionsTitle')} />
     </section>
   );
 }
@@ -46,22 +49,27 @@ export function AboutTab({
   readonly about: AboutState;
   readonly onOpenLogs: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   if (typeof about === 'string') return <Waiting state={about} />;
   return (
-    <section aria-label="About">
-      <p>API Client {about.version}</p>
-      <p>Build: {about.build}</p>
-      <h3>Licence notices</h3>
+    <section aria-label={t('appSettings.tab.about')}>
+      <p>{t('appSettings.about.appVersion', { version: about.version })}</p>
+      <p>{t('appSettings.about.build', { build: about.build })}</p>
+      <h3>{t('appSettings.about.licenceNotices')}</h3>
       <ul>
         {about.notices.map((notice) => (
           <li key={notice.name}>
-            {notice.name} {notice.version}: {notice.licence}
+            {t('appSettings.about.licenceNotice', {
+              name: notice.name,
+              version: notice.version,
+              licence: notice.licence,
+            })}
           </li>
         ))}
       </ul>
-      <p>Logs folder: {about.logsFolder}</p>
+      <p>{t('appSettings.about.logsFolder', { path: about.logsFolder })}</p>
       <button type="button" onClick={onOpenLogs}>
-        Open the logs folder
+        {t('appSettings.about.openLogs')}
       </button>
     </section>
   );
@@ -69,21 +77,23 @@ export function AboutTab({
 
 /** The Data tab: where the database is; import and export of data arrive with the import and export story. */
 export function DataTab({ about }: { readonly about: AboutState }): ReactNode {
+  const { t } = useI18n();
   if (typeof about === 'string') return <Waiting state={about} />;
   return (
-    <section aria-label="Data">
-      <p>Database location: {about.databasePath}</p>
-      <p>Import and export of your data arrive with the import and export settings.</p>
+    <section aria-label={t('appSettings.tab.data')}>
+      <p>{t('appSettings.data.databaseLocation', { path: about.databasePath })}</p>
+      <p>{t('appSettings.data.importExportNote')}</p>
     </section>
   );
 }
 
 /** The Add-ons tab: the command line, the browser capture extension and the editor extension, and how to install each. */
 export function AddonsTab(): ReactNode {
+  const { t } = useI18n();
   return (
-    <section aria-label="Add-ons">
+    <section aria-label={t('appSettings.tab.addons')}>
       <ul>
-        {ADDONS.map((addon) => (
+        {settingsAddons(t).map((addon) => (
           <li key={addon.name}>
             <strong>{addon.name}</strong>
             <p>{addon.how}</p>

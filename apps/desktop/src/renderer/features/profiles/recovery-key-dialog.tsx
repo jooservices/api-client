@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 
 export interface RecoveryKeyDialogProps {
@@ -9,16 +9,14 @@ export interface RecoveryKeyDialogProps {
 
 /** Shows the recovery key once; the user copies it and confirms that it was saved before continuing. */
 export function RecoveryKeyDialog({ recoveryKey, copy, onSaved }: RecoveryKeyDialogProps): ReactNode {
+  const { t } = useI18n();
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   return (
-    <Dialog title="Your recovery key" onEscape={() => undefined}>
+    <Dialog title={t('recoveryKey.title')} onEscape={() => undefined}>
+      <p>{t('recoveryKey.message')}</p>
       <p>
-        This key is shown only once. It is the only way to reset your password, because your password protects your
-        encrypted data.
-      </p>
-      <p>
-        <code aria-label="Recovery key" data-testid="recovery-key">
+        <code aria-label={t('profiles.recoveryKey')} data-testid="recovery-key">
           {recoveryKey}
         </code>
       </p>
@@ -30,7 +28,7 @@ export function RecoveryKeyDialog({ recoveryKey, copy, onSaved }: RecoveryKeyDia
           });
         }}
       >
-        {copied ? 'Copied' : 'Copy'}
+        {copied ? t('action.copied') : t('action.copy')}
       </button>
       <label style={{ display: 'block', margin: 'var(--space-3) 0' }}>
         <input
@@ -40,10 +38,10 @@ export function RecoveryKeyDialog({ recoveryKey, copy, onSaved }: RecoveryKeyDia
             setSaved(event.target.checked);
           }}
         />{' '}
-        I saved my recovery key
+        {t('recoveryKey.savedConfirm')}
       </label>
       <button type="button" disabled={!saved} onClick={onSaved}>
-        Continue
+        {t('action.continue')}
       </button>
     </Dialog>
   );

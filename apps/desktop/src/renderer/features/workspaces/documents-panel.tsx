@@ -1,4 +1,4 @@
-import { Markdown } from '@api-client/ui';
+import { Markdown, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { DocumentView } from './api.js';
 
@@ -18,12 +18,13 @@ function Editor({
   readonly onUpdate: DocumentsProps['onUpdate'];
   readonly onPin: DocumentsProps['onPin'];
 }): ReactNode {
+  const { t } = useI18n();
   const [title, setTitle] = useState(document.title);
   const [body, setBody] = useState(document.body);
   return (
-    <section aria-label={`Document ${document.title}`}>
+    <section aria-label={t('documents.aria', { title: document.title })}>
       <label>
-        Document title
+        {t('documents.titleField')}
         <input
           value={title}
           onChange={(event) => {
@@ -32,7 +33,7 @@ function Editor({
         />
       </label>
       <label>
-        Document text (Markdown)
+        {t('documents.textField')}
         <textarea
           value={body}
           onChange={(event) => {
@@ -46,7 +47,7 @@ function Editor({
           void onUpdate(document.id, title, body);
         }}
       >
-        Save document
+        {t('documents.save')}
       </button>
       <button
         type="button"
@@ -55,9 +56,9 @@ function Editor({
           void onPin(document.id);
         }}
       >
-        {document.pinned ? 'Pinned' : 'Pin'}
+        {document.pinned ? t('documents.pinned') : t('documents.pin')}
       </button>
-      <section aria-label="Preview">
+      <section aria-label={t('documents.preview')}>
         <Markdown source={body} />
       </section>
     </section>
@@ -66,12 +67,13 @@ function Editor({
 
 /** The documents of a workspace: create, edit with a Markdown preview, and pin one. */
 export function DocumentsPanel({ documents, onCreate, onUpdate, onPin }: DocumentsProps): ReactNode {
+  const { t } = useI18n();
   const [title, setTitle] = useState('');
   const [openId, setOpenId] = useState('');
   const open = documents.find((document) => document.id === openId);
   return (
-    <section aria-label="Documents">
-      <h3>Documents</h3>
+    <section aria-label={t('documents.heading')}>
+      <h3>{t('documents.heading')}</h3>
       <ul>
         {documents.map((document) => (
           <li key={document.id}>
@@ -82,13 +84,13 @@ export function DocumentsPanel({ documents, onCreate, onUpdate, onPin }: Documen
               }}
             >
               {document.title}
-              {document.pinned ? ' (pinned)' : ''}
+              {document.pinned ? t('documents.pinnedSuffix') : ''}
             </button>
           </li>
         ))}
       </ul>
       <label>
-        New document title
+        {t('documents.newTitle')}
         <input
           value={title}
           onChange={(event) => {
@@ -104,7 +106,7 @@ export function DocumentsPanel({ documents, onCreate, onUpdate, onPin }: Documen
           });
         }}
       >
-        Create document
+        {t('documents.create')}
       </button>
       {open === undefined ? null : (
         <Editor key={open.id + String(open.pinned)} document={open} onUpdate={onUpdate} onPin={onPin} />

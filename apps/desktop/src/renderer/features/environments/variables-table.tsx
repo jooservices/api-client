@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { VariableRow } from './api.js';
 
@@ -57,6 +58,7 @@ const cell = { padding: 'var(--space-1)' } as const;
 
 /** The one table for environments, globals and the variables of a collection: variable, type, initial and current value. */
 export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, label }: VariablesTableProps): ReactNode {
+  const { t, formatNumber } = useI18n();
   const [rows, setRows] = useState<readonly VariableRow[]>(variables);
   const [filter, setFilter] = useState('');
   const [bulk, setBulk] = useState<string | undefined>(undefined);
@@ -78,9 +80,9 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
   };
   if (bulk !== undefined) {
     return (
-      <section aria-label={`${label} bulk edit`}>
+      <section aria-label={t('table.bulkEditAria', { label })}>
         <textarea
-          aria-label="Bulk edit"
+          aria-label={t('env.bulkEdit')}
           value={bulk}
           rows={10}
           style={{ width: '100%' }}
@@ -97,7 +99,7 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
             void save(next);
           }}
         >
-          Apply
+          {t('env.apply')}
         </button>
         <button
           type="button"
@@ -106,18 +108,18 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
             setProblem(undefined);
           }}
         >
-          Key-value edit
+          {t('env.keyValueEdit')}
         </button>
       </section>
     );
   }
   return (
-    <section aria-label={`${label} variables`}>
+    <section aria-label={t('env.variablesOf', { label })}>
       <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
         <input
           type="search"
-          aria-label="Filter variables"
-          placeholder="Filter variables"
+          aria-label={t('env.filterVariables')}
+          placeholder={t('env.filterVariables')}
           value={filter}
           onChange={(event) => {
             setFilter(event.target.value);
@@ -129,7 +131,7 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
             setBulk(toBulk(rows));
           }}
         >
-          Bulk edit
+          {t('env.bulkEdit')}
         </button>
         <button
           type="button"
@@ -137,7 +139,7 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
             void onPersistAll();
           }}
         >
-          Persist all
+          {t('env.persistAll')}
         </button>
         <button
           type="button"
@@ -145,19 +147,19 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
             void onResetAll();
           }}
         >
-          Reset all
+          {t('env.resetAll')}
         </button>
       </div>
       <table>
         <thead>
           <tr>
-            <th scope="col">Enabled</th>
-            <th scope="col">Variable</th>
-            <th scope="col">Type</th>
-            <th scope="col">Initial value</th>
-            <th scope="col">Current value</th>
-            <th scope="col">Description</th>
-            <th scope="col" aria-label="Delete" />
+            <th scope="col">{t('table.enabled')}</th>
+            <th scope="col">{t('env.colVariable')}</th>
+            <th scope="col">{t('env.colType')}</th>
+            <th scope="col">{t('env.colInitialValue')}</th>
+            <th scope="col">{t('env.colCurrentValue')}</th>
+            <th scope="col">{t('common.description')}</th>
+            <th scope="col" aria-label={t('action.delete')} />
           </tr>
         </thead>
         <tbody>
@@ -166,7 +168,7 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
               <td style={cell}>
                 <input
                   type="checkbox"
-                  aria-label={`Enabled ${row.name}`}
+                  aria-label={t('env.enabledRow', { name: row.name })}
                   checked={row.enabled}
                   onChange={(event) => {
                     edit(index, { enabled: event.target.checked });
@@ -175,7 +177,7 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
               </td>
               <td style={cell}>
                 <input
-                  aria-label={`Variable ${String(index + 1)}`}
+                  aria-label={t('env.variableRow', { row: formatNumber(index + 1) })}
                   value={row.name}
                   onChange={(event) => {
                     edit(index, { name: event.target.value });
@@ -184,18 +186,18 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
               </td>
               <td style={cell}>
                 <select
-                  aria-label={`Type ${row.name}`}
+                  aria-label={t('env.typeRow', { name: row.name })}
                   value={row.type}
                   disabled
-                  title="Secret variables arrive with the vault"
+                  title={t('env.secretHint')}
                 >
-                  <option value="default">default</option>
-                  <option value="secret">secret</option>
+                  <option value="default">{t('env.typeDefault')}</option>
+                  <option value="secret">{t('env.typeSecret')}</option>
                 </select>
               </td>
               <td style={cell}>
                 <input
-                  aria-label={`Initial value ${row.name}`}
+                  aria-label={t('env.initialValueRow', { name: row.name })}
                   value={row.initialValue}
                   onChange={(event) => {
                     edit(index, { initialValue: event.target.value });
@@ -204,7 +206,7 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
               </td>
               <td style={cell}>
                 <input
-                  aria-label={`Current value ${row.name}`}
+                  aria-label={t('env.currentValueRow', { name: row.name })}
                   value={row.currentValue}
                   onChange={(event) => {
                     edit(index, { currentValue: event.target.value });
@@ -213,7 +215,7 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
               </td>
               <td style={cell}>
                 <input
-                  aria-label={`Description ${row.name}`}
+                  aria-label={t('env.descriptionRow', { name: row.name })}
                   value={row.description}
                   onChange={(event) => {
                     edit(index, { description: event.target.value });
@@ -223,7 +225,7 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
               <td style={cell}>
                 <button
                   type="button"
-                  aria-label={`Delete ${row.name}`}
+                  aria-label={t('env.deleteAria', { name: row.name })}
                   onClick={() => {
                     setRows((current) => current.filter((_, i) => i !== index));
                   }}
@@ -242,7 +244,7 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
           setRows((current) => [...current, blank()]);
         }}
       >
-        Add variable
+        {t('env.addVariable')}
       </button>
       <button
         type="button"
@@ -251,9 +253,9 @@ export function VariablesTable({ variables, onSave, onPersistAll, onResetAll, la
           void save(rows);
         }}
       >
-        Save
+        {t('action.save')}
       </button>
-      {dirty ? <span role="status">Unsaved changes</span> : null}
+      {dirty ? <span role="status">{t('tabs.unsaved')}</span> : null}
     </section>
   );
 }

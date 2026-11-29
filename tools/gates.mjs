@@ -18,6 +18,7 @@ export function hasTypeScript(root, dir = root) {
 export function precheckChecks(root, hasTs = hasTypeScript(root)) {
   const always = [
     { name: 'versions', cmd: 'node', args: ['tools/check-exact-versions.mjs'] },
+    { name: 'contrast', cmd: 'node', args: ['tools/check-contrast.mjs'] },
     { name: 'suppressions', cmd: 'node', args: ['tools/check-suppressions.mjs'] },
     { name: 'spikes', cmd: 'node', args: ['tools/check-no-spikes.mjs'] },
     { name: 'format', cmd: BIN('prettier'), args: ['--check', '.'] },

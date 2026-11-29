@@ -1,5 +1,6 @@
+import { useI18n } from '@api-client/ui';
 import { useMemo, useState, type ReactNode } from 'react';
-import { findMatches, type Match } from './find.js';
+import { findMatches, type FindResult, type Match } from './find.js';
 
 export interface FindBarProps {
   readonly text: string;
@@ -7,8 +8,23 @@ export interface FindBarProps {
   readonly onReveal: (match: Match | undefined) => void;
 }
 
+function matchStatus(
+  result: FindResult,
+  pattern: string,
+  index: number,
+  t: (key: string, params?: Readonly<Record<string, string | number>>) => string,
+  formatNumber: (n: number) => string,
+): string {
+  if ('error' in result) return result.error;
+  if (pattern === '') return '';
+  const current = result.matches.length === 0 ? formatNumber(0) : formatNumber(index + 1);
+  const total = `${formatNumber(result.matches.length)}${result.truncated ? '+' : ''}`;
+  return t('find.ofTotal', { current, total });
+}
+
 /** Search in the body with case and regular expression options; it scans the text itself, so it is fast on large bodies. */
 export function FindBar({ text, onReveal }: FindBarProps): ReactNode {
+  const { t, formatNumber } = useI18n();
   const [pattern, setPattern] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [regex, setRegex] = useState(false);
@@ -31,9 +47,9 @@ export function FindBar({ text, onReveal }: FindBarProps): ReactNode {
     if (matches.length > 0) reveal((index + delta + matches.length) % matches.length, matches);
   };
   return (
-    <div role="search" aria-label="Search in the body" style={{ display: 'flex', gap: 'var(--space-2)' }}>
+    <div role="search" aria-label={t('find.searchBody')} style={{ display: 'flex', gap: 'var(--space-2)' }}>
       <input
-        aria-label="Find"
+        aria-label={t('find.label')}
         value={pattern}
         onChange={(event) => {
           edit(() => {
@@ -54,7 +70,7 @@ export function FindBar({ text, onReveal }: FindBarProps): ReactNode {
             });
           }}
         />
-        Match case
+        {t('find.matchCase')}
       </label>
       <label>
         <input
@@ -66,11 +82,11 @@ export function FindBar({ text, onReveal }: FindBarProps): ReactNode {
             });
           }}
         />
-        Regular expression
+        {t('find.regex')}
       </label>
       <button
         type="button"
-        aria-label="Previous match"
+        aria-label={t('find.previous')}
         onClick={() => {
           step(-1);
         }}
@@ -79,20 +95,14 @@ export function FindBar({ text, onReveal }: FindBarProps): ReactNode {
       </button>
       <button
         type="button"
-        aria-label="Next match"
+        aria-label={t('find.next')}
         onClick={() => {
           step(1);
         }}
       >
         ↓
       </button>
-      <span aria-live="polite">
-        {'error' in result
-          ? result.error
-          : pattern === ''
-            ? ''
-            : `${matches.length === 0 ? '0' : String(index + 1)} of ${String(matches.length)}${result.truncated ? '+' : ''}`}
-      </span>
+      <span aria-live="polite">{matchStatus(result, pattern, index, t, formatNumber)}</span>
     </div>
   );
 }

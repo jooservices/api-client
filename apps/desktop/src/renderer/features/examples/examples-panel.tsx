@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Outcome } from '../collections/api.js';
 import type { PresetsApi } from '../request/presets-api.js';
@@ -49,16 +50,17 @@ function Button({
 
 /** One example: its name, status and description with the actions on it. */
 function Row({ example, actions }: { readonly example: ExampleView; readonly actions: RowActions }): ReactNode {
+  const { t } = useI18n();
   const { name } = example;
   return (
     <>
       <strong>{name}</strong> {String(example.response.status)} {example.response.statusText}
       {example.description === '' ? null : <em> {example.description}</em>}
-      <Button label="Edit" name={name} onClick={actions.onEdit} />
-      <Button label="Rename" name={name} onClick={actions.onRename} />
-      <Button label="Duplicate" name={name} onClick={actions.onDuplicate} />
-      <Button label="Delete" name={name} onClick={actions.onDelete} />
-      <Button label="Try" name={name} onClick={actions.onTry} />
+      <Button label={t('action.edit')} name={name} onClick={actions.onEdit} />
+      <Button label={t('action.rename')} name={name} onClick={actions.onRename} />
+      <Button label={t('action.duplicate')} name={name} onClick={actions.onDuplicate} />
+      <Button label={t('action.delete')} name={name} onClick={actions.onDelete} />
+      <Button label={t('examples.try')} name={name} onClick={actions.onTry} />
     </>
   );
 }
@@ -75,20 +77,21 @@ function RenameRow({
   readonly onSave: () => void;
   readonly onCancel: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
     <>
       <input
-        aria-label="New example name"
+        aria-label={t('examples.newName')}
         value={name}
         onChange={(event) => {
           onChange(event.target.value);
         }}
       />
       <button type="button" onClick={onSave}>
-        Save name
+        {t('examples.saveName')}
       </button>
       <button type="button" onClick={onCancel}>
-        Cancel rename
+        {t('examples.cancelRename')}
       </button>
     </>
   );
@@ -96,6 +99,7 @@ function RenameRow({
 
 /** The examples of a saved request: add, edit, rename, duplicate, delete and Try. */
 export function ExamplesPanel(props: ExamplesPanelProps): ReactNode {
+  const { t } = useI18n();
   const { api, requestId, refreshKey } = props;
   const [examples, setExamples] = useState<readonly ExampleView[]>([]);
   const [version, setVersion] = useState(0);
@@ -149,8 +153,8 @@ export function ExamplesPanel(props: ExamplesPanelProps): ReactNode {
     },
   });
   return (
-    <section aria-label="Examples">
-      <h3>Examples</h3>
+    <section aria-label={t('examples.title')}>
+      <h3>{t('examples.title')}</h3>
       <button
         type="button"
         onClick={() => {
@@ -160,9 +164,9 @@ export function ExamplesPanel(props: ExamplesPanelProps): ReactNode {
           });
         }}
       >
-        Add example
+        {t('examples.add')}
       </button>
-      {examples.length === 0 ? <p>No examples yet.</p> : null}
+      {examples.length === 0 ? <p>{t('examples.empty')}</p> : null}
       <ul>
         {examples.map((example) => (
           <li key={example.id}>
@@ -190,7 +194,7 @@ export function ExamplesPanel(props: ExamplesPanelProps): ReactNode {
       {notice === '' ? null : <p role="alert">{notice}</p>}
       {editing === undefined ? null : (
         <ExampleEditor
-          title={editing.id === undefined ? 'Add example' : 'Edit example'}
+          title={editing.id === undefined ? t('examples.add') : t('examples.edit')}
           initial={editing.draft}
           customMethods={props.customMethods}
           onRememberMethod={props.onRememberMethod}

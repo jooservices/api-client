@@ -138,7 +138,7 @@ describe('Tabs', () => {
     expect(screen.getByRole('img', { name: 'Changed elsewhere' })).toBeTruthy();
     expect(screen.getByText('POST').getAttribute('data-method')).toBe('POST');
     expect(methodColor('GET')).not.toBe(methodColor('POST'));
-    expect(methodColor('ODD')).toBe('#5b6573');
+    expect(methodColor('ODD')).toBe('var(--color-muted)');
   });
 
   it('Given the arrow, Home and End keys, when pressed on a tab, then the neighbouring tab is selected; other keys do nothing', () => {

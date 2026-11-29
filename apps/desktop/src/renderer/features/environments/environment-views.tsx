@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { EnvironmentView, Pin } from './api.js';
 import { ColorDot, ProtectedBadge } from './environment-parts.js';
@@ -19,6 +20,7 @@ export function EnvironmentSelector({
   onSelect,
   onQuickLook,
 }: SelectorProps): ReactNode {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const active = environments.find((environment) => environment.id === effectiveId);
@@ -30,7 +32,7 @@ export function EnvironmentSelector({
     setSearch('');
   };
   return (
-    <div role="group" aria-label="Environment" style={{ display: 'inline-flex', position: 'relative' }}>
+    <div role="group" aria-label={t('env.singular')} style={{ display: 'inline-flex', position: 'relative' }}>
       <button
         type="button"
         aria-haspopup="listbox"
@@ -40,17 +42,17 @@ export function EnvironmentSelector({
         }}
       >
         {active === undefined ? null : <ColorDot color={active.color} protectedEnv={active.protected} />}
-        {active === undefined ? 'No environment' : active.name}
+        {active === undefined ? t('env.noneSelected') : active.name}
         {active === undefined ? null : <ProtectedBadge environment={active} />}
-        {pin === undefined ? null : <span title="Pinned to this collection"> (pinned)</span>}
+        {pin === undefined ? null : <span title={t('env.pinnedHint')}>{t('env.pinnedSuffix')}</span>}
       </button>
-      <button type="button" aria-label="Quick look" onClick={onQuickLook}>
+      <button type="button" aria-label={t('env.quickLook')} onClick={onQuickLook}>
         👁
       </button>
       {open ? (
         <div
           role="listbox"
-          aria-label="Environments"
+          aria-label={t('env.title')}
           style={{
             position: 'absolute',
             top: '100%',
@@ -62,8 +64,8 @@ export function EnvironmentSelector({
         >
           <input
             type="search"
-            aria-label="Search environments"
-            placeholder="Search environments"
+            aria-label={t('env.search')}
+            placeholder={t('env.search')}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -77,7 +79,7 @@ export function EnvironmentSelector({
               choose(undefined);
             }}
           >
-            No environment
+            {t('env.noneSelected')}
           </button>
           {shown.map((environment) => (
             <button
@@ -122,10 +124,11 @@ export function EnvironmentsPane({
   onDuplicate,
   onDelete,
 }: PaneProps): ReactNode {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [confirming, setConfirming] = useState<string | undefined>(undefined);
   return (
-    <section aria-label="Environments">
+    <section aria-label={t('env.title')}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -134,20 +137,20 @@ export function EnvironmentsPane({
         }}
       >
         <input
-          aria-label="New environment name"
-          placeholder="New environment"
+          aria-label={t('env.newNameAria')}
+          placeholder={t('env.newNamePlaceholder')}
           value={name}
           onChange={(event) => {
             setName(event.target.value);
           }}
         />
-        <button type="submit">Create environment</button>
+        <button type="submit">{t('env.create')}</button>
       </form>
       {problem === undefined ? null : <p role="alert">{problem}</p>}
-      <button type="button" disabled title="Available with import and export">
-        Import
+      <button type="button" disabled title={t('env.importExportHint')}>
+        {t('action.import')}
       </button>
-      {environments.length === 0 ? <p>No environments yet.</p> : null}
+      {environments.length === 0 ? <p>{t('env.empty')}</p> : null}
       <ul style={{ listStyle: 'none', padding: 0 }}>
         {environments.map((environment) => (
           <li key={environment.id}>
@@ -164,50 +167,50 @@ export function EnvironmentsPane({
             </button>
             <button
               type="button"
-              aria-label={`Edit ${environment.name}`}
+              aria-label={t('env.editAria', { name: environment.name })}
               onClick={() => {
                 onEdit(environment.id);
               }}
             >
-              Edit
+              {t('action.edit')}
             </button>
             <button
               type="button"
-              aria-label={`Duplicate ${environment.name}`}
+              aria-label={t('env.duplicateAria', { name: environment.name })}
               onClick={() => {
                 onDuplicate(environment.id);
               }}
             >
-              Duplicate
+              {t('action.duplicate')}
             </button>
             <button
               type="button"
-              aria-label={`Export ${environment.name}`}
+              aria-label={t('env.exportAria', { name: environment.name })}
               disabled
-              title="Available with import and export"
+              title={t('env.importExportHint')}
             >
-              Export
+              {t('action.export')}
             </button>
             {confirming === environment.id ? (
               <button
                 type="button"
-                aria-label={`Confirm delete ${environment.name}`}
+                aria-label={t('env.confirmDeleteAria', { name: environment.name })}
                 onClick={() => {
                   setConfirming(undefined);
                   onDelete(environment.id);
                 }}
               >
-                Confirm delete
+                {t('env.confirmDelete')}
               </button>
             ) : (
               <button
                 type="button"
-                aria-label={`Delete ${environment.name}`}
+                aria-label={t('env.deleteAria', { name: environment.name })}
                 onClick={() => {
                   setConfirming(environment.id);
                 }}
               >
-                Delete
+                {t('action.delete')}
               </button>
             )}
           </li>

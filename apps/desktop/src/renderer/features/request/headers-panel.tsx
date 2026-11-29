@@ -10,7 +10,7 @@ import {
   type HttpRequest,
   type Param,
 } from '@api-client/requests';
-import { MenuButton } from '@api-client/ui';
+import { MenuButton, useI18n } from '@api-client/ui';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { HiddenHeaders } from './hidden-headers.js';
 import { KeyValueTable, type Suggestions } from './key-value-table.js';
@@ -35,6 +35,7 @@ function overrides(request: HttpRequest): string[] {
 
 /** The Headers tab: the table with suggestions, the hidden headers, the override notes and the presets menu. */
 export function HeadersPanel({ request, edit, presets }: HeadersPanelProps): ReactNode {
+  const { t } = useI18n();
   const [hidden, setHidden] = useState(false);
   const [managing, setManaging] = useState(false);
   const [saved, setSaved] = useState<readonly Preset[]>([]);
@@ -47,7 +48,7 @@ export function HeadersPanel({ request, edit, presets }: HeadersPanelProps): Rea
     <div>
       {presets === undefined ? null : (
         <MenuButton
-          label="Presets"
+          label={t('headers.presets')}
           items={[
             ...saved.map((preset) => ({
               label: `Apply ${preset.name}`,
@@ -63,7 +64,7 @@ export function HeadersPanel({ request, edit, presets }: HeadersPanelProps): Rea
             },
           ]}
         >
-          Presets
+          {t('headers.presets')}
         </MenuButton>
       )}
       <label>
@@ -74,10 +75,10 @@ export function HeadersPanel({ request, edit, presets }: HeadersPanelProps): Rea
             setHidden(event.target.checked);
           }}
         />
-        Hidden headers
+        {t('headers.hidden')}
       </label>
       <KeyValueTable
-        label="Headers"
+        label={t('headers.title')}
         rows={request.headers}
         suggestions={SUGGESTIONS}
         onChange={(headers: readonly Param[]) => {
@@ -85,7 +86,7 @@ export function HeadersPanel({ request, edit, presets }: HeadersPanelProps): Rea
         }}
       />
       {notes.length === 0 ? null : (
-        <ul aria-label="Overridden headers">
+        <ul aria-label={t('headers.overridden')}>
           {notes.map((note) => (
             <li key={note}>{note}</li>
           ))}

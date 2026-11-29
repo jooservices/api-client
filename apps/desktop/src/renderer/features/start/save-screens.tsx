@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ProfileSummary } from '../profiles/api.js';
 import { ProfileList } from '../profiles/profile-list.js';
@@ -13,6 +14,7 @@ export function SaveProfilePicker({
   readonly onChoose: (profileId: string) => void;
   readonly onBack: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   const [selected, setSelected] = useState(profiles.find((profile) => profile.isDefault === true)?.id);
   const choose =
     selected === undefined
@@ -25,15 +27,15 @@ export function SaveProfilePicker({
       aria-labelledby="save-pick-title"
       style={{ maxWidth: 560, margin: '10vh auto', display: 'grid', gap: 'var(--space-3)' }}
     >
-      <h1 id="save-pick-title">Save the guest session into a profile</h1>
-      {profiles.length === 0 ? <p>There is no profile yet. Create one instead.</p> : null}
+      <h1 id="save-pick-title">{t('saveSession.pickTitle')}</h1>
+      {profiles.length === 0 ? <p>{t('saveSession.noProfiles')}</p> : null}
       <ProfileList profiles={profiles} selected={selected} onSelect={setSelected} />
       <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
         <button type="button" disabled={choose === undefined} onClick={choose}>
-          Continue
+          {t('action.continue')}
         </button>
         <button type="button" onClick={onBack}>
-          Back
+          {t('action.back')}
         </button>
       </div>
     </main>
@@ -92,6 +94,7 @@ export interface SaveReviewProps {
 
 /** What the guest session holds, where it goes (an existing workspace or a new one) and what to do with each clash. */
 export function SaveReview({ overview, failure, loadConflicts, onSave, onBack }: SaveReviewProps): ReactNode {
+  const { t } = useI18n();
   const [existingId, setExistingId] = useState<string | undefined>(undefined);
   const [fallback, setFallback] = useState<Resolution>('keep-both');
   const [chosen, setChosen] = useState<Readonly<Record<string, Resolution>>>({});
@@ -111,15 +114,15 @@ export function SaveReview({ overview, failure, loadConflicts, onSave, onBack }:
       aria-labelledby="save-review-title"
       style={{ maxWidth: 640, margin: '6vh auto', display: 'grid', gap: 'var(--space-3)' }}
     >
-      <h1 id="save-review-title">Save the guest session</h1>
+      <h1 id="save-review-title">{t('saveSession.title')}</h1>
       {failure === '' ? null : <p role="alert">{failure}</p>}
-      <ul aria-label="What will be saved">
+      <ul aria-label={t('saveSession.whatSaved')}>
         {LABELS.map(([key, text]) => (
           <li key={key}>{`${String(overview.summary[key])} ${text}`}</li>
         ))}
       </ul>
       <fieldset>
-        <legend>Where should it go?</legend>
+        <legend>{t('saveSession.whereGo')}</legend>
         <label>
           <input
             type="radio"
@@ -129,7 +132,7 @@ export function SaveReview({ overview, failure, loadConflicts, onSave, onBack }:
               setExistingId(undefined);
             }}
           />
-          {`New workspace "${overview.newWorkspaceName}"`}
+          {t('saveSession.newWorkspace', { name: overview.newWorkspaceName })}
         </label>
         {overview.workspaces.map((workspace) => (
           <label key={workspace.id}>
@@ -146,12 +149,16 @@ export function SaveReview({ overview, failure, loadConflicts, onSave, onBack }:
         ))}
       </fieldset>
       {conflicts.length === 0 ? null : (
-        <section aria-label="Conflicts">
-          <p>{`${String(conflicts.length)} element${conflicts.length === 1 ? '' : 's'} already exist in the profile.`}</p>
+        <section aria-label={t('tabs.conflictLabel')}>
+          <p>
+            {conflicts.length === 1
+              ? t('saveSession.conflictSingle', { count: conflicts.length })
+              : t('saveSession.conflictPlural', { count: conflicts.length })}
+          </p>
           <label>
-            Apply one choice to all{' '}
+            {t('saveSession.applyAll')}{' '}
             <ResolutionSelect
-              label="Apply one choice to all"
+              label={t('saveSession.applyAll')}
               value={fallback}
               onChange={(value) => {
                 setFallback(value);
@@ -164,7 +171,7 @@ export function SaveReview({ overview, failure, loadConflicts, onSave, onBack }:
               <li key={entry.id}>
                 {`${entry.kind} "${entry.name}" `}
                 <ResolutionSelect
-                  label={`Choice for ${entry.kind} ${entry.name}`}
+                  label={t('saveSession.conflictChoiceFor', { kind: entry.kind, name: entry.name })}
                   value={chosen[entry.id] ?? fallback}
                   onChange={(value) => {
                     setChosen({ ...chosen, [entry.id]: value });
@@ -182,10 +189,10 @@ export function SaveReview({ overview, failure, loadConflicts, onSave, onBack }:
             onSave({ target, resolutions: chosen, fallback });
           }}
         >
-          Save
+          {t('action.save')}
         </button>
         <button type="button" onClick={onBack}>
-          Cancel
+          {t('action.cancel')}
         </button>
       </div>
     </main>
