@@ -8,6 +8,8 @@ import type { Engine } from '../response/engine.js';
 import type { ConsoleApi } from '../console/api.js';
 import type { ExamplesApi } from '../examples/api.js';
 import type { HistoryApi } from '../history/api.js';
+import type { ChangelogApi } from '../changelog/api.js';
+import { ChangelogPanel } from '../changelog/changelog-panel.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import { MainWindow } from '../../shell/main-window.js';
 import { parseLayout, type Layout } from '../../shell/layout.js';
@@ -70,6 +72,14 @@ function collectionPage(tree: CollectionsState, actions: CollectionsActions): Re
   );
 }
 
+/** The collection the selected element belongs to, whose changelog the right sidebar shows. */
+function rootOf(tree: CollectionsState): string | undefined {
+  const byId = new Map(tree.nodes.map((node) => [node.id, node]));
+  let current = tree.selectedId === undefined ? undefined : byId.get(tree.selectedId);
+  while (current?.parentId !== undefined) current = byId.get(current.parentId);
+  return current?.id;
+}
+
 /** What the footer says about the session: the profile name, or "Guest session". */
 const sessionLabel = (snapshot: SessionSnapshot): string =>
   snapshot.state === 'guest' ? 'Guest session' : (snapshot.profile?.name ?? '');
@@ -98,6 +108,7 @@ export function Workbench({
   history,
   requestConsole,
   examples,
+  changelog,
 }: Machine & {
   /** The examples of saved requests; without it Save as example and the Examples panel are not offered. */
   readonly examples?: ExamplesApi | undefined;
@@ -112,6 +123,7 @@ export function Workbench({
   readonly history: HistoryApi;
   readonly saved: SavedApi;
   readonly requestConsole: ConsoleApi;
+  readonly changelog: ChangelogApi;
 }): ReactNode {
   const snapshot = state.context.snapshot;
   const profile = snapshot.profile;
@@ -119,7 +131,11 @@ export function Workbench({
   const locked = isLocked(state);
   const [remembered] = useState<Layout | undefined>(() => (signedIn ? parseLayout(snapshot.layout) : undefined));
   const [workspaceId, setWorkspaceId] = useState<string | undefined>(undefined);
-  const [tree, actions] = useCollections(collections, workspaceId, profile?.id);
+  const [changes, setChanges] = useState(0);
+  const refreshed = useCallback((): void => {
+    setChanges((count) => count + 1);
+  }, []);
+  const [tree, actions] = useCollections(collections, workspaceId, `${String(profile?.id)}:${String(changes)}`);
   const saveLayout = useCallback(
     (layout: string): void => {
       void session.saveLayout(layout);
@@ -144,6 +160,10 @@ export function Workbench({
           history={history}
           requestConsole={requestConsole}
           examples={examples}
+          trash={{ api: changelog, workspaceId, refreshOn: tree.nodes, onRecovered: refreshed }}
+          rail={
+            <ChangelogPanel api={changelog} collectionId={rootOf(tree)} refreshOn={tree.nodes} onReverted={refreshed} />
+          }
           workspaceId={workspaceId}
           banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
           sessionLabel={sessionLabel(snapshot)}
