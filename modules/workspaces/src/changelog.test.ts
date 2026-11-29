@@ -10,6 +10,7 @@ import {
   SqliteChangelogRepository,
   SqliteDocumentRepository,
   SqliteElementRepository,
+  SqliteExampleRepository,
   SqliteNodeRepository,
   SqliteRequestContentRepository,
   SqliteTransaction,
@@ -190,7 +191,7 @@ async function rig(): Promise<Rig> {
     workspaceId,
     changelog,
     tree: new CollectionService({ nodes, activity, clock, ids }),
-    saved: new SavedRequestService({ nodes, contents, activity, clock, ids }),
+    saved: new SavedRequestService({ nodes, contents, examples: new SqliteExampleRepository(c), activity, clock, ids }),
     trash: new TrashService({ nodes, trash: new SqliteTrashRepository(c), changelog, clock, ids }),
     tick: (minutes = 1) => {
       now += minutes * 60_000;
