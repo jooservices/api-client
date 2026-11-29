@@ -12,6 +12,8 @@ const message: SendInputMessage = {
   headers: [],
 };
 
+const notes = { resolved: message, report: { undefinedNames: [], cycles: [] } };
+
 const input: SendInput = {
   requestId: 'r1',
   method: 'POST',
@@ -58,7 +60,7 @@ const body = (text: string) => () => Promise.resolve(new TextEncoder().encode(te
 describe('console channels', () => {
   it('Given a finished send, when the console is listed, then the entry has the request, the response body and masked secrets', async () => {
     const h = harness(body('{"id":1}'));
-    await h.observe(message, completed(), input);
+    await h.observe(message, completed(), input, notes);
     const listed = (await h.call('console.list', {})) as {
       value: {
         views: {
@@ -78,7 +80,7 @@ describe('console channels', () => {
 
   it('Given an entry, when the raw values are asked for, then they are shown unmasked; an unknown id gives nothing', async () => {
     const h = harness(body('x'));
-    await h.observe(message, completed(), input);
+    await h.observe(message, completed(), input, notes);
     const id = h.console_.list().views[0]?.entry.id ?? '';
     const raw = (await h.call('console.raw', { id })) as { value: { view: { masked: boolean; rawRequest: string } } };
     expect(raw.value.view.masked).toBe(false);
@@ -88,17 +90,17 @@ describe('console channels', () => {
 
   it('Given entries, when the console is cleared, then the list is empty', async () => {
     const h = harness(body('x'));
-    await h.observe(message, completed(), input);
+    await h.observe(message, completed(), input, notes);
     expect(await h.call('console.clear', {})).toEqual({ ok: true, value: {} });
     expect(h.console_.list().views).toEqual([]);
   });
 
   it('Given a body that is too large or cannot be read, when the send is recorded, then the entry is kept without the text', async () => {
     const large = harness(() => Promise.reject(new Error('must not be read')));
-    await large.observe(message, completed(10_000_000), input);
+    await large.observe(message, completed(10_000_000), input, notes);
     expect(large.console_.list().views[0]?.entry.responseBody).toMatchObject({ omitted: 'large' });
     const gone = harness(() => Promise.reject(new Error('gone')));
-    await gone.observe(message, completed(), input);
+    await gone.observe(message, completed(), input, notes);
     expect(gone.console_.list().views[0]?.entry.responseBody).toMatchObject({ omitted: 'large' });
   });
 
@@ -108,11 +110,30 @@ describe('console channels', () => {
       message,
       { requestId: 'r1', outcome: 'failed', error: { kind: 'dns', message: 'ENOTFOUND' } },
       { requestId: 'r1', method: 'GET', url: message.url },
+      notes,
     );
     expect(h.console_.list().views[0]?.entry).toMatchObject({
       level: 'error',
       errorMessage: 'ENOTFOUND',
       requestHeaders: [],
     });
+  });
+});
+
+describe('variable warnings', () => {
+  it('Given a send with an undefined and a circular variable, when it is recorded, then the entry is a warning with both notes and the resolved url', async () => {
+    const h = harness(body('{}'));
+    const resolved = { ...message, url: 'https://api.test/{{missing}}' };
+    await h.observe(message, completed(), input, {
+      resolved,
+      report: { undefinedNames: ['missing'], cycles: ['loop'] },
+    });
+    const entry = h.console_.list().views[0]?.entry;
+    expect(entry?.level).toBe('warn');
+    expect(entry?.url).toBe('https://api.test/{{missing}}');
+    expect(entry?.warnings).toEqual([
+      'Undefined variable {{missing}}: it was sent as written.',
+      'Variable {{loop}} refers to itself: it was sent as written.',
+    ]);
   });
 });

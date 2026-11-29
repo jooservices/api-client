@@ -98,6 +98,24 @@ describe('console filters and text', () => {
   });
 });
 
+describe('console warnings', () => {
+  const warned = view('w', { level: 'warn', warnings: ['Undefined variable {{token}}: it was sent as written.'] });
+
+  it('Given an entry with warnings, when its text is built, then every warning is part of it and can be searched', () => {
+    expect(viewText(warned)).toContain('Warning: Undefined variable {{token}}: it was sent as written.');
+    expect(filterViews([warned, view('x')], { ...NO_FILTER, text: '{{token}}' })).toEqual([warned]);
+    expect(viewText(view('plain'))).not.toContain('Warning:');
+  });
+
+  it('Given an entry with warnings, when it is expanded, then each warning is shown as a notice', async () => {
+    render(<ConsoleDrawer api={fakeApi([warned])} refreshKey={0} onClose={() => undefined} />);
+    await screen.findByText(/GET https:\/\/api\.test\/w/);
+    expect(screen.getByRole('status', { name: '' }).textContent).toBe(
+      'Undefined variable {{token}}: it was sent as written.',
+    );
+  });
+});
+
 describe('console api', () => {
   it('Given the channels, when the api is used, then list, raw and clear go through them', async () => {
     const calls: [string, unknown][] = [];

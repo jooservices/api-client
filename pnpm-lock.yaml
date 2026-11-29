@@ -287,6 +287,9 @@ importers:
       '@api-client/ui':
         specifier: workspace:*
         version: link:../../ui
+      '@api-client/variables':
+        specifier: workspace:*
+        version: link:../../modules/variables
       '@api-client/workspaces':
         specifier: workspace:*
         version: link:../../modules/workspaces
@@ -451,7 +454,11 @@ importers:
 
   modules/settings: {}
 
-  modules/variables: {}
+  modules/variables:
+    devDependencies:
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/vault: {}
 
@@ -460,6 +467,9 @@ importers:
       '@api-client/storage':
         specifier: workspace:*
         version: link:../../platform/storage
+      '@api-client/variables':
+        specifier: workspace:*
+        version: link:../variables
     devDependencies:
       '@api-client/profiles':
         specifier: workspace:*

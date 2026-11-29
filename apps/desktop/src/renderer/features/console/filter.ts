@@ -39,6 +39,7 @@ export function viewText(view: ConsoleView): string {
   const lines = [
     `${entry.at} ${entry.level.toUpperCase()} ${entry.method} ${entry.url} ${statusOf(view)}${timing}`,
     ...(entry.errorMessage === undefined ? [] : [`Error: ${entry.errorMessage}`]),
+    ...(entry.warnings ?? []).map((warning) => `Warning: ${warning}`),
     '',
     view.rawRequest,
     '',

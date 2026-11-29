@@ -43,6 +43,7 @@ import {
   SqliteExampleRepository,
   SqliteNodeRepository,
   SqliteRecentElements,
+  SqliteScopeVariables,
   SqliteRequestContentRepository,
   SqliteTransaction,
   SqliteTrashRepository,
@@ -50,10 +51,14 @@ import {
   SqliteWorkspaceRepository,
   TrashService,
   WorkspaceService,
+  rootCollectionId,
   workspaceMigrations,
   type RecentElements,
 } from '@api-client/workspaces';
+import { Variables } from '@api-client/variables';
 import { randomUUID } from 'node:crypto';
+
+import type { VariableServices } from './variables-ipc.js';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -105,6 +110,8 @@ export interface CollectionServices {
   readonly trash: TrashService;
   /** The elements that changed last, for the Home page. */
   readonly recent: RecentElements;
+  /** The variables of the global and the collection scopes, and how a saved request finds its collection. */
+  readonly variableServices: VariableServices;
 }
 
 /** The collections, folders and requests of the workspaces, kept in the same database as the sessions. */
@@ -134,6 +141,10 @@ export function createCollections(env: Env): CollectionServices {
     changelog,
     trash,
     recent: new SqliteRecentElements(connection),
+    variableServices: {
+      variables: new Variables(new SqliteScopeVariables(connection, () => randomUUID())),
+      collectionOf: (elementId) => rootCollectionId(nodes, elementId),
+    },
   };
 }
 

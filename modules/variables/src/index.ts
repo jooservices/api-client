@@ -1,0 +1,25 @@
+export {
+  InvalidVariableError,
+  Variables,
+  type InvalidVariable,
+  type ScopeContext,
+  type ScopeRef,
+  type ScopeVariableStore,
+} from './application/index.js';
+export {
+  MAX_DEPTH,
+  PRECEDENCE,
+  ScopeChain,
+  isValidVariableName,
+  newVariable,
+  resolveText,
+  resolveTree,
+  valueToExport,
+  valueToSend,
+  type Found,
+  type Report,
+  type Resolved,
+  type ScopeKind,
+  type Variable,
+  type VariableType,
+} from './domain/index.js';

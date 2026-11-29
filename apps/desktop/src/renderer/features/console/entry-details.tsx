@@ -59,6 +59,11 @@ export function EntryDetails({ view }: { readonly view: ConsoleView }): ReactNod
         <h4>Network</h4>
         {details.length === 0 ? <p>No network details</p> : details.map((line) => <div key={line}>{line}</div>)}
         {entry.errorMessage === undefined ? null : <p role="alert">{entry.errorMessage}</p>}
+        {(entry.warnings ?? []).map((warning) => (
+          <p key={warning} role="status">
+            {warning}
+          </p>
+        ))}
       </section>
       <Headers title="Request headers" headers={entry.requestHeaders} />
       <Body title="Request body" text={bodyText(entry.requestBody)} />

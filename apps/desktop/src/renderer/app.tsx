@@ -15,6 +15,7 @@ import { createConsoleApi } from './features/console/api.js';
 import { createExamplesApi } from './features/examples/api.js';
 import { createHistoryApi } from './features/history/api.js';
 import { createPresetsApi } from './features/request/presets-api.js';
+import { createVariablesApi } from './features/variables/api.js';
 import { createSessionApi } from './features/start/api.js';
 import { createSessionMachine } from './features/start/machine.js';
 import { Flow } from './features/start/flow.js';
@@ -41,6 +42,7 @@ export function App({
   const workspaces = useMemo(() => createWorkspacesApi(bridge.invoke), [bridge]);
   const execution = useMemo(() => createExecutionApi(bridge), [bridge]);
   const presets = useMemo(() => createPresetsApi(bridge.invoke), [bridge]);
+  const variables = useMemo(() => createVariablesApi(bridge.invoke), [bridge]);
   const history = useMemo(() => createHistoryApi(bridge.invoke), [bridge]);
   const requestConsole = useMemo(() => createConsoleApi(bridge.invoke), [bridge]);
   const changelog = useMemo(() => createChangelogApi(bridge.invoke), [bridge]);
@@ -71,6 +73,7 @@ export function App({
       execution={execution}
       engine={engine}
       presets={presets}
+      variables={variables}
       collections={collections}
       saved={saved}
       examples={examples}

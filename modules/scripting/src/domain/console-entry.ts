@@ -40,6 +40,8 @@ export interface ConsoleEntry {
   readonly requestBody?: BodyPreview | undefined;
   readonly responseHeaders: readonly Header[];
   readonly responseBody?: BodyPreview | undefined;
+  /** Things the user should know about this request that are not failures, e.g. a variable that has no value. */
+  readonly warnings?: readonly string[] | undefined;
 }
 
 /** The level of a finished request: server errors and failures are errors, client errors and cancellations warnings. */

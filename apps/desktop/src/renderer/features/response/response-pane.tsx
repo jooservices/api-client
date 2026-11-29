@@ -25,6 +25,8 @@ interface ResponsePaneProps {
   readonly onSaveAsExample?: ((response: ResponseView, body: string) => void) | undefined;
   /** More actions after Clear response, such as Compare with previous. */
   readonly actionsExtra?: ReactNode;
+  /** Set as variable for the text selected in the body; without it the button is not offered. */
+  readonly onSetAsVariable?: ((text: string) => void) | undefined;
 }
 
 function Content({
@@ -39,6 +41,7 @@ function Content({
   onOpenConsole,
   onSaveAsExample,
   actionsExtra,
+  onSetAsVariable,
 }: ResponsePaneProps): ReactNode {
   if (run.status === 'idle') return <p aria-live="polite">Enter the URL and click Send to get a response</p>;
   if (run.status === 'sending')
@@ -64,6 +67,7 @@ function Content({
           engine={engine}
           onOpenLink={onOpenLink}
           requestUrl={requestUrl}
+          onSetAsVariable={onSetAsVariable}
         />
       </>
     );

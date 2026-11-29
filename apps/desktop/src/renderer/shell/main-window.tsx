@@ -22,6 +22,8 @@ import { ComparePrevious } from '../features/history/compare-previous.js';
 import { HistoryPanel } from '../features/history/history-panel.js';
 import { RequestDetails } from '../features/request/request-details.js';
 import { RequestEditor } from '../features/request/request-editor.js';
+import type { VariablesApi } from '../features/variables/api.js';
+import { useCreateVariable } from '../features/variables/create-variable.js';
 import { localEngine, type Engine } from '../features/response/engine.js';
 import { ResponseLayout } from '../features/response/response-pane.js';
 import { profileItems, type AccountMenu } from './account-menu.js';
@@ -86,6 +88,8 @@ export interface MainWindowProps {
   readonly rail?: ReactNode;
   /** The workspace requests are sent from and the history is listed for. */
   readonly workspaceId?: string | undefined;
+  /** The variables of the workspace; without it undefined variables are not flagged and Set as variable is not offered. */
+  readonly variables?: VariablesApi | undefined;
   /** The profile menu of a signed-in profile; without it (a guest) Sign in and Create profile are listed as unavailable. */
   readonly account?: AccountMenu | undefined;
   /** The tabs the profile had open; they are opened again instead of one new empty tab. */
@@ -459,7 +463,11 @@ function TabPanel({
   chooseFiles,
   responses,
   onSaveAsExample,
+  variables,
+  workspaceId,
 }: {
+  readonly variables?: VariablesApi | undefined;
+  readonly workspaceId?: string | undefined;
   readonly tab: store.Tab;
   readonly request: HttpRequest;
   readonly customMethods: readonly string[];
@@ -475,6 +483,8 @@ function TabPanel({
   readonly responses: ResponseSources;
   readonly onSaveAsExample?: ((response: ResponseView, body: string) => void) | undefined;
 }): ReactNode {
+  const where = { workspaceId, elementId: tab.elementId };
+  const create = useCreateVariable(variables, where);
   return (
     <div role="tabpanel" aria-label={tab.title}>
       {tab.conflict ? (
@@ -509,6 +519,13 @@ function TabPanel({
             />
           )
         }
+        onSetAsVariable={
+          variables === undefined
+            ? undefined
+            : (text) => {
+                create.open({ name: '', value: text });
+              }
+        }
       >
         <RequestEditor
           request={request}
@@ -520,8 +537,21 @@ function TabPanel({
           onCancel={onCancel}
           presets={presets}
           chooseFiles={chooseFiles}
+          variables={
+            variables === undefined
+              ? undefined
+              : {
+                  api: variables,
+                  where,
+                  refreshKey: create.created,
+                  onCreate: (name) => {
+                    create.open({ name, value: '' });
+                  },
+                }
+          }
         />
       </ResponseLayout>
+      {create.dialog}
     </div>
   );
 }
@@ -596,6 +626,7 @@ export function MainWindow({
   home: homeSupport,
   rail,
   workspaceId,
+  variables,
   account,
   initialLayout,
   onLayoutChange,
@@ -634,7 +665,11 @@ export function MainWindow({
     onLayoutChange?.(layoutOf(state, drafts, undefined, true));
   }, [state, drafts, onLayoutChange]);
   const signOut = useSignOut(state, drafts, account);
-  const executions = useExecutions(execution, workspaceId);
+  const executions = useExecutions(
+    execution,
+    workspaceId,
+    (tabId) => state.tabs.find((tab) => tab.id === tabId)?.elementId,
+  );
   /** A link in a response opens as a new GET request in a new tab. */
   const openLink = (url: string): void => {
     const next = store.openNew(state);
@@ -793,6 +828,8 @@ export function MainWindow({
                     compare: compareSource(history, workspaceId),
                   }}
                   onSaveAsExample={exampleSupport.saverFor(active, drafts)}
+                  variables={variables}
+                  workspaceId={workspaceId}
                 />
               )}
             </HomeOr>
