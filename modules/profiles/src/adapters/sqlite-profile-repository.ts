@@ -1,5 +1,5 @@
 import { unitOfWork, type Connection } from '@api-client/storage';
-import type { Credential, ProfileRepository, StoredProfile, StoredWrap } from '../application/index.js';
+import type { Credential, ProfileRepository, ProfileUpdate, StoredProfile, StoredWrap } from '../application/index.js';
 import type { Profile } from '../domain/index.js';
 
 interface SignInRow extends PermanentRow {
@@ -29,6 +29,7 @@ interface TemporaryRow {
 interface PermanentRow extends TemporaryRow {
   username: string;
   avatar: string | null;
+  about: string | null;
   is_default: number;
 }
 
@@ -46,6 +47,7 @@ const toPermanent = (row: PermanentRow): Profile => ({
   createdAt: row.created_at,
   username: row.username,
   avatar: row.avatar ?? undefined,
+  about: row.about ?? undefined,
   isDefault: row.is_default === 1,
 });
 
@@ -102,15 +104,19 @@ export class SqliteProfileRepository implements ProfileRepository {
     });
   }
 
-  public usernameExists(normalized: string): boolean {
-    return this.connection.prepare('SELECT 1 FROM profile WHERE username = ?').get(normalized) !== undefined;
+  public usernameExists(normalized: string, exceptId?: string): boolean {
+    return (
+      this.connection
+        .prepare('SELECT 1 FROM profile WHERE username = ? AND id <> ?')
+        .get(normalized, exceptId ?? '') !== undefined
+    );
   }
 
   public listPermanent(): Profile[] {
     return (
       this.connection
         .prepare(
-          `SELECT id, name, created_at, username, avatar, is_default FROM profile
+          `SELECT id, name, created_at, username, avatar, about, is_default FROM profile
            WHERE is_temporary = 0 ORDER BY is_default DESC, created_at, id`,
         )
         .all() as PermanentRow[]
@@ -120,7 +126,7 @@ export class SqliteProfileRepository implements ProfileRepository {
   public findPermanent(id: string): StoredProfile | undefined {
     const row = this.connection
       .prepare(
-        `SELECT id, name, created_at, username, avatar, is_default, password_hash, failed_attempts, locked_until,
+        `SELECT id, name, created_at, username, avatar, about, is_default, password_hash, failed_attempts, locked_until,
                 stay_signed_in, auto_lock_minutes, layout
          FROM profile WHERE id = ? AND is_temporary = 0`,
       )
@@ -164,6 +170,23 @@ export class SqliteProfileRepository implements ProfileRepository {
     });
   }
 
+  public update(id: string, edit: ProfileUpdate): void {
+    this.connection
+      .prepare('UPDATE profile SET name = ?, username = ?, avatar = ?, about = ? WHERE id = ? AND is_temporary = 0')
+      .run(edit.displayName, edit.username, edit.avatar ?? null, edit.about === '' ? null : edit.about, id);
+  }
+
+  public replaceRecoveryWrap(id: string, wrap: StoredWrap): void {
+    this.connection
+      .prepare("UPDATE profile_key SET kdf_params = ?, wrapped_key = ? WHERE profile_id = ? AND kind = 'recovery'")
+      .run(wrap.kdfParams, wrap.wrappedKey, id);
+  }
+
+  public deletePermanent(id: string): void {
+    this.connection.prepare('DELETE FROM profile WHERE id = ? AND is_temporary = 0').run(id);
+    this.scrub();
+  }
+
   public setStaySignedIn(id: string, enabled: boolean, deviceWrap: string | undefined): void {
     unitOfWork(this.connection, () => {
       this.connection.prepare('UPDATE profile SET stay_signed_in = ? WHERE id = ?').run(enabled ? 1 : 0, id);
@@ -187,7 +210,7 @@ export class SqliteProfileRepository implements ProfileRepository {
   public findStaySignedIn(): { readonly profile: Profile; readonly deviceWrap: string } | undefined {
     const row = this.connection
       .prepare(
-        `SELECT p.id, p.name, p.created_at, p.username, p.avatar, p.is_default, k.wrapped_key AS device
+        `SELECT p.id, p.name, p.created_at, p.username, p.avatar, p.about, p.is_default, k.wrapped_key AS device
          FROM profile p JOIN profile_key k ON k.profile_id = p.id AND k.kind = 'device'
          WHERE p.is_temporary = 0 AND p.stay_signed_in = 1
          ORDER BY p.last_signed_in_at DESC, p.id LIMIT 1`,

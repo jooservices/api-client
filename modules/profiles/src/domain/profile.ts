@@ -6,6 +6,8 @@ export interface Profile {
   readonly username?: string | undefined;
   readonly avatar?: string | undefined;
   readonly isDefault?: boolean | undefined;
+  /** A few lines about the profile owner ("about me"); empty when not set. */
+  readonly about?: string | undefined;
 }
 
 /** A guest session is a profile that is marked temporary and is deleted when the session ends. */

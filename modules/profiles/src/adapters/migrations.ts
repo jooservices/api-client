@@ -39,4 +39,18 @@ ALTER TABLE profile ADD COLUMN last_signed_in_at TEXT;
 ALTER TABLE profile ADD COLUMN auto_lock_minutes INTEGER CHECK (auto_lock_minutes IS NULL OR auto_lock_minutes > 0);
 ALTER TABLE profile ADD COLUMN layout TEXT;`,
   },
+  {
+    version: 103,
+    name: 'profile_manage',
+    sql: `ALTER TABLE profile ADD COLUMN about TEXT;
+CREATE TABLE profile_session (
+  id TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profile (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('window', 'cli')),
+  label TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  ended_at TEXT
+);
+CREATE INDEX profile_session_active ON profile_session (profile_id) WHERE ended_at IS NULL;`,
+  },
 ];

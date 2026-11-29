@@ -24,7 +24,8 @@ export interface ProfileRepository {
   findTemporaryBefore(instant: string): Profile[];
   /** Stores a permanent profile with its credential and key wraps in one transaction. */
   createPermanent(profile: Profile, credential: Credential): void;
-  usernameExists(normalized: string): boolean;
+  /** True when another profile uses the username; `exceptId` leaves one profile out (its own edit). */
+  usernameExists(normalized: string, exceptId?: string): boolean;
   /** Permanent profiles, the default one first, then by creation. */
   listPermanent(): Profile[];
   /** A permanent profile with what sign-in needs: the password wrap, the failed attempts and its settings. */
@@ -41,10 +42,24 @@ export interface ProfileRepository {
   setDeviceWrap(id: string, deviceWrap: string | undefined): void;
   /** The profile signed in last with "stay signed in" and a keychain protected key. */
   findStaySignedIn(): { readonly profile: Profile; readonly deviceWrap: string } | undefined;
+  /** Replaces the display name, username, avatar and about text of a permanent profile. */
+  update(id: string, edit: ProfileUpdate): void;
+  /** Replaces the recovery wrap of the data key; the old recovery key stops working. */
+  replaceRecoveryWrap(id: string, wrap: StoredWrap): void;
+  /** Deletes a permanent profile with everything that belongs to it and scrubs the freed space. */
+  deletePermanent(id: string): void;
   /** Automatic lock after that many idle minutes, or none. */
   setAutoLock(id: string, minutes: number | undefined): void;
   /** The workspace and open tabs of the profile, kept as one opaque document. */
   saveLayout(id: string, layout: string): void;
+}
+
+/** The edited fields as they are stored: trimmed, the username normalized and an empty about text as an empty string. */
+export interface ProfileUpdate {
+  readonly displayName: string;
+  readonly username: string;
+  readonly avatar: string | undefined;
+  readonly about: string;
 }
 
 export interface StoredProfile {
@@ -94,6 +109,8 @@ export interface KeyWrapper {
   unwrap(kind: StoredWrap['kind'], secret: string, wraps: readonly StoredWrap[]): Buffer | undefined;
   /** A new password wrap of an existing data key. */
   wrapPassword(dataKey: Uint8Array, password: string): StoredWrap;
+  /** A new recovery key and the recovery wrap of an existing data key. */
+  newRecovery(dataKey: Uint8Array): { readonly recoveryKey: string; readonly wrap: StoredWrap };
 }
 
 export interface Clock {
@@ -163,4 +180,48 @@ export interface GuestDataMover {
   transaction<T>(work: () => T): T;
   /** Re-assigns the content, re-encrypts the encrypted values and deletes the guest session. */
   move(request: MoveRequest): void;
+}
+
+/** A session of a profile: a window of the application or a command-line login. */
+export interface ActiveSession {
+  readonly id: string;
+  readonly profileId: string;
+  readonly kind: 'window' | 'cli';
+  readonly label: string;
+  readonly startedAt: string;
+}
+
+export interface ProfileSessions {
+  begin(profileId: string, kind: ActiveSession['kind'], label: string, now: Date): string;
+  /** Ends a session; an unknown or already ended id is ignored. */
+  end(id: string, now: Date): void;
+  /** The sessions of the profile that have not ended, oldest first. */
+  active(profileId: string): ActiveSession[];
+  /** Ends the window sessions that began before the instant: their application process is gone. */
+  endWindowsBefore(instant: Date, now: Date): void;
+}
+
+/** Everything that belongs to one profile as rows per table, ready to be written to an archive. */
+export interface ProfileData {
+  readonly tables: Readonly<Record<string, readonly Readonly<Record<string, unknown>>[]>>;
+}
+
+export interface ProfileDataStore {
+  /** Every row of the profile in every table that belongs to it, without sessions and keychain protected keys. */
+  read(profileId: string): ProfileData;
+  /** Writes the rows in one transaction; any error undoes all of them. */
+  restore(data: ProfileData): void;
+}
+
+/** Authenticated encryption of an archive with the profile's data key. */
+export interface ArchiveSealer {
+  seal(dataKey: Uint8Array, plaintext: string): SealedText;
+  /** The text, or none when the key does not fit or the archive was changed. */
+  open(dataKey: Uint8Array, sealed: SealedText): string | undefined;
+}
+
+export interface SealedText {
+  readonly nonce: string;
+  readonly tag: string;
+  readonly ciphertext: string;
 }
