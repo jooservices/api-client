@@ -16,3 +16,4 @@ export {
   type HistoryScope,
   type OpenedEntry,
 } from './history.js';
+export { DraftJournal, JOURNAL_INTERVAL_MS, type JournalTimer } from './draft-journal.js';

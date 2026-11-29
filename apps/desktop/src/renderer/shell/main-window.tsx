@@ -16,6 +16,7 @@ import { type RunState } from '../features/request/run-status.js';
 import { NewDialog } from '../features/request/new-dialog.js';
 import type { HistoryApi, HistoryEntryView } from '../features/history/api.js';
 import { HistoryPanel } from '../features/history/history-panel.js';
+import { RequestDetails } from '../features/request/request-details.js';
 import { RequestEditor } from '../features/request/request-editor.js';
 import { localEngine, type Engine } from '../features/response/engine.js';
 import { ResponseLayout } from '../features/response/response-pane.js';
@@ -27,6 +28,7 @@ import { useCompact } from './use-compact.js';
 import { useSignOut } from './use-sign-out.js';
 import { requestOfTab, useDrafts } from './use-drafts.js';
 import { unavailableExecution, useExecutions } from './use-executions.js';
+import { useSavedRequests, type SavedRequests, type SaveSupport } from './use-saved-requests.js';
 import { useShortcuts } from './use-shortcuts.js';
 
 export interface MainWindowProps {
@@ -50,6 +52,8 @@ export interface MainWindowProps {
   readonly presets?: PresetsApi | undefined;
   /** The Collections panel of the sidebar; it receives the function that opens a request in the preview tab. */
   readonly collections?: (open: (element: store.ElementRef) => void) => ReactNode;
+  /** Saving requests into the collections of the open workspace; without it Save is not offered. */
+  readonly saving?: SaveSupport | undefined;
   /** The page of the selected collection or folder, shown below the open tab. */
   readonly collectionPage?: ReactNode;
   /** Called when New > Collection is chosen. */
@@ -295,6 +299,95 @@ function Conflict({ onChoose }: { readonly onChoose: (choice: store.ConflictChoi
   );
 }
 
+/** Save, Save As and Autosave of the open request, with the path of the saved request. */
+function RequestToolbar({
+  path,
+  autosave,
+  onAutosave,
+  onSave,
+  onSaveAs,
+}: {
+  readonly path: readonly string[];
+  readonly autosave: boolean;
+  readonly onAutosave: (on: boolean) => void;
+  readonly onSave: () => void;
+  readonly onSaveAs: () => void;
+}): ReactNode {
+  return (
+    <div role="toolbar" aria-label="Request actions">
+      {path.length === 0 ? null : (
+        <nav aria-label="Request path">
+          {path.map((name, index) => (
+            <span key={`${name}-${String(index)}`}>
+              {index === 0 ? '' : ' / '}
+              {name}
+            </span>
+          ))}
+        </nav>
+      )}
+      <button type="button" onClick={onSave}>
+        Save
+      </button>
+      <button type="button" onClick={onSaveAs}>
+        Save As
+      </button>
+      <label>
+        <input
+          type="checkbox"
+          checked={autosave}
+          onChange={(event) => {
+            onAutosave(event.target.checked);
+          }}
+        />
+        Autosave
+      </label>
+    </div>
+  );
+}
+
+/** The toolbar of the open request, when saving is available. */
+function SaveBar({
+  saved,
+  tab,
+  enabled,
+}: {
+  readonly saved: SavedRequests;
+  readonly tab: store.Tab | undefined;
+  readonly enabled: boolean;
+}): ReactNode {
+  if (tab === undefined || !enabled) return null;
+  return (
+    <RequestToolbar
+      path={saved.breadcrumb(tab.elementId)}
+      autosave={saved.autosave}
+      onAutosave={saved.setAutosave}
+      onSave={() => {
+        saved.save(tab);
+      }}
+      onSaveAs={() => {
+        saved.saveAs(tab);
+      }}
+    />
+  );
+}
+
+/** The documentation and the information of the open request, once it is saved. */
+function DetailsBar({ saved, tab }: { readonly saved: SavedRequests; readonly tab: store.Tab | undefined }): ReactNode {
+  const id = tab?.elementId;
+  const details = id === undefined ? undefined : saved.details(id);
+  if (id === undefined || details === undefined) return null;
+  return (
+    <RequestDetails
+      key={id}
+      description={details.description}
+      info={details.info}
+      onDescription={(text) => {
+        saved.setDescription(id, text);
+      }}
+    />
+  );
+}
+
 /** What the response of a tab needs from the window. */
 interface ResponseSources {
   readonly api: ExecutionApi;
@@ -434,6 +527,7 @@ export function MainWindow({
   presets,
   collections,
   collectionPage,
+  saving,
   onCreateCollection,
   history,
   workspaceId,
@@ -458,7 +552,15 @@ export function MainWindow({
       }),
     [onExternalChange],
   );
-  const { drafts, customMethods, changeDraft, rememberMethod } = useDrafts(apply, methods, initial.drafts);
+  const { drafts, customMethods, changeDraft, rememberMethod, loadDraft } = useDrafts(apply, methods, initial.drafts);
+  const saved = useSavedRequests({
+    support: saving,
+    state,
+    apply,
+    drafts,
+    requestOf: (tab) => drafts[tab.id] ?? requestOfTab(tab),
+    loadDraft,
+  });
   useEffect(() => {
     onLayoutChange?.(layoutOf(state, drafts, undefined, true));
   }, [state, drafts, onLayoutChange]);
@@ -491,6 +593,9 @@ export function MainWindow({
     send: () => {
       if (active === undefined || executions.runOf(active.id).status === 'sending') return;
       executions.send(active.id, drafts[active.id] ?? requestOfTab(active), false);
+    },
+    save: () => {
+      if (active !== undefined) saved.save(active);
     },
   });
   const pending = state.tabs.find((tab) => tab.id === state.pendingClose);
@@ -554,6 +659,7 @@ export function MainWindow({
               overflowItems={menu.overflow}
               contextItems={menu.context}
             />
+            <SaveBar saved={saved} tab={active} enabled={saving !== undefined} />
             {active === undefined ? null : (
               <TabPanel
                 tab={active}
@@ -581,6 +687,7 @@ export function MainWindow({
                 responses={responseSources(execution, engine, openLink)}
               />
             )}
+            <DetailsBar saved={saved} tab={active} />
             {collectionPage}
             {workspaces}
           </>
@@ -608,11 +715,13 @@ export function MainWindow({
         <CloseQuestion
           title={pending.title}
           onAnswer={(answer) => {
-            apply((s) => store.answerClose(s, answer));
+            if (answer === 'save' && saving !== undefined) saved.save(pending, true);
+            apply((s) => store.answerClose(s, answer === 'save' && saving !== undefined ? 'cancel' : answer));
           }}
         />
       )}
       {signOut.question}
+      {saved.dialog}
       {creating ? (
         <NewDialog
           onChoose={(id) => {

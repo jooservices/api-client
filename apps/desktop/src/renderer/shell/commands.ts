@@ -1,4 +1,5 @@
-export type TabCommand = 'newTab' | 'closeTab' | 'forceCloseTab' | 'reopenClosedTab' | 'searchTabs' | 'sendRequest';
+export type TabCommand =
+  'newTab' | 'closeTab' | 'forceCloseTab' | 'reopenClosedTab' | 'searchTabs' | 'sendRequest' | 'saveRequest';
 
 export interface KeyLike {
   readonly key: string;
@@ -8,13 +9,18 @@ export interface KeyLike {
   readonly shiftKey: boolean;
 }
 
+type Resolver = (event: KeyLike) => TabCommand | undefined;
+
+const RESOLVERS: Readonly<Record<string, Resolver>> = {
+  enter: () => 'sendRequest',
+  s: (event) => (event.altKey || event.shiftKey ? undefined : 'saveRequest'),
+  t: (event) => (event.shiftKey ? 'reopenClosedTab' : 'newTab'),
+  w: (event) => (event.altKey ? 'forceCloseTab' : 'closeTab'),
+  a: (event) => (event.shiftKey ? 'searchTabs' : undefined),
+};
+
 /** The tab command for a key press (Ctrl on Windows and Linux, Cmd on macOS), if there is one. */
 export function tabCommand(event: KeyLike): TabCommand | undefined {
   if (!event.ctrlKey && !event.metaKey) return undefined;
-  const key = event.key.toLowerCase();
-  if (key === 'enter') return 'sendRequest';
-  if (key === 't') return event.shiftKey ? 'reopenClosedTab' : 'newTab';
-  if (key === 'w') return event.altKey ? 'forceCloseTab' : 'closeTab';
-  if (key === 'a' && event.shiftKey) return 'searchTabs';
-  return undefined;
+  return RESOLVERS[event.key.toLowerCase()]?.(event);
 }

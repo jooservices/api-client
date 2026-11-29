@@ -99,6 +99,18 @@ export function edit(state: TabState, id: string): TabState {
   return update(state, id, { preview: false, dirty: true });
 }
 
+/** A request that was saved becomes the element of the tab: the tab shows its name and method and is no longer a preview. */
+export function bindElement(state: TabState, id: string, element: ElementRef): TabState {
+  return update(state, id, {
+    elementId: element.elementId,
+    title: element.title,
+    method: element.method,
+    preview: false,
+    dirty: false,
+    conflict: false,
+  });
+}
+
 export function markSaved(state: TabState, id: string): TabState {
   return update(state, id, { dirty: false, conflict: false });
 }

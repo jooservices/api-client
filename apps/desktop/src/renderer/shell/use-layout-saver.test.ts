@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 describe('layout saver', () => {
-  it('Given quick changes, when the pause passes, then only the last layout is saved once', () => {
+  it('Given quick changes, when the interval passes, then only the last layout is saved once', () => {
     const save = vi.fn();
     const { result } = renderHook(() => useLayoutSaver(true, undefined, save));
     act(() => {
@@ -74,6 +74,51 @@ describe('layout saver', () => {
     unmount();
     act(() => {
       vi.advanceTimersByTime(SAVE_DELAY_MS * 2);
+    });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('Given unsaved edits, when the window loses the focus, then the layout is written at once, once', () => {
+    const save = vi.fn();
+    const { result } = renderHook(() => useLayoutSaver(true, undefined, save));
+    act(() => {
+      result.current(tabs('a'));
+      window.dispatchEvent(new Event('blur'));
+    });
+    expect(save).toHaveBeenCalledOnce();
+    act(() => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS * 2);
+    });
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it('Given the window is hidden or closing, when it happens, then the layout is written; a visible page does nothing', () => {
+    const save = vi.fn();
+    const { result } = renderHook(() => useLayoutSaver(true, undefined, save));
+    act(() => {
+      result.current(tabs('a'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(save).not.toHaveBeenCalled();
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(save).toHaveBeenCalledOnce();
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    act(() => {
+      result.current(tabs('b'));
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it('Given saving is off, when the window loses the focus, then nothing is written', () => {
+    const save = vi.fn();
+    const { result } = renderHook(() => useLayoutSaver(false, undefined, save));
+    act(() => {
+      result.current(tabs('a'));
+      window.dispatchEvent(new Event('blur'));
     });
     expect(save).not.toHaveBeenCalled();
   });

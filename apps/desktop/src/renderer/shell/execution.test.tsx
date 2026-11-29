@@ -9,11 +9,6 @@ import { describeRun } from '../features/request/run-status.js';
 import { MainWindow } from './main-window.js';
 import { unavailableExecution, useExecutions } from './use-executions.js';
 
-const must = <T,>(value: T | null | undefined): T => {
-  if (value === null || value === undefined) throw new Error('Expected a value.');
-  return value;
-};
-
 afterEach(cleanup);
 
 const response = {
@@ -341,8 +336,10 @@ describe('response in the window', () => {
     await waitFor(() => {
       expect(document.querySelector('.cm-link')).not.toBeNull();
     });
-    fireEvent.click(must(document.querySelector('.cm-link')));
+    // The link handler is attached a moment after the link is drawn, so the click is repeated until it is taken.
     await waitFor(() => {
+      const link = document.querySelector('.cm-link');
+      if (link !== null) fireEvent.click(link);
       expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
         'https://example.com/next',
       );

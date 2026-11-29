@@ -614,6 +614,52 @@ describe('start', () => {
   });
 });
 
+describe('saved requests over ipc', () => {
+  beforeEach(() => {
+    fresh();
+  });
+
+  const field = (reply: unknown, name: string): string =>
+    String((reply as { value: { value: Record<string, unknown> } }).value.value[name]);
+
+  it('Given a collection, when a request is saved, read, updated, copied, deleted and restored, then each call works and names the profile as author', async () => {
+    await start();
+    expect(
+      await ipcCall('requests.save', { parentId: 'nope', name: 'x', description: '', method: 'GET', content: '{}' }),
+    ).toMatchObject({
+      value: { ok: false, code: 'NOT_FOUND' },
+    });
+    await ipcCall('session.startGuest');
+    const listed = (await ipcCall('workspaces.list', { filter: '' })) as { value: { all: { id: string }[] } };
+    const workspaceId = listed.value.all[0]?.id ?? '';
+    const collection = field(await ipcCall('collections.create', { workspaceId, name: 'Orders' }), 'id');
+    const saved = await ipcCall('requests.save', {
+      parentId: collection,
+      name: 'Get all',
+      description: 'About',
+      method: 'POST',
+      content: '{"a":1}',
+    });
+    expect(saved).toMatchObject({ value: { ok: true, value: { kind: 'request', method: 'POST', name: 'Get all' } } });
+    const id = field(saved, 'id');
+    expect(await ipcCall('requests.read', { id })).toMatchObject({
+      value: { ok: true, value: { content: '{"a":1}', createdBy: 'Guest' } },
+    });
+    expect(
+      await ipcCall('requests.update', { id, name: 'Get all v2', method: 'PUT', content: '{"a":2}' }),
+    ).toMatchObject({
+      value: { ok: true, value: { name: 'Get all v2', method: 'PUT' } },
+    });
+    const copied = await ipcCall('requests.copy', { ids: [id], targetParentId: collection, asCopy: true });
+    expect(copied).toMatchObject({ value: { ok: true, value: { ids: [expect.any(String)] } } });
+    const removed = await ipcCall('requests.remove', { id });
+    const token = field(removed, 'token');
+    expect(removed).toMatchObject({ value: { ok: true, value: { id, name: 'Get all v2' } } });
+    expect(await ipcCall('requests.undo', { token })).toMatchObject({ value: { ok: true, value: { id } } });
+    expect(await ipcCall('requests.undo', { token })).toMatchObject({ value: { ok: false, code: 'NOT_FOUND' } });
+  });
+});
+
 describe('accounts', () => {
   const form = { displayName: 'Ann', username: 'ann', password: 'correct horse battery' };
   const value = (reply: unknown): Record<string, unknown> => (reply as { value: Record<string, unknown> }).value;

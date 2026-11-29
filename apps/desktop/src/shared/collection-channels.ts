@@ -25,7 +25,7 @@ const overviewSchema = z.object({
 });
 
 /** Every collection call answers with a value or with the code and message of the refusal. */
-const result = <T extends z.ZodType>(value: T) =>
+export const result = <T extends z.ZodType>(value: T) =>
   z.discriminatedUnion('ok', [
     z.object({ ok: z.literal(true), value }),
     z.object({ ok: z.literal(false), code: z.string(), message: z.string() }),

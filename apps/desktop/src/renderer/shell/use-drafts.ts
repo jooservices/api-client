@@ -14,6 +14,8 @@ export interface Drafts {
   /** An edit of a request: it is kept, the tab shows its title and method, and the tab becomes unsaved. */
   readonly changeDraft: (tabId: string, request: HttpRequest) => void;
   readonly rememberMethod: (method: string) => void;
+  /** The saved content of a tab's request: it becomes the draft without marking the tab unsaved. */
+  readonly loadDraft: (tabId: string, request: HttpRequest) => void;
 }
 
 /** The request of each open tab and the custom methods of the profile. */
@@ -33,6 +35,9 @@ export function useDrafts(
     changeDraft: (tabId, request) => {
       setDrafts((current) => ({ ...current, [tabId]: request }));
       apply((s) => store.describeTab(store.edit(s, tabId), tabId, { title: request.name, method: request.method }));
+    },
+    loadDraft: (tabId, request) => {
+      setDrafts((current) => ({ ...current, [tabId]: request }));
     },
     rememberMethod: (method) => {
       if (methods === undefined) setCustomMethods((current) => [...new Set([...current, method])]);

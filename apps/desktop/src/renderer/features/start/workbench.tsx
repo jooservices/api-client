@@ -12,6 +12,7 @@ import { parseLayout, type Layout } from '../../shell/layout.js';
 import { useIdleLock } from '../../shell/use-idle-lock.js';
 import { useLayoutSaver } from '../../shell/use-layout-saver.js';
 import type { CollectionsApi } from '../collections/api.js';
+import type { SavedApi } from '../request/saved-api.js';
 import { CollectionPage } from '../collections/collection-page.js';
 import { CollectionsTree } from '../collections/collections-tree.js';
 import { useCollections, type CollectionsActions, type CollectionsState } from '../collections/use-collections.js';
@@ -90,6 +91,7 @@ export function Workbench({
   engine,
   presets,
   collections,
+  saved,
   profiles,
   history,
 }: Machine & {
@@ -102,6 +104,7 @@ export function Workbench({
   readonly presets: PresetsApi;
   readonly collections: CollectionsApi;
   readonly history: HistoryApi;
+  readonly saved: SavedApi;
 }): ReactNode {
   const snapshot = state.context.snapshot;
   const profile = snapshot.profile;
@@ -135,6 +138,13 @@ export function Workbench({
           workspaceId={workspaceId}
           banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
           sessionLabel={sessionLabel(snapshot)}
+          saving={{
+            api: saved,
+            nodes: tree.nodes,
+            onSaved: actions.reveal,
+            createContainer: actions.createContainer,
+            onDescription: actions.setDescription,
+          }}
           initialLayout={remembered}
           onLayoutChange={rememberTabs}
           account={account.menu}

@@ -112,3 +112,4 @@ export {
   type StatusClass,
   type HistoryResponse,
 } from './history.js';
+export { SAVED_REQUEST_VERSION, parseSavedRequest, serializeRequest } from './saved-request.js';

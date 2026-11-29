@@ -19,6 +19,7 @@ class Fake implements CollectionsApi {
   public nodes: NodeView[] = [];
   public calls: string[] = [];
   public refuse = '';
+  public removed: NodeView[] = [];
   private n = 0;
 
   public seed(kind: NodeView['kind'], name: string, parentId?: string, method?: string): NodeView {
@@ -67,6 +68,31 @@ class Fake implements CollectionsApi {
     if (change.action === 'duplicate') return this.done(this.seed('collection', 'copy').id);
     if (change.action === 'move') this.edit(change.id, { parentId: change.parentId, position: change.index });
     return this.done('id' in change ? change.id : 'x');
+  }
+
+  public copy(ids: readonly string[], targetParentId: string, asCopy: boolean): Promise<Outcome<{ ids: string[] }>> {
+    this.calls.push(`copy ${ids.join(',')} -> ${targetParentId} ${asCopy ? 'as copy' : ''}`.trim());
+    if (this.refuse !== '') return Promise.resolve({ ok: false, message: this.refuse });
+    return Promise.resolve({
+      ok: true,
+      value: { ids: ids.map((id) => this.seed('request', `copy of ${id}`, targetParentId).id) },
+    });
+  }
+
+  public remove(id: string): Promise<Outcome<{ token: string; id: string; name: string }>> {
+    this.calls.push(`remove ${id}`);
+    if (this.refuse !== '') return Promise.resolve({ ok: false, message: this.refuse });
+    const node = this.nodes.find((candidate) => candidate.id === id);
+    this.removed = this.nodes.filter((candidate) => candidate.id === id || candidate.parentId === id);
+    this.nodes = this.nodes.filter((candidate) => candidate.id !== id && candidate.parentId !== id);
+    return Promise.resolve({ ok: true, value: { token: `undo-${id}`, id, name: node?.name ?? id } });
+  }
+
+  public undo(token: string): Promise<Outcome<{ id: string }>> {
+    this.calls.push(`undo ${token}`);
+    if (this.refuse !== '') return Promise.resolve({ ok: false, message: this.refuse });
+    this.nodes = [...this.nodes, ...this.removed];
+    return Promise.resolve({ ok: true, value: { id: token } });
   }
 
   public overview(id: string): Promise<Outcome<OverviewView>> {
@@ -175,6 +201,15 @@ describe('collections api', () => {
     expect(await api.change({ action: 'delete', id: 'a' })).toEqual({ ok: false, message: 'No.' });
     expect(await api.overview('a')).toMatchObject({ ok: true, value: { requestCount: 0 } });
     expect(seen).toEqual(['collections.tree', 'collections.create', 'collections.change', 'collections.overview']);
+    const answers: Record<string, unknown> = {
+      'requests.copy': { ok: true, value: { ids: ['b'] } },
+      'requests.remove': { ok: true, value: { token: 't', id: 'a', name: 'A' } },
+      'requests.undo': { ok: false, code: 'NOT_FOUND', message: 'Nothing to undo.' },
+    };
+    const more = createCollectionsApi((channel) => Promise.resolve({ ok: true, value: answers[channel] }));
+    expect(await more.copy(['a'], 'p', false)).toEqual({ ok: true, value: { ids: ['b'] } });
+    expect(await more.remove('a')).toMatchObject({ ok: true, value: { token: 't' } });
+    expect(await more.undo('t')).toEqual({ ok: false, message: 'Nothing to undo.' });
   });
 });
 
@@ -282,7 +317,16 @@ describe('collections tree', () => {
     const labels = within(menu)
       .getAllByRole('menuitem')
       .map((item) => item.textContent);
-    expect(labels).toEqual(['Add request', 'Add folder', 'Rename', 'Duplicate', 'Delete']);
+    expect(labels).toEqual([
+      'Add request',
+      'Add folder',
+      'Rename',
+      'Copy',
+      'Paste',
+      'Paste as copy',
+      'Duplicate',
+      'Delete',
+    ]);
     for (const hidden of [
       'Run',
       'Share',
@@ -314,7 +358,7 @@ describe('collections tree', () => {
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Name of Users' }), { key: 'Escape' });
     await choose('Users', 'Delete');
     await waitFor(() => {
-      expect(lastCall(fake)).toMatchObject({ action: 'delete' });
+      expect(fake.calls.at(-1)).toMatch(/^remove /);
     });
   });
 
@@ -370,7 +414,7 @@ describe('collections tree', () => {
     expect(await screen.findByRole('region', { name: 'Collection Orders' })).toBeTruthy();
     fireEvent.keyDown(rowOf('Users'), { key: 'Delete' });
     await waitFor(() => {
-      expect(lastCall(fake)).toMatchObject({ action: 'delete' });
+      expect(fake.calls.at(-1)).toMatch(/^remove /);
     });
   });
 
@@ -589,7 +633,7 @@ describe('refusals and page content', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Not allowed.');
     fireEvent.keyDown(rowOf('Users'), { key: 'Delete' });
     await waitFor(() => {
-      expect(lastCall(fake)).toMatchObject({ action: 'delete' });
+      expect(fake.calls.at(-1)).toMatch(/^remove /);
     });
     expect(screen.getByText('Users')).toBeTruthy();
   });
@@ -632,5 +676,212 @@ describe('refusals and page content', () => {
     await waitFor(() => {
       expect(lastCall(fake)).toMatchObject({ action: 'move', id: 'n5', parentId: 'n3' });
     });
+  });
+});
+
+describe('copy, paste, undo and reveal', () => {
+  afterEach(cleanup);
+
+  it('Given Copy and Paste, when a container is chosen, then the clipboard is pasted into it as is or as a copy', async () => {
+    const fake = populated();
+    render(<Harness api={fake} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
+    fireEvent.contextMenu(await waitFor(() => rowOf('Create order')));
+    const request = screen.getByRole('menu', { name: 'Actions for Create order' });
+    expect(within(request).queryByRole('menuitem', { name: 'Paste' })).toBeNull();
+    fireEvent.click(within(request).getByRole('menuitem', { name: 'Copy' }));
+    fireEvent.contextMenu(rowOf('Users'));
+    const menu = screen.getByRole('menu', { name: 'Actions for Users' });
+    expect(within(menu).getByRole('menuitem', { name: 'Paste' })).toBeTruthy();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Paste' }));
+    await waitFor(() => {
+      expect(fake.calls).toContain('copy n5 -> n2');
+    });
+    fireEvent.contextMenu(rowOf('Users'));
+    fireEvent.click(
+      within(screen.getByRole('menu', { name: 'Actions for Users' })).getByRole('menuitem', { name: 'Paste as copy' }),
+    );
+    await waitFor(() => {
+      expect(fake.calls).toContain('copy n5 -> n2 as copy');
+    });
+  });
+
+  it('Given the keyboard, when Ctrl+C and Ctrl+V are pressed on rows, then the clipboard is copied and pasted; an empty clipboard pastes nothing', async () => {
+    const fake = populated();
+    render(<Harness api={fake} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
+    const request = await waitFor(() => rowOf('Create order'));
+    fireEvent.keyDown(rowOf('Users'), { key: 'v', ctrlKey: true });
+    expect(fake.calls.some((call) => call.startsWith('copy'))).toBe(false);
+    fireEvent.keyDown(request, { key: 'c', metaKey: true });
+    fireEvent.keyDown(rowOf('Users'), { key: 'v', ctrlKey: true });
+    await waitFor(() => {
+      expect(fake.calls).toContain('copy n5 -> n2');
+    });
+    fireEvent.keyDown(request, { key: 'v', ctrlKey: true });
+    await waitFor(() => {
+      expect(fake.calls).toContain('copy n5 -> n1');
+    });
+    fireEvent.keyDown(request, { key: 'x', ctrlKey: true });
+  });
+
+  it('Given a pasted item that the main process refuses, when pasting, then the message is shown', async () => {
+    const fake = populated();
+    render(<Harness api={fake} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
+    fireEvent.keyDown(await waitFor(() => rowOf('Create order')), { key: 'c', ctrlKey: true });
+    fake.refuse = 'The target cannot hold this item.';
+    fireEvent.keyDown(rowOf('Users'), { key: 'v', ctrlKey: true });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('Given Ctrl or Cmd with a drag, when an item is dropped on a container, then it is copied there; a refusal is shown', async () => {
+    const fake = populated();
+    render(<Harness api={fake} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
+    const dragged = await waitFor(() => rowOf('Create order'));
+    const data = { setData: () => undefined, effectAllowed: '' };
+    const dropOn = (name: string, modifier: Partial<MouseEventInit>): void => {
+      const target = rowOf(name);
+      target.getBoundingClientRect = () => ({ top: 0, height: 100 }) as DOMRect;
+      fireEvent.dragStart(dragged, { dataTransfer: data });
+      act(() => {
+        target.dispatchEvent(new MouseEvent('drop', { bubbles: true, cancelable: true, clientY: 50, ...modifier }));
+      });
+    };
+    dropOn('Admin', { ctrlKey: true });
+    await waitFor(() => {
+      expect(fake.calls).toContain('copy n5 -> n3');
+    });
+    dropOn('Admin', { metaKey: true });
+    await waitFor(() => {
+      expect(fake.calls.filter((call) => call === 'copy n5 -> n3')).toHaveLength(2);
+    });
+    fake.refuse = 'No.';
+    dropOn('Admin', { ctrlKey: true });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    const before = fake.calls.length;
+    const collectionRow = rowOf('Users');
+    collectionRow.getBoundingClientRect = () => ({ top: 0, height: 100 }) as DOMRect;
+    fireEvent.dragStart(dragged, { dataTransfer: data });
+    act(() => {
+      collectionRow.dispatchEvent(
+        new MouseEvent('drop', { bubbles: true, cancelable: true, clientY: 5, ctrlKey: true }),
+      );
+    });
+    expect(fake.calls.length).toBe(before);
+  });
+
+  it('Given a delete, when Undo is chosen, then the item returns; a refused undo shows the message', async () => {
+    const fake = populated();
+    render(<Harness api={fake} />);
+    fireEvent.contextMenu(await screen.findByText('Users'));
+    fireEvent.click(
+      within(screen.getByRole('menu', { name: 'Actions for Users' })).getByRole('menuitem', { name: 'Delete' }),
+    );
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toContain('Deleted "Users"');
+    await waitFor(() => {
+      expect(screen.queryByText('Users')).toBeNull();
+    });
+    fireEvent.click(within(status).getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Users')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.contextMenu(screen.getByText('Users'));
+    fireEvent.click(
+      within(screen.getByRole('menu', { name: 'Actions for Users' })).getByRole('menuitem', { name: 'Delete' }),
+    );
+    fake.refuse = 'Gone.';
+    fireEvent.click(within(await screen.findByRole('status')).getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('Given a refused delete, when deleting, then no undo is offered', async () => {
+    const fake = populated();
+    fake.refuse = 'Nope.';
+    render(<Harness api={fake} />);
+    fireEvent.contextMenu(await screen.findByText('Users'));
+    fireEvent.click(
+      within(screen.getByRole('menu', { name: 'Actions for Users' })).getByRole('menuitem', { name: 'Delete' }),
+    );
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
+describe('save helpers of the tree hook', () => {
+  afterEach(cleanup);
+
+  function Probe({ api, workspaceId = 'w' }: { api: CollectionsApi; workspaceId?: string | null }) {
+    const [state, actions] = useCollections(api, workspaceId ?? undefined);
+    return (
+      <>
+        <span data-testid="selected">{state.selectedId ?? 'none'}</span>
+        <span data-testid="expanded">{[...state.expanded].join(',')}</span>
+        <span data-testid="count">{state.nodes.length}</span>
+        <button type="button" onClick={() => void actions.reveal('n4')}>
+          reveal
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            void actions.createContainer(undefined, 'Brand new').then((id) => {
+              document.title = String(id);
+            })
+          }
+        >
+          create collection
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            void actions.createContainer('n1', 'Sub').then((id) => {
+              document.title = String(id);
+            })
+          }
+        >
+          create folder
+        </button>
+      </>
+    );
+  }
+
+  it('Given a deep request, when it is revealed, then every level above it opens and it is selected', async () => {
+    const fake = populated();
+    render(<Probe api={fake} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'reveal' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('selected').textContent).toBe('n4');
+    });
+    expect(screen.getByTestId('expanded').textContent.split(',').sort()).toEqual(['n1', 'n3']);
+  });
+
+  it('Given the save dialog, when a collection or a folder is created, then its id is answered; a refusal answers nothing', async () => {
+    const fake = populated();
+    render(<Probe api={fake} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'create collection' }));
+    await waitFor(() => {
+      expect(document.title).toBe('n6');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'create folder' }));
+    await waitFor(() => {
+      expect(document.title).toBe('n7');
+    });
+    fake.refuse = 'No.';
+    fireEvent.click(screen.getByRole('button', { name: 'create folder' }));
+    await waitFor(() => {
+      expect(document.title).toBe('undefined');
+    });
+  });
+
+  it('Given no workspace, when a collection is created or a node revealed, then nothing happens', async () => {
+    const fake = populated();
+    render(<Probe api={fake} workspaceId={null} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'create collection' }));
+    fireEvent.click(screen.getByRole('button', { name: 'reveal' }));
+    await waitFor(() => {
+      expect(document.title).toBe('undefined');
+    });
+    expect(screen.getByTestId('count').textContent).toBe('0');
   });
 });

@@ -4,6 +4,8 @@ import type {
   DocumentRepository,
   ElementRepository,
   NodeRepository,
+  RequestContentRepository,
+  StoredRequest,
   WorkspaceRepository,
 } from '../application/index.js';
 import type {
@@ -327,8 +329,8 @@ export class SqliteNodeRepository implements NodeRepository {
 
   public update(node: TreeNode): void {
     this.connection
-      .prepare('UPDATE collection_node SET name = ?, description = ?, modified_at = ? WHERE id = ?')
-      .run(node.name, node.description, node.modifiedAt, node.id);
+      .prepare('UPDATE collection_node SET name = ?, description = ?, method = ?, modified_at = ? WHERE id = ?')
+      .run(node.name, node.description, node.method ?? null, node.modifiedAt, node.id);
   }
 
   public delete(id: string): void {
@@ -340,5 +342,25 @@ export class SqliteNodeRepository implements NodeRepository {
     this.connection.transaction(() => {
       for (const placement of placements) statement.run(placement.parentId ?? null, placement.position, placement.id);
     })();
+  }
+}
+
+export class SqliteRequestContentRepository implements RequestContentRepository {
+  public constructor(private readonly connection: Connection) {}
+
+  public find(nodeId: string): StoredRequest | undefined {
+    const row = this.connection
+      .prepare('SELECT content, created_by AS createdBy FROM request_content WHERE node_id = ?')
+      .get(nodeId) as StoredRequest | undefined;
+    return row;
+  }
+
+  public save(nodeId: string, content: string, createdBy: string): void {
+    this.connection
+      .prepare(
+        `INSERT INTO request_content (node_id, content, created_by) VALUES (?, ?, ?)
+         ON CONFLICT (node_id) DO UPDATE SET content = excluded.content`,
+      )
+      .run(nodeId, content, createdBy);
   }
 }

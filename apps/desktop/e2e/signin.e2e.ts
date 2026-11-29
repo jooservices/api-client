@@ -90,7 +90,7 @@ test('Given a tab with unsaved edits, when Sign out is chosen, then Cancel keeps
   await expect(question).toBeHidden();
   await expect(page.getByLabel('Request URL')).toHaveValue('https://example.org/draft');
   await menu(page, 'Switch profile');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Continue as guest' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign in' }).click();
   await enterPassword(page, PASSWORD);

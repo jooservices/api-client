@@ -1,4 +1,12 @@
 export { CollectionService, type CollectionDependencies, type CollectionOverview } from './collection-service.js';
+export {
+  SavedRequestService,
+  type RemovedItem,
+  type SavedRequest,
+  type SavedRequestDependencies,
+  type SaveRequestInput,
+  type UpdateRequestInput,
+} from './saved-request-service.js';
 export type {
   ActivityLog,
   Clock,
@@ -6,6 +14,8 @@ export type {
   ElementRepository,
   IdGenerator,
   NodeRepository,
+  RequestContentRepository,
+  StoredRequest,
   WorkspaceRepository,
 } from './ports.js';
 export {

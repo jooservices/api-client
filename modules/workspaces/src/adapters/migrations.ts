@@ -64,4 +64,13 @@ CREATE INDEX workspace_activity_workspace ON workspace_activity (workspace_id, i
 );
 CREATE INDEX collection_node_level ON collection_node (workspace_id, parent_id, position);`,
   },
+  {
+    version: 202,
+    name: 'request_content',
+    sql: `CREATE TABLE request_content (
+  node_id TEXT PRIMARY KEY REFERENCES collection_node (id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  created_by TEXT NOT NULL
+);`,
+  },
 ];
