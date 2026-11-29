@@ -240,8 +240,19 @@ describe('unit of work', () => {
 
   it('Given an error that is not about a busy lock, when starting the transaction, then it is rethrown unchanged', () => {
     const connection = setup();
-    connection.exec('BEGIN IMMEDIATE');
-    expect(() => unitOfWork(connection, () => 1)).toThrow(/within a transaction/);
+    connection.close();
+    expect(() => unitOfWork(connection, () => 1)).toThrow(/not open/);
+  });
+
+  it('Given a unit of work inside another, when the inner one succeeds and the outer one fails, then both are undone', () => {
+    const connection = setup();
+    expect(() =>
+      unitOfWork(connection, () => {
+        unitOfWork(connection, () => connection.prepare('INSERT INTO t (v) VALUES (?)').run('inner'));
+        throw new Error('outer failed');
+      }),
+    ).toThrow('outer failed');
+    expect(connection.prepare('SELECT count(*) AS n FROM t').get()).toEqual({ n: 0 });
   });
 
   it('Given no attempts, when run, then it fails with BUSY without starting work', () => {
