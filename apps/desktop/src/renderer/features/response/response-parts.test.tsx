@@ -255,6 +255,7 @@ describe('FindBar', () => {
 
 const toolbar = (extra: Partial<ViewerToolbarProps> = {}): ViewerToolbarProps => ({
   view: 'pretty',
+  treeAvailable: true,
   format: 'auto',
   encoding: 'utf-8',
   wrap: false,
@@ -285,6 +286,20 @@ describe('ViewerToolbar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save to file' }));
     expect(props.onCopy).toHaveBeenCalledOnce();
     expect(props.onSave).toHaveBeenCalledOnce();
+  });
+
+  it('Given a body that is not JSON, when the toolbar shows, then the Tree view is disabled with a reason', () => {
+    render(<ViewerToolbar {...toolbar({ treeAvailable: false })} />);
+    const tree = screen.getByRole('tab', { name: 'Tree' });
+    expect(tree.hasAttribute('disabled')).toBe(true);
+    expect(tree.getAttribute('title')).toBe('Available for JSON bodies');
+  });
+
+  it('Given a JSON body, when the toolbar shows, then the Tree view can be chosen', () => {
+    const props = toolbar();
+    render(<ViewerToolbar {...props} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Tree' }));
+    expect(props.onView).toHaveBeenCalledWith('tree');
   });
 
   it('Given the format list, when read, then it offers Auto, JSON, XML, HTML, JavaScript, Text and Base64', () => {

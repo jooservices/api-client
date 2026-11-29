@@ -23,6 +23,7 @@ export {
   type RawLanguage,
   type SerializedBody,
 } from './body.js';
+export { jsonPathOf, type PathSegment } from './json-path.js';
 export { beautifyJson, removeComments, validateJson, type JsonProblem } from './json-text.js';
 export { ALLOWED, decodeSelection, encodeComponent, encodeSelection } from './encoding.js';
 export { HEADER_NAMES, suggestHeaderNames, suggestHeaderValues } from './header-catalog.js';

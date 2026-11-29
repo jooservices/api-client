@@ -113,6 +113,23 @@ describe('BodyPanel', () => {
     });
   });
 
+  it('Given a JSON body, when the Tree view is chosen, then the nodes show with types and counts; changing the format to Text goes back to Pretty', async () => {
+    panel(
+      api(() => ({ status: 'ok', bytes: bytes(JSON_BODY) })),
+      'application/json',
+    );
+    await waitFor(() => {
+      expect(document.querySelector('.cm-content')).not.toBeNull();
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Tree' }));
+    expect(screen.getByRole('tree', { name: 'Response tree' })).toBeTruthy();
+    expect(screen.getByText('{2}')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Format'), { target: { value: 'text' } });
+    expect(screen.queryByRole('tree')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Pretty' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Tree' }).hasAttribute('disabled')).toBe(true);
+  });
+
   it('Given a JSONPath filter, when it is applied, then only the result shows until it is cleared', async () => {
     panel(
       api(() => ({ status: 'ok', bytes: bytes(JSON_BODY) })),

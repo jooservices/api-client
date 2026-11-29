@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import type { BodyFormat } from './format.js';
 
-export type ViewName = 'pretty' | 'raw' | 'preview' | 'visualize';
+export type ViewName = 'pretty' | 'tree' | 'raw' | 'preview' | 'visualize';
 
 const VIEWS: readonly { id: ViewName; label: string }[] = [
   { id: 'pretty', label: 'Pretty' },
+  { id: 'tree', label: 'Tree' },
   { id: 'raw', label: 'Raw' },
   { id: 'preview', label: 'Preview' },
   { id: 'visualize', label: 'Visualize' },
@@ -22,8 +23,15 @@ const FORMATS: readonly { id: BodyFormat; label: string }[] = [
 
 const ENCODINGS = ['utf-8', 'utf-16le', 'utf-16be', 'iso-8859-1', 'windows-1252', 'shift_jis', 'gb18030'] as const;
 
+const tabTitle = (id: ViewName, treeAvailable: boolean): string | undefined => {
+  if (id === 'visualize') return 'Available with scripts';
+  return id === 'tree' && !treeAvailable ? 'Available for JSON bodies' : undefined;
+};
+
 export interface ViewerToolbarProps {
   readonly view: ViewName;
+  /** The Tree view is for JSON bodies. */
+  readonly treeAvailable: boolean;
   readonly format: BodyFormat;
   /** The encoding in use, detected or chosen. */
   readonly encoding: string;
@@ -50,8 +58,8 @@ export function ViewerToolbar(props: ViewerToolbarProps): ReactNode {
             type="button"
             role="tab"
             aria-selected={props.view === id}
-            disabled={id === 'visualize'}
-            title={id === 'visualize' ? 'Available with scripts' : undefined}
+            disabled={id === 'visualize' || (id === 'tree' && !props.treeAvailable)}
+            title={tabTitle(id, props.treeAvailable)}
             onClick={() => {
               props.onView(id);
             }}

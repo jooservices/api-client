@@ -1,4 +1,4 @@
-import { CodeView } from '@api-client/ui';
+import { CodeView, type CodeLanguage } from '@api-client/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Engine } from './engine.js';
 import { FilterBar } from './filter-bar.js';
@@ -7,6 +7,7 @@ import { FindBar } from './find-bar.js';
 import type { Match } from './find.js';
 import { decodeBody, detectFormat, headerValue, toBase64, type BodyFormat } from './format.js';
 import { Preview } from './previews.js';
+import { ResponseTree } from './response-tree.js';
 import type { ResponseView } from './response-summary.js';
 import { formatBytes } from './stats.js';
 import { DEFAULT_MAX_BODY_BYTES, useBody, type BodyApi } from './use-body.js';
@@ -119,6 +120,47 @@ function textToShow(
 const isFormatting = (view: ViewName, filtered: FilterOutcome | undefined, pretty: string | undefined): boolean =>
   view === 'pretty' && filtered?.ok !== true && pretty === undefined;
 
+interface TextViewProps {
+  readonly filter: ReturnType<typeof useFilter>;
+  readonly detected: TextFormat;
+  readonly shown: string;
+  readonly formatting: boolean;
+  readonly language: CodeLanguage;
+  readonly wrap: boolean;
+  readonly reveal: Match | undefined;
+  readonly onReveal: (match: Match | undefined) => void;
+  readonly onOpenLink: (url: string) => void;
+}
+
+/** The Pretty and Raw views: filter, search and the text of the body. */
+function TextView(props: TextViewProps): ReactNode {
+  const { filter } = props;
+  return (
+    <>
+      <FilterBar
+        kind={filterKindOf(props.detected)}
+        error={filter.filtered?.ok === false ? filter.filtered.error : undefined}
+        active={filter.filtered !== undefined}
+        onApply={filter.apply}
+        onClear={filter.clear}
+      />
+      <FindBar text={props.shown} onReveal={props.onReveal} />
+      {props.formatting ? (
+        <p aria-live="polite">Formatting the body…</p>
+      ) : (
+        <CodeView
+          text={props.shown}
+          language={props.language}
+          label="Response body"
+          wrap={props.wrap}
+          reveal={props.reveal}
+          onOpenLink={props.onOpenLink}
+        />
+      )}
+    </>
+  );
+}
+
 function LoadedBody({
   bytes,
   ...props
@@ -127,7 +169,7 @@ function LoadedBody({
   readonly onSave: () => void;
 }): ReactNode {
   const contentType = headerValue(props.response.headers, 'content-type');
-  const [view, setView] = useState<ViewName>('pretty');
+  const [chosenView, setView] = useState<ViewName>('pretty');
   const [format, setFormat] = useState<BodyFormat>('auto');
   const [encoding, setEncoding] = useState<string | undefined>();
   const [wrap, setWrap] = useState(false);
@@ -135,12 +177,15 @@ function LoadedBody({
   const { decoded, detected, asBase64, raw } = useBodyText(bytes, contentType, format, encoding);
   const pretty = usePretty(props.engine, asBase64 ? 'text' : detected, raw);
   const filter = useFilter(props.engine, raw, detected);
+  const treeAvailable = detected === 'json' && !asBase64;
+  const view = chosenView === 'tree' && !treeAvailable ? 'pretty' : chosenView;
   const shown = textToShow(filter.filtered, view, pretty, raw);
   const formatting = isFormatting(view, filter.filtered, pretty);
   return (
     <div>
       <ViewerToolbar
         view={view}
+        treeAvailable={treeAvailable}
         format={format}
         encoding={decoded.encoding}
         wrap={wrap}
@@ -156,31 +201,22 @@ function LoadedBody({
         }}
         onSave={props.onSave}
       />
-      {view === 'preview' ? (
+      {view === 'tree' ? (
+        <ResponseTree text={raw} />
+      ) : view === 'preview' ? (
         <Preview bytes={bytes} text={decoded.text} contentType={contentType} onSave={props.onSave} />
       ) : (
-        <>
-          <FilterBar
-            kind={filterKindOf(detected)}
-            error={filter.filtered?.ok === false ? filter.filtered.error : undefined}
-            active={filter.filtered !== undefined}
-            onApply={filter.apply}
-            onClear={filter.clear}
-          />
-          <FindBar text={shown} onReveal={setReveal} />
-          {formatting ? (
-            <p aria-live="polite">Formatting the body…</p>
-          ) : (
-            <CodeView
-              text={shown}
-              language={view === 'pretty' && !asBase64 ? detected : 'text'}
-              label="Response body"
-              wrap={wrap}
-              reveal={reveal}
-              onOpenLink={props.onOpenLink}
-            />
-          )}
-        </>
+        <TextView
+          filter={filter}
+          detected={detected}
+          shown={shown}
+          formatting={formatting}
+          language={view === 'pretty' && !asBase64 ? detected : 'text'}
+          wrap={wrap}
+          reveal={reveal}
+          onReveal={setReveal}
+          onOpenLink={props.onOpenLink}
+        />
       )}
     </div>
   );
