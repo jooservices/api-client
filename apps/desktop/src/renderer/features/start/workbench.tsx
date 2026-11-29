@@ -9,6 +9,7 @@ import type { ConsoleApi } from '../console/api.js';
 import type { ExamplesApi } from '../examples/api.js';
 import type { HistoryApi } from '../history/api.js';
 import type { ChangelogApi } from '../changelog/api.js';
+import type { HomeApi } from '../home/api.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import { MainWindow } from '../../shell/main-window.js';
@@ -115,6 +116,7 @@ export function Workbench({
   requestConsole,
   examples,
   changelog,
+  home,
 }: Machine & {
   /** The examples of saved requests; without it Save as example and the Examples panel are not offered. */
   readonly examples?: ExamplesApi | undefined;
@@ -130,6 +132,7 @@ export function Workbench({
   readonly saved: SavedApi;
   readonly requestConsole: ConsoleApi;
   readonly changelog: ChangelogApi;
+  readonly home: HomeApi;
 }): ReactNode {
   const snapshot = state.context.snapshot;
   const profile = snapshot.profile;
@@ -167,6 +170,12 @@ export function Workbench({
           requestConsole={requestConsole}
           examples={examples}
           trash={{ api: changelog, workspaceId, refreshOn: tree.nodes, onRecovered: refreshed }}
+          home={{
+            api: home,
+            onOpenCollection: (id) => {
+              void actions.select(id);
+            },
+          }}
           rail={
             <ChangelogPanel api={changelog} collectionId={rootOf(tree)} refreshOn={tree.nodes} onReverted={refreshed} />
           }

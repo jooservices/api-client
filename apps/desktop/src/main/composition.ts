@@ -38,6 +38,7 @@ import {
   SqliteElementRepository,
   SqliteExampleRepository,
   SqliteNodeRepository,
+  SqliteRecentElements,
   SqliteRequestContentRepository,
   SqliteTransaction,
   SqliteTrashRepository,
@@ -46,6 +47,7 @@ import {
   TrashService,
   WorkspaceService,
   workspaceMigrations,
+  type RecentElements,
 } from '@api-client/workspaces';
 import { randomUUID } from 'node:crypto';
 
@@ -94,6 +96,8 @@ export interface CollectionServices {
   readonly examples: ExampleService;
   readonly changelog: ChangelogService;
   readonly trash: TrashService;
+  /** The elements that changed last, for the Home page. */
+  readonly recent: RecentElements;
 }
 
 /** The collections, folders and requests of the workspaces, kept in the same database as the sessions. */
@@ -122,6 +126,7 @@ export function createCollections(env: Env): CollectionServices {
     examples: new ExampleService({ nodes, contents, examples, activity, clock, ids }),
     changelog,
     trash,
+    recent: new SqliteRecentElements(connection),
   };
 }
 
