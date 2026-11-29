@@ -56,7 +56,9 @@ test('Given a certificate that is not trusted, when the request fails, then the 
   await expect(page.getByRole('alert')).toContainText('could not be verified against a trusted authority');
   const problem = page.getByRole('alert');
   await expect(problem.getByRole('button', { name: 'Settings' })).toBeDisabled();
-  await expect(problem.getByRole('button', { name: 'Console' })).toBeDisabled();
+  await problem.getByRole('button', { name: 'Console' }).click();
+  await expect(page.getByRole('region', { name: 'Console' })).toContainText(url);
+  await page.getByRole('button', { name: 'Close the console' }).click();
   await expect(page.getByText('Troubleshooting help')).toBeVisible();
   await page.getByRole('button', { name: 'Disable SSL verification for this request' }).click();
   await expect(page.getByText('SSL certificate verification is off for this request.')).toBeVisible();
