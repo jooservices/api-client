@@ -37,8 +37,14 @@ const present = (where: Where): { workspaceId?: string; elementId?: string } => 
 export function createVariablesApi(invoke: Invoke): VariablesApi {
   const call = createClient(invoke);
   return {
-    undefinedIn: async (where, texts) =>
-      (await call(variablesCheckChannel, { ...present(where), texts: [...texts] })).undefinedNames,
+    undefinedIn: async (where, texts) => {
+      try {
+        return (await call(variablesCheckChannel, { ...present(where), texts: [...texts] })).undefinedNames;
+      } catch {
+        // The notice is advice only: when the check cannot be answered nothing is flagged.
+        return [];
+      }
+    },
     scopes: (where) => call(variablesScopesChannel, present(where)),
     create: async (where, scope, name, value) => {
       const outcome = await call(variablesCreateChannel, { ...present(where), scope, name, value });

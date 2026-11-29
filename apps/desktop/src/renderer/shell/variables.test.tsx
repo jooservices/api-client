@@ -124,6 +124,11 @@ describe('the variables api', () => {
       { elementId: 'e', scope: 'collection', name: 'bad', value: 'v' },
     ]);
   });
+
+  it('Given a check that cannot be answered, when the undefined names are asked, then nothing is flagged', async () => {
+    const api = createVariablesApi((() => Promise.resolve(undefined)) as unknown as Invoke);
+    expect(await api.undefinedIn({}, ['{{a}}'])).toEqual([]);
+  });
 });
 
 describe('the strings of a request', () => {
