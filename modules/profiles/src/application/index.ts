@@ -46,6 +46,7 @@ export {
   type SignInOutcome,
   type StayOutcome,
 } from './session-service.js';
+export { UnsavedItemsQuery, unsavedItemCount } from './unsaved-items.js';
 export {
   ResetPasswordWithRecoveryKey,
   SignIn,

@@ -21,6 +21,7 @@ import {
   sessionSignOutChannel,
   sessionStayChannel,
   sessionUnlockChannel,
+  sessionUnsavedItemsChannel,
 } from '../../../shared/profile-channels.js';
 
 export interface SessionSnapshot {
@@ -118,6 +119,8 @@ export interface SessionApi {
   saveConflicts(target: MoveTarget): Promise<readonly SessionConflict[]>;
   saveIntoProfile(choices: SaveChoices): Promise<SaveOutcome>;
   cancelSave(): Promise<void>;
+  /** How many items the guest session holds. */
+  unsavedItems(): Promise<number>;
 }
 
 /** The session calls of the main process as plain functions. */
@@ -147,5 +150,6 @@ export function createSessionApi(invoke: Invoke): SessionApi {
     cancelSave: async () => {
       await call(sessionCancelSaveChannel, {});
     },
+    unsavedItems: async () => (await call(sessionUnsavedItemsChannel, {})).count,
   };
 }

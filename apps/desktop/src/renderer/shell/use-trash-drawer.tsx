@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { ChangelogApi } from '../features/changelog/api.js';
 import { TrashDrawer } from '../features/changelog/trash-drawer.js';
+import type { FooterHandler } from './footer-commands.js';
 
 /** What the window needs for the trash: the calls, the workspace and what to refresh after a recovery. */
 export interface TrashSupport {
@@ -12,28 +13,25 @@ export interface TrashSupport {
 }
 
 export interface TrashDrawerControl {
-  /** The Trash button of the footer. */
-  readonly button: ReactNode;
+  /** The footer command that toggles the trash; undefined when the window has none, so the item stays hidden. */
+  readonly handler: FooterHandler | undefined;
   /** The drawer when it is open. */
   readonly drawer: ReactNode;
 }
 
-/** The trash of a window: its footer button, whether the drawer is open and the drawer itself. */
+/** The trash of a window: its footer command, whether the drawer is open and the drawer itself. */
 export function useTrashDrawer(support: TrashSupport | undefined): TrashDrawerControl {
   const [isOpen, setOpen] = useState(false);
   return {
-    button: (
-      <button
-        type="button"
-        aria-pressed={isOpen}
-        disabled={support === undefined}
-        onClick={() => {
-          setOpen(!isOpen);
-        }}
-      >
-        Trash
-      </button>
-    ),
+    handler:
+      support === undefined
+        ? undefined
+        : {
+            pressed: isOpen,
+            run: () => {
+              setOpen(!isOpen);
+            },
+          },
     drawer:
       isOpen && support !== undefined ? (
         <TrashDrawer

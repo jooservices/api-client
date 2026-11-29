@@ -1,5 +1,12 @@
 export type TabCommand =
-  'newTab' | 'closeTab' | 'forceCloseTab' | 'reopenClosedTab' | 'searchTabs' | 'sendRequest' | 'saveRequest';
+  | 'newTab'
+  | 'closeTab'
+  | 'forceCloseTab'
+  | 'reopenClosedTab'
+  | 'searchTabs'
+  | 'sendRequest'
+  | 'saveRequest'
+  | 'openPalette';
 
 export interface KeyLike {
   readonly key: string;
@@ -17,6 +24,7 @@ const RESOLVERS: Readonly<Record<string, Resolver>> = {
   t: (event) => (event.shiftKey ? 'reopenClosedTab' : 'newTab'),
   w: (event) => (event.altKey ? 'forceCloseTab' : 'closeTab'),
   a: (event) => (event.shiftKey ? 'searchTabs' : undefined),
+  p: (event) => (event.shiftKey && !event.altKey ? 'openPalette' : undefined),
 };
 
 /** The tab command for a key press (Ctrl on Windows and Linux, Cmd on macOS), if there is one. */

@@ -6,6 +6,7 @@ import {
   sessionSaveConflictsChannel,
   sessionSaveIntoNewChannel,
   sessionSaveIntoProfileChannel,
+  sessionUnsavedItemsChannel,
 } from '../shared/profile-channels.js';
 
 /** The channels with which a guest saves the session into a new or an existing profile. */
@@ -18,6 +19,7 @@ export function registerSaveSessionChannels(router: Router, session: SessionServ
     Promise.resolve({ conflicts: session.saveConflicts(target) }),
   );
   router.register(sessionSaveIntoProfileChannel, (choices) => session.saveIntoProfile(choices));
+  router.register(sessionUnsavedItemsChannel, () => Promise.resolve({ count: session.unsavedItems() }));
   router.register(sessionCancelSaveChannel, () => {
     session.cancelSave();
     return Promise.resolve({});

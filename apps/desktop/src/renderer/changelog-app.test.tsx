@@ -56,7 +56,8 @@ async function openTrash(extra: Answers): Promise<{ drawer: HTMLElement; calls: 
   const { bridge: b, calls } = bridge(extra);
   render(<App bridge={b} />);
   await screen.findByRole('tabpanel', { name: 'Collections' });
-  fireEvent.click(screen.getByRole('button', { name: 'Trash' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Trash' }));
   return { drawer: await screen.findByRole('region', { name: 'Trash' }), calls };
 }
 

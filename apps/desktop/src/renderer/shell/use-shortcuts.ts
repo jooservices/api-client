@@ -7,6 +7,7 @@ export interface ShortcutActions {
   readonly search: () => void;
   readonly send: () => void;
   readonly save: () => void;
+  readonly palette: () => void;
 }
 
 /** Runs the command of a key press (tabs, search, Send); the handlers used are always the latest ones. */
@@ -14,6 +15,7 @@ function runCommand(command: TabCommand, actions: ShortcutActions): void {
   if (command === 'searchTabs') actions.search();
   else if (command === 'sendRequest') actions.send();
   else if (command === 'saveRequest') actions.save();
+  else if (command === 'openPalette') actions.palette();
   else if (command === 'newTab') actions.apply(store.openNew);
   else if (command === 'reopenClosedTab') actions.apply((s) => store.reopenClosed(s));
   else actions.apply((s) => (s.activeId === undefined ? s : store.close(s, s.activeId, command === 'forceCloseTab')));
