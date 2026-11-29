@@ -6,6 +6,7 @@ import type { MethodsApi } from '../request/api.js';
 import type { ExecutionApi } from '../request/execution-api.js';
 import type { Engine } from '../response/engine.js';
 import type { ConsoleApi } from '../console/api.js';
+import type { ExamplesApi } from '../examples/api.js';
 import type { HistoryApi } from '../history/api.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import { MainWindow } from '../../shell/main-window.js';
@@ -96,7 +97,10 @@ export function Workbench({
   profiles,
   history,
   requestConsole,
+  examples,
 }: Machine & {
+  /** The examples of saved requests; without it Save as example and the Examples panel are not offered. */
+  readonly examples?: ExamplesApi | undefined;
   readonly profiles: ProfilesApi;
   readonly session: SessionApi;
   readonly methods: MethodsApi;
@@ -139,6 +143,7 @@ export function Workbench({
           presets={presets}
           history={history}
           requestConsole={requestConsole}
+          examples={examples}
           workspaceId={workspaceId}
           banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
           sessionLabel={sessionLabel(snapshot)}

@@ -3,6 +3,7 @@ import {
   cleanExample,
   copyName,
   emptyResponse,
+  formatOf,
   type Example,
   type ExampleDraft,
   type ExampleResponse,
@@ -72,10 +73,16 @@ export class ExampleService implements ExampleReader {
     return example;
   }
 
-  /** Save as example: the request as it was sent and the response as it came back. */
-  public createFromResponse(requestId: string, request: string, response: ExampleResponse): Example {
+  /** Save as example: the request as it was sent and the response as it came back; the Content-Type gives the format. */
+  public createFromResponse(requestId: string, request: string, response: Omit<ExampleResponse, 'format'>): Example {
     const name = this.freeName(requestId, `Example ${String(response.status)}`);
-    return this.create(requestId, { name, description: '', request, response });
+    const type = response.headers.find((header) => header.key.toLowerCase() === 'content-type')?.value;
+    return this.create(requestId, {
+      name,
+      description: '',
+      request,
+      response: { ...response, format: formatOf(type) },
+    });
   }
 
   public update(id: string, draft: ExampleDraft): Example {

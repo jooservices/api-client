@@ -4,7 +4,7 @@ import { result } from './collection-channels.js';
 
 const headerSchema = z.object({ key: z.string(), value: z.string() });
 
-export const responseSchema = z.object({
+const responseSchema = z.object({
   status: z.number(),
   statusText: z.string(),
   headers: z.array(headerSchema),
@@ -49,7 +49,7 @@ export const examplesCreateChannel = defineChannel(
 /** Save as example: the request as it was sent and the response as it came back. */
 export const examplesFromResponseChannel = defineChannel(
   'examples.fromResponse',
-  z.object({ requestId: z.string(), request: z.string(), response: responseSchema }),
+  z.object({ requestId: z.string(), request: z.string(), response: responseSchema.omit({ format: true }) }),
   result(exampleSchema),
 );
 

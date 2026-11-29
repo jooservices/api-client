@@ -6,14 +6,10 @@ import {
   ExampleService,
   SavedRequestService,
   SqliteActivityLog,
-  SqliteDocumentRepository,
-  SqliteElementRepository,
   SqliteExampleRepository,
   SqliteNodeRepository,
   SqliteRequestContentRepository,
-  SqliteWorkspaceRepository,
   WorkspaceError,
-  WorkspaceService,
   cleanExample,
   cleanResponse,
   emptyResponse,
@@ -24,6 +20,7 @@ import {
   type ExampleResponse,
   type WorkspaceErrorCode,
 } from './index.js';
+import { workspaceService } from './test-fixtures.js';
 
 const code = (action: () => unknown): WorkspaceErrorCode => {
   try {
@@ -114,14 +111,7 @@ async function setup(): Promise<Fixture> {
   const clock = { now: () => new Date(Date.UTC(2026, 10, 28, 10, (minute += 1))) };
   const ids = { next: () => `id${String((n += 1))}` };
   const activity = new SqliteActivityLog(db.connection);
-  const workspaces = new WorkspaceService({
-    workspaces: new SqliteWorkspaceRepository(db.connection),
-    documents: new SqliteDocumentRepository(db.connection),
-    elements: new SqliteElementRepository(db.connection),
-    activity,
-    clock,
-    ids,
-  });
+  const workspaces = workspaceService(db.connection, activity, clock, ids);
   const workspaceId = workspaces.create('p1', { name: 'Alpha', description: '', template: 'blank' }).id;
   const nodes = new SqliteNodeRepository(db.connection);
   const contents = new SqliteRequestContentRepository(db.connection);
@@ -190,6 +180,14 @@ describe('creating examples', () => {
     const second = f.examples.createFromResponse(f.requestId, '{"sent":2}', response({ status: 404 }));
     expect([first.name, second.name]).toEqual(['Example 404', 'Example 404 copy']);
     expect(first.request).toBe('{"sent":1}');
+    expect(first.response.format).toBe('json');
+    f.db.dispose();
+  });
+
+  it('Given a response without a Content-Type, when it is saved as an example, then the body format is raw', async () => {
+    const f = await setup();
+    const example = f.examples.createFromResponse(f.requestId, '{}', response({ headers: [], body: 'abc' }));
+    expect(example.response.format).toBe('raw');
     f.db.dispose();
   });
 
@@ -253,7 +251,11 @@ describe('changing examples', () => {
     const example = f.examples.create(f.requestId, draft());
     f.examples.remove(example.id);
     expect(f.examples.list(f.requestId)).toEqual([]);
-    expect(code(() => { f.examples.remove(example.id); })).toBe('NOT_FOUND');
+    expect(
+      code(() => {
+        f.examples.remove(example.id);
+      }),
+    ).toBe('NOT_FOUND');
     expect(code(() => f.examples.read('missing'))).toBe('NOT_FOUND');
     expect(code(() => f.examples.update('missing', draft()))).toBe('NOT_FOUND');
     f.db.dispose();
