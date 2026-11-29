@@ -1,5 +1,7 @@
 import {
   newHttpRequest,
+  resetSetting,
+  withSetting,
   withBody,
   withEncoding,
   withVerifyTls,
@@ -17,6 +19,8 @@ import {
   type Param,
   type PathVariable,
   type ProtocolType,
+  type SettingName,
+  type SettingValues,
 } from '../domain/index.js';
 
 export class NotAvailableError extends Error {
@@ -43,7 +47,14 @@ export type DraftChange =
   | { readonly kind: 'name'; readonly name: string }
   | { readonly kind: 'encoding'; readonly encodeUrlAutomatically: boolean }
   | { readonly kind: 'verifyTls'; readonly verifyTls: boolean }
-  | { readonly kind: 'persistLastResponse'; readonly persistLastResponse: boolean };
+  | { readonly kind: 'persistLastResponse'; readonly persistLastResponse: boolean }
+  | SettingChange
+  | { readonly kind: 'resetSetting'; readonly name: SettingName };
+
+/** One edit of the Settings tab: the name decides the type of the value. */
+export type SettingChange = {
+  [N in SettingName]: { readonly kind: 'setting'; readonly name: N; readonly value: SettingValues[N] };
+}[SettingName];
 
 type ContentChange = Extract<
   DraftChange,
@@ -94,6 +105,10 @@ function updateSettings(request: HttpRequest, change: SettingsChange): HttpReque
       return withVerifyTls(request, change.verifyTls);
     case 'persistLastResponse':
       return withPersistLastResponse(request, change.persistLastResponse);
+    case 'setting':
+      return withSetting(request, change.name, change.value);
+    case 'resetSetting':
+      return resetSetting(request, change.name);
   }
 }
 

@@ -54,7 +54,10 @@ export {
   effectiveUrl,
   markSaved,
   newHttpRequest,
+  resetSetting,
+  settingsOf,
   urlToSend,
+  withSetting,
   withEncoding,
   withVerifyTls,
   withPersistLastResponse,
@@ -77,6 +80,24 @@ export {
   type StoredResponse,
 } from './last-response.js';
 export { NEW_ITEMS, type NewItem } from './new-items.js';
+export {
+  DEFAULT_REQUEST_SETTINGS,
+  HTTP_VERSIONS,
+  InvalidSettingError,
+  MAX_REDIRECT_LIMIT,
+  SETTING_DEFINITIONS,
+  TLS_PROTOCOLS,
+  checkSetting,
+  httpSendOptions,
+  mergeSettings,
+  type HttpSendOptions,
+  type HttpVersion,
+  type SettingDefinition,
+  type SettingName,
+  type SettingValues,
+  type SettingsOverrides,
+  type TlsProtocol,
+} from './request-settings.js';
 export {
   fromBulkText,
   mergeQuery,
