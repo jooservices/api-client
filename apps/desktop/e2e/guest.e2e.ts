@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { rows } from './database.js';
-import { crashWithGuestSession, exit, launch } from './launch.js';
+import { crashWithGuestSession, discardAndQuit, exit, launch } from './launch.js';
 
 test('Given no profile is signed in, when the app starts, then the start screen offers the guest, sign in and create profile and explains guest work', async () => {
   const { app, page } = await launch();
@@ -39,12 +39,7 @@ test('Given a guest session, when the window is closed, then the dialog offers i
   await expect(dialog).toBeHidden();
   expect(rows(databasePath, 'SELECT count(*) AS n FROM profile')).toEqual([{ n: 1 }]);
   await close();
-  const closed = app.waitForEvent('close');
-  await dialog
-    .getByRole('button', { name: 'Discard' })
-    .click()
-    .catch(() => undefined);
-  await closed;
+  await discardAndQuit(app, page);
   expect(rows(databasePath, 'SELECT count(*) AS n FROM profile')).toEqual([{ n: 0 }]);
 });
 

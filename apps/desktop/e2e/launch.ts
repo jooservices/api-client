@@ -77,6 +77,19 @@ export async function guestWindow(): Promise<Launched> {
 
 export const urlBox = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('textbox', { name: 'Request URL' });
 
+/**
+ * Chooses Discard in the close dialog of a guest session and waits for the app to quit. The click itself starts the
+ * quit, so Playwright may report the page as closed before the click is acknowledged: that is the expected outcome.
+ */
+export async function discardAndQuit(app: ElectronApplication, page: Page): Promise<void> {
+  const closed = app.waitForEvent('close');
+  await page
+    .getByRole('button', { name: 'Discard' })
+    .click()
+    .catch(() => undefined);
+  await closed;
+}
+
 /** Whether the OS keychain works on this machine (a bare Linux session has none without a keyring). */
 export async function keychainAvailable(app: ElectronApplication): Promise<boolean> {
   return app.evaluate(({ safeStorage }) => safeStorage.isAsyncEncryptionAvailable());
