@@ -1,9 +1,10 @@
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, rm } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { app, BrowserWindow, dialog, Menu, protocol, session, utilityProcess } from 'electron';
 import { EXECUTION_EVENT } from '../shared/execution-channels.js';
 import { aboutText } from './about.js';
+import { bodyFileWriter } from './body-files.js';
 import { APP_SCHEME, resolveAppFile } from './app-protocol.js';
 import {
   createCollections,
@@ -57,12 +58,7 @@ function executionHost(bodyDir: string): ExecutionHost {
     },
     copyFile,
     readFile,
-    writeBodyFile: async (bytes) => {
-      await mkdir(bodyDir, { recursive: true });
-      const file = join(bodyDir, `history-${randomBytes(8).toString('hex')}`);
-      await writeFile(file, bytes);
-      return file;
-    },
+    writeBodyFile: bodyFileWriter(bodyDir),
     boundary: () => `----APIClientBoundary${randomBytes(12).toString('hex')}`,
     chooseFiles: async (multiple) => {
       const chosen = await dialog.showOpenDialog({

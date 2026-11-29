@@ -35,7 +35,7 @@ export function registerExecution(
   executor: ExecutorClient,
   host: ExecutionHost,
   bodies: ResponseBodies,
-  observe: SendObserver = () => Promise.resolve(),
+  observe: SendObserver,
 ): void {
   router.register(executionSendChannel, async (message) => {
     const prepared = await tryPrepareSend(message, host);

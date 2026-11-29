@@ -100,15 +100,16 @@ export function registerIpc(
   );
   registerWorkspaceChannels(router, workspaces, () => profileId(session));
   registerNetworkChannels(router, presets, () => profileId(session));
+  const profile = (): string => profileId(session);
   const bodies = new ResponseBodies();
   registerExecution(
     router,
     execution.executor,
     execution.host,
     bodies,
-    createSendObserver(history, () => profileId(session), execution.host),
+    createSendObserver(history, profile, execution.host),
   );
-  registerHistoryChannels(router, history, () => profileId(session), bodies, execution.host);
+  registerHistoryChannels(router, history, profile, bodies, execution.host);
   registerCollectionChannels(router, collections);
   registerSaveSessionChannels(router, session);
   router.register(discardAndQuitChannel, () => {

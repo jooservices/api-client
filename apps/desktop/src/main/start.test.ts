@@ -651,6 +651,18 @@ describe('accounts', () => {
     expect(await ipcCall('request.methods.list')).toMatchObject({ ok: true });
   });
 
+  it('Given an open session, when the history channels are called, then they answer for its profile and a locked session is refused', async () => {
+    await start();
+    await ipcCall('profiles.create', { ...form, staySignedIn: false });
+    expect(await ipcCall('history.list', { workspaceId: 'default', filter: {}, page: 0 })).toEqual({
+      ok: true,
+      value: { entries: [] },
+    });
+    expect(await ipcCall('history.settings')).toMatchObject({ ok: true, value: { saveResponses: true } });
+    await ipcCall('session.lock');
+    expect(await ipcCall('history.settings')).toMatchObject({ ok: false, code: 'HANDLER_FAILED' });
+  });
+
   it('Given the recovery key of a profile, when a new password is set, then the profile opens with it', async () => {
     await start();
     const created = value(await ipcCall('profiles.create', { ...form, staySignedIn: false }));

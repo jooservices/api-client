@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { bodySchema } from './body-schema.js';
 import { resultSchema } from './execution-channels.js';
 
+/** Requests sent without a selected workspace are kept in this one. */
+export const DEFAULT_WORKSPACE = 'default';
+
 const header = z.object({ name: z.string(), value: z.string() });
 
 const filter = z.object({

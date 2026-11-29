@@ -7,6 +7,7 @@ import { createMethodsApi } from './features/request/api.js';
 import { createCollectionsApi } from './features/collections/api.js';
 import { createWorkspacesApi } from './features/workspaces/api.js';
 import { createExecutionApi } from './features/request/execution-api.js';
+import { createHistoryApi } from './features/history/api.js';
 import { createPresetsApi } from './features/request/presets-api.js';
 import { createSessionApi } from './features/start/api.js';
 import { createSessionMachine } from './features/start/machine.js';
@@ -33,6 +34,7 @@ export function App({
   const workspaces = useMemo(() => createWorkspacesApi(bridge.invoke), [bridge]);
   const execution = useMemo(() => createExecutionApi(bridge), [bridge]);
   const presets = useMemo(() => createPresetsApi(bridge.invoke), [bridge]);
+  const history = useMemo(() => createHistoryApi(bridge.invoke), [bridge]);
   const collections = useMemo(() => createCollectionsApi(bridge.invoke), [bridge]);
   const session = useMemo(() => createSessionApi(bridge.invoke), [bridge]);
   const machine = useMemo(() => createSessionMachine(session, profiles), [session, profiles]);
@@ -59,6 +61,7 @@ export function App({
       presets={presets}
       collections={collections}
       profiles={profiles}
+      history={history}
     />
   );
 }

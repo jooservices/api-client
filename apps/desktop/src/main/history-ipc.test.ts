@@ -4,9 +4,10 @@ import { profileMigrations } from '@api-client/profiles';
 import { History } from '@api-client/requests';
 import { SqliteHistoryRepository, requestMigrations } from '@api-client/requests/adapters';
 import { createTestDatabase } from '@api-client/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SendInputMessage } from '../shared/execution-channels.js';
-import { DEFAULT_WORKSPACE, createSendObserver, registerHistoryChannels } from './history-ipc.js';
+import { DEFAULT_WORKSPACE } from '../shared/history-channels.js';
+import { createSendObserver, registerHistoryChannels } from './history-ipc.js';
 import { ResponseBodies } from './response-bodies.js';
 
 const message = (overrides: Partial<SendInputMessage> = {}): SendInputMessage => ({
@@ -82,7 +83,9 @@ async function harness(options: { profile?: () => string; files?: Record<string,
   };
 }
 
-type Listed = { value: { entries: { id: string; method: string; statusCode?: number; outcome: string }[] } };
+interface Listed {
+  value: { entries: { id: string; method: string; statusCode?: number; outcome: string }[] };
+}
 
 describe('recording sends', () => {
   it('Given a finished send, when observed, then the history lists it with its status and the default workspace', async () => {
@@ -246,6 +249,23 @@ describe('history channels', () => {
     });
     expect(await h.call('history.saveSettings', { saveResponses: true, maxEntries: 0, maxAgeDays: 7 })).toMatchObject({
       value: { ok: false },
+    });
+    h.dispose();
+  });
+
+  it('Given a failure that is not a missing entry or a bad limit, when opening, comparing or saving settings, then it is not hidden', async () => {
+    const h = await harness();
+    const boom = (): never => {
+      throw new Error('boom');
+    };
+    vi.spyOn(h.history, 'open').mockImplementation(boom);
+    vi.spyOn(h.history, 'compare').mockImplementation(boom);
+    vi.spyOn(h.history, 'saveSettings').mockImplementation(boom);
+    expect(await h.call('history.open', { id: 'x' })).toEqual({ ok: false, code: 'HANDLER_FAILED' });
+    expect(await h.call('history.compare', { left: 'a', right: 'b' })).toEqual({ ok: false, code: 'HANDLER_FAILED' });
+    expect(await h.call('history.saveSettings', { saveResponses: true, maxEntries: 1, maxAgeDays: 1 })).toEqual({
+      ok: false,
+      code: 'HANDLER_FAILED',
     });
     h.dispose();
   });

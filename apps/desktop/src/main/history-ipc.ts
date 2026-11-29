@@ -13,6 +13,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import type { SendInputMessage } from '../shared/execution-channels.js';
 import {
+  DEFAULT_WORKSPACE,
   historyClearChannel,
   historyCompareChannel,
   historyDeleteChannel,
@@ -24,9 +25,6 @@ import {
 } from '../shared/history-channels.js';
 import type { ExecutionHost, SendObserver } from './execution-ipc.js';
 import type { ResponseBodies } from './response-bodies.js';
-
-/** Requests sent without a workspace (the window has no workspace switcher yet) share this one. */
-export const DEFAULT_WORKSPACE = 'default';
 
 const sentOf = (message: SendInputMessage): SentRequest => ({
   method: message.method,
@@ -113,10 +111,8 @@ export function registerHistoryChannels(
     try {
       const { entry, body } = history.open(profileId(), id);
       const requestId = `history-${randomUUID()}`;
-      const file = body === undefined ? undefined : await host.writeBodyFile(body);
-      if (file !== undefined && body !== undefined) {
-        bodies.set(requestId, { file, sizeBytes: body.length, suggestedName: 'response' });
-      }
+      const stored = body === undefined ? undefined : { file: await host.writeBodyFile(body), sizeBytes: body.length };
+      if (stored !== undefined) bodies.set(requestId, { ...stored, suggestedName: 'response' });
       const { response } = entry;
       return {
         found: true as const,
@@ -135,7 +131,7 @@ export function registerHistoryChannels(
                 response: {
                   ...response,
                   headers: [...response.headers],
-                  bodyFile: file ?? '',
+                  bodyFile: stored?.file ?? '',
                   timings: {},
                 },
               },

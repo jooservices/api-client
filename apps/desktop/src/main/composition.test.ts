@@ -1,0 +1,38 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { NO_BODY } from '@api-client/requests';
+import { describe, expect, it } from 'vitest';
+import { createHistory, createSession } from './composition.js';
+
+const noKeychain = {
+  isAvailable: () => Promise.resolve(false),
+  protect: () => Promise.reject(new Error('unavailable')),
+  unprotect: () => Promise.resolve(undefined),
+};
+
+describe('composition', () => {
+  it('Given a database, when the history is created, then it records with the real clock and ids and lists what it recorded', async () => {
+    const env = { APICLIENT_DB: join(mkdtempSync(join(tmpdir(), 'apic-composition-')), 'app.db') };
+    const session = await createSession(env, noKeychain);
+    const profile = session.startGuest().profile;
+    const history = createHistory(env);
+    const scope = { profileId: String(profile?.id), workspaceId: 'w1' };
+    const sent = { method: 'GET', url: 'https://api.test', headers: [], body: NO_BODY, verifyTls: true };
+    const first = history.record(
+      scope,
+      sent,
+      { outcome: 'cancelled', response: undefined, errorMessage: undefined },
+      undefined,
+    );
+    const second = history.record(
+      scope,
+      sent,
+      { outcome: 'cancelled', response: undefined, errorMessage: undefined },
+      undefined,
+    );
+    expect(first.id).not.toBe(second.id);
+    expect(Date.parse(first.sentAt)).toBeGreaterThan(Date.now() - 60_000);
+    expect(history.list(scope, {})).toHaveLength(2);
+  });
+});
