@@ -73,4 +73,23 @@ CREATE INDEX collection_node_level ON collection_node (workspace_id, parent_id, 
   created_by TEXT NOT NULL
 );`,
   },
+  {
+    version: 203,
+    name: 'request_example',
+    sql: `CREATE TABLE request_example (
+  id TEXT PRIMARY KEY,
+  node_id TEXT NOT NULL REFERENCES collection_node (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL,
+  request TEXT NOT NULL,
+  status INTEGER NOT NULL CHECK (status BETWEEN 100 AND 599),
+  status_text TEXT NOT NULL,
+  headers TEXT NOT NULL,
+  body TEXT NOT NULL,
+  body_format TEXT NOT NULL CHECK (body_format IN ('json', 'xml', 'html', 'text', 'raw')),
+  created_at TEXT NOT NULL,
+  modified_at TEXT NOT NULL
+);
+CREATE INDEX request_example_node ON request_example (node_id, created_at, id);`,
+  },
 ];

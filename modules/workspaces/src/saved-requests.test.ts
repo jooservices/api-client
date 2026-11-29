@@ -5,6 +5,7 @@ import {
   CollectionService,
   SavedRequestService,
   SqliteActivityLog,
+  SqliteExampleRepository,
   SqliteNodeRepository,
   SqliteRequestContentRepository,
   SqliteWorkspaceRepository,
@@ -61,6 +62,7 @@ async function setup(): Promise<Fixture> {
     saved: new SavedRequestService({
       nodes,
       contents: new SqliteRequestContentRepository(db.connection),
+      examples: new SqliteExampleRepository(db.connection),
       activity,
       clock,
       ids,

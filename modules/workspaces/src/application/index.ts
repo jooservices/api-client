@@ -1,4 +1,5 @@
 export { CollectionService, type CollectionDependencies, type CollectionOverview } from './collection-service.js';
+export { ExampleService, type ExampleDependencies, type ExampleReader, type TryExample } from './example-service.js';
 export {
   SavedRequestService,
   type RemovedItem,
@@ -12,6 +13,7 @@ export type {
   Clock,
   DocumentRepository,
   ElementRepository,
+  ExampleRepository,
   IdGenerator,
   NodeRepository,
   RequestContentRepository,

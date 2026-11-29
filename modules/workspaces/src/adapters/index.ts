@@ -3,6 +3,7 @@ export {
   SqliteActivityLog,
   SqliteDocumentRepository,
   SqliteElementRepository,
+  SqliteExampleRepository,
   SqliteNodeRepository,
   SqliteRequestContentRepository,
   SqliteWorkspaceRepository,
