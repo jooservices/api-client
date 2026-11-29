@@ -1,3 +1,4 @@
+export { FREE_ATTEMPTS, backoffSeconds } from './backoff.js';
 export {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,

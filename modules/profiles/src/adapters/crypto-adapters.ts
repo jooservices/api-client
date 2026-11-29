@@ -1,8 +1,10 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
+  CryptoError,
   defaultParams,
   deriveKey,
   generateDataKey,
+  unwrapDataKey,
   wrapDataKey,
   type KdfParams,
   type WrappedKey,
@@ -50,6 +52,18 @@ const serialize = (kind: StoredWrap['kind'], wrapped: WrappedKey): StoredWrap =>
   }),
 });
 
+const deserialize = (wrap: StoredWrap): WrappedKey => {
+  const stored = JSON.parse(wrap.wrappedKey) as { nonce: string; tag: string; ciphertext: string };
+  return {
+    params: JSON.parse(wrap.kdfParams) as KdfParams,
+    sealed: {
+      nonce: Buffer.from(stored.nonce, 'base64'),
+      tag: Buffer.from(stored.tag, 'base64'),
+      ciphertext: Buffer.from(stored.ciphertext, 'base64'),
+    },
+  };
+};
+
 /** The password hash is a separate derivation from the one that wraps the data key, so it never reveals that key. */
 export class CryptoPasswordHasher implements PasswordHasher {
   public constructor(private readonly params: () => KdfParams = defaultParams) {}
@@ -82,5 +96,20 @@ export class CryptoKeyWrapper implements KeyWrapper {
         serialize('recovery', wrapDataKey(dataKey, recoverySecret(recoveryKey), RECOVERY_PARAMS())),
       ],
     };
+  }
+
+  public unwrap(kind: StoredWrap['kind'], secret: string, wraps: readonly StoredWrap[]): Buffer | undefined {
+    const wrap = wraps.find((candidate) => candidate.kind === kind);
+    if (wrap === undefined) return undefined;
+    try {
+      return unwrapDataKey(deserialize(wrap), kind === 'recovery' ? recoverySecret(secret) : secret);
+    } catch (error) {
+      if (error instanceof CryptoError && error.code === 'DECRYPT_FAILED') return undefined;
+      throw error;
+    }
+  }
+
+  public wrapPassword(dataKey: Uint8Array, password: string): StoredWrap {
+    return serialize('password', wrapDataKey(dataKey, password, this.params()));
   }
 }

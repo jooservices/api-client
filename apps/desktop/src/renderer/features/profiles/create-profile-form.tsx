@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { CreateInput, FormCheck, ProfileForm } from './api.js';
+import { Field } from './field.js';
 
 export interface CreateProfileFormProps {
   readonly check: (form: ProfileForm) => Promise<FormCheck>;
@@ -23,36 +24,6 @@ function readAvatar(file: File | undefined, done: (avatar: string | undefined) =
     done(reader.result as string);
   };
   reader.readAsDataURL(file);
-}
-
-function Field(props: {
-  readonly id: string;
-  readonly label: string;
-  readonly type?: string;
-  readonly value: string;
-  readonly error: string | undefined;
-  readonly onChange: (value: string) => void;
-}): ReactNode {
-  return (
-    <div style={{ display: 'grid', gap: 'var(--space-1)' }}>
-      <label htmlFor={props.id}>{props.label}</label>
-      <input
-        id={props.id}
-        type={props.type ?? 'text'}
-        value={props.value}
-        aria-invalid={props.error !== undefined}
-        aria-describedby={props.error === undefined ? undefined : `${props.id}-error`}
-        onChange={(event) => {
-          props.onChange(event.target.value);
-        }}
-      />
-      {props.error === undefined ? null : (
-        <span id={`${props.id}-error`} role="alert">
-          {props.error}
-        </span>
-      )}
-    </div>
-  );
 }
 
 /** The create-profile form: live reasons and password strength come from the main process while the user types. */

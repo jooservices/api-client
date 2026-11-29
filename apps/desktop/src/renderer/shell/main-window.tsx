@@ -9,9 +9,12 @@ import { NewDialog } from '../features/request/new-dialog.js';
 import { RequestEditor } from '../features/request/request-editor.js';
 import { localEngine, type Engine } from '../features/response/engine.js';
 import { ResponseLayout } from '../features/response/response-pane.js';
+import { profileItems, type AccountMenu } from './account-menu.js';
+import { layoutOf, startWindow, type Layout } from './layout.js';
 import { defaultSizes, resize, type LayoutSizes } from './layout-sizes.js';
 import * as store from './tab-store.js';
 import { useCompact } from './use-compact.js';
+import { useSignOut } from './use-sign-out.js';
 import { requestOfTab, useDrafts } from './use-drafts.js';
 import { unavailableExecution, useExecutions } from './use-executions.js';
 import { useShortcuts } from './use-shortcuts.js';
@@ -41,6 +44,12 @@ export interface MainWindowProps {
   readonly collectionPage?: ReactNode;
   /** Called when New > Collection is chosen. */
   readonly onCreateCollection?: () => void;
+  /** The profile menu of a signed-in profile; without it (a guest) Sign in and Create profile are listed as unavailable. */
+  readonly account?: AccountMenu | undefined;
+  /** The tabs the profile had open; they are opened again instead of one new empty tab. */
+  readonly initialLayout?: Layout | undefined;
+  /** Called with the tabs whenever they change, so that the next sign-in can open them again. */
+  readonly onLayoutChange?: ((layout: Layout) => void) | undefined;
 }
 
 const ELEMENT_TYPES = ['Collections', 'Environments', 'History'] as const;
@@ -105,7 +114,15 @@ function Sidebar({
   );
 }
 
-function Header({ banner, onNew }: { readonly banner: ReactNode; readonly onNew: () => void }): ReactNode {
+function Header({
+  banner,
+  onNew,
+  profileItems,
+}: {
+  readonly banner: ReactNode;
+  readonly onNew: () => void;
+  readonly profileItems: readonly MenuItem[];
+}): ReactNode {
   const later = (label: string): MenuItem => ({ label, disabled: true });
   return (
     <>
@@ -123,7 +140,7 @@ function Header({ banner, onNew }: { readonly banner: ReactNode; readonly onNew:
         My Workspace
       </button>
       <input type="search" aria-label="Search" placeholder="Search" />
-      <MenuButton label="Profile menu" items={[later('Sign in'), later('Create profile')]}>
+      <MenuButton label="Profile menu" items={profileItems}>
         Profile
       </MenuButton>
       <MenuButton label="Settings menu" items={[later('Settings')]}>
@@ -378,8 +395,12 @@ export function MainWindow({
   collections,
   collectionPage,
   onCreateCollection,
+  account,
+  initialLayout,
+  onLayoutChange,
 }: MainWindowProps): ReactNode {
-  const [state, setState] = useState<store.TabState>(() => store.openNew(store.emptyTabs));
+  const [initial] = useState(() => startWindow(initialLayout));
+  const [state, setState] = useState<store.TabState>(initial.tabs);
   const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [searching, setSearching] = useState(false);
@@ -395,7 +416,11 @@ export function MainWindow({
       }),
     [onExternalChange],
   );
-  const { drafts, customMethods, changeDraft, rememberMethod } = useDrafts(apply, methods);
+  const { drafts, customMethods, changeDraft, rememberMethod } = useDrafts(apply, methods, initial.drafts);
+  useEffect(() => {
+    onLayoutChange?.(layoutOf(state, drafts, undefined, true));
+  }, [state, drafts, onLayoutChange]);
+  const signOut = useSignOut(state, drafts, account);
   const executions = useExecutions(execution);
   /** A link in a response opens as a new GET request in a new tab. */
   const openLink = (url: string): void => {
@@ -425,6 +450,7 @@ export function MainWindow({
             onNew={() => {
               setCreating(true);
             }}
+            profileItems={profileItems(account, signOut.request)}
           />
         }
         sidebar={
@@ -522,6 +548,7 @@ export function MainWindow({
           }}
         />
       )}
+      {signOut.question}
       {creating ? (
         <NewDialog
           onChoose={(id) => {

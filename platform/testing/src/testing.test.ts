@@ -1,6 +1,27 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FakeClock, createTestDatabase, runContract } from './index.js';
+import { FakeClock, FakeKeychain, createTestDatabase, runContract } from './index.js';
+
+describe('fake keychain', () => {
+  it('Given a key, when protected and unprotected, then the same bytes return and the text is not the key', async () => {
+    const keychain = new FakeKeychain();
+    const key = Buffer.from('0123456789abcdef');
+    const protectedKey = await keychain.protect(key);
+    expect(protectedKey).not.toContain(key.toString('base64'));
+    expect((await keychain.unprotect(protectedKey))?.equals(key)).toBe(true);
+  });
+
+  it('Given a text that was not protected here, when unprotected, then nothing is returned', async () => {
+    expect(await new FakeKeychain().unprotect('plain')).toBeUndefined();
+  });
+
+  it('Given the keychain is switched off, when asked, then it is unavailable', async () => {
+    const keychain = new FakeKeychain();
+    expect(await keychain.isAvailable()).toBe(true);
+    keychain.available = false;
+    expect(await keychain.isAvailable()).toBe(false);
+  });
+});
 
 describe('fake clock', () => {
   it('Given a clock, when advanced, then now moves by exactly that much', () => {

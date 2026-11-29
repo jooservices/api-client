@@ -8,6 +8,7 @@ import {
   SessionService,
   SqliteProfileRepository,
   profileMigrations,
+  type KeychainStore,
 } from '@api-client/profiles';
 import { HeaderPresets } from '@api-client/network';
 import { SqliteHeaderPresetRepository, networkMigrations } from '@api-client/network/adapters';
@@ -74,7 +75,7 @@ export function createCollections(env: Env): CollectionService {
 }
 
 /** Opens the application database, applies the migrations and builds the session service. */
-export async function createSession(env: Env): Promise<SessionService> {
+export async function createSession(env: Env, keychain: KeychainStore): Promise<SessionService> {
   const path = databasePath(env);
   mkdirSync(dirname(path), { recursive: true });
   const processStartedAt = new Date();
@@ -92,6 +93,7 @@ export async function createSession(env: Env): Promise<SessionService> {
       keys: new MemoryKeyStore(),
       hasher: new CryptoPasswordHasher(),
       wrapper: new CryptoKeyWrapper(),
+      keychain,
       clock: { now: () => new Date() },
       ids: { next: () => randomUUID() },
     },

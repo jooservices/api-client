@@ -34,7 +34,8 @@ export function App({
   const execution = useMemo(() => createExecutionApi(bridge), [bridge]);
   const presets = useMemo(() => createPresetsApi(bridge.invoke), [bridge]);
   const collections = useMemo(() => createCollectionsApi(bridge.invoke), [bridge]);
-  const machine = useMemo(() => createSessionMachine(createSessionApi(bridge.invoke), profiles), [bridge, profiles]);
+  const session = useMemo(() => createSessionApi(bridge.invoke), [bridge]);
+  const machine = useMemo(() => createSessionMachine(session, profiles), [session, profiles]);
   const [state, send] = useMachine(machine);
   useEffect(
     () =>
@@ -50,6 +51,7 @@ export function App({
     <Workbench
       state={state}
       send={send}
+      session={session}
       methods={methods}
       workspaces={workspaces}
       execution={execution}

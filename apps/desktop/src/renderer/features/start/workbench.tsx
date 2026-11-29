@@ -1,30 +1,90 @@
 import { GuestBanner } from '@api-client/ui';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import type { FlowProps } from './flow.js';
+import type { SessionApi, SessionSnapshot } from './api.js';
 import type { MethodsApi } from '../request/api.js';
 import type { ExecutionApi } from '../request/execution-api.js';
 import type { Engine } from '../response/engine.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import { MainWindow } from '../../shell/main-window.js';
+import { parseLayout, type Layout } from '../../shell/layout.js';
+import { useIdleLock } from '../../shell/use-idle-lock.js';
+import { useLayoutSaver } from '../../shell/use-layout-saver.js';
 import type { CollectionsApi } from '../collections/api.js';
 import { CollectionPage } from '../collections/collection-page.js';
 import { CollectionsTree } from '../collections/collections-tree.js';
-import { useCollections } from '../collections/use-collections.js';
+import { useCollections, type CollectionsActions, type CollectionsState } from '../collections/use-collections.js';
+import { LockScreen } from '../profiles/sign-in-screens.js';
 import type { WorkspacesApi } from '../workspaces/api.js';
 import { WorkspacesPane } from '../workspaces/workspaces-pane.js';
 import { CloseDialog } from './screens.js';
+import { useAccount } from './use-account.js';
 
-/** The window of a session: the guest banner only for guests, and the close dialog while a close is requested. */
+type Machine = Pick<FlowProps, 'state' | 'send'>;
+
+/** The guest banner for a guest, or the notice about a setting that could not be applied for a signed-in profile. */
+function SessionBanner({
+  state,
+  send,
+  signedIn,
+  notice,
+}: Machine & { readonly signedIn: boolean; readonly notice: string }): ReactNode {
+  if (signedIn) return notice === '' ? null : <span role="status">{notice}</span>;
+  if (state.context.bannerCollapsed) return null;
+  return (
+    <GuestBanner
+      onSignIn={() => undefined}
+      onCreateProfile={() => undefined}
+      onCollapse={() => {
+        send({ type: 'COLLAPSE_BANNER' });
+      }}
+    />
+  );
+}
+
+/** The page of the selected collection or folder, shown below the open tab. */
+function collectionPage(tree: CollectionsState, actions: CollectionsActions): ReactNode {
+  const page = tree.overview;
+  if (page === undefined || page.node.kind === 'request') return null;
+  return (
+    <CollectionPage
+      key={page.node.id}
+      overview={page}
+      onDescription={(description) => {
+        void actions.setDescription(page.node.id, description);
+      }}
+      onAddRequest={() => {
+        void actions.add(page.node.id, 'request');
+      }}
+    />
+  );
+}
+
+/** What the footer says about the session: the profile name, or "Guest session". */
+const sessionLabel = (snapshot: SessionSnapshot): string =>
+  snapshot.state === 'guest' ? 'Guest session' : (snapshot.profile?.name ?? '');
+
+const isLocked = (state: Machine['state']): boolean =>
+  state.matches({ workbench: 'locking' }) ||
+  state.matches({ workbench: 'locked' }) ||
+  state.matches({ workbench: 'unlocking' });
+
+/**
+ * The window of a session: the guest banner only for guests, the profile menu, the lock screen and the close dialog
+ * while a close is requested. A signed-in profile gets its workspace and tabs back and keeps them up to date.
+ */
 export function Workbench({
   state,
   send,
+  session,
   methods,
   workspaces,
   execution,
   engine,
   presets,
   collections,
-}: Pick<FlowProps, 'state' | 'send'> & {
+}: Machine & {
+  readonly session: SessionApi;
   readonly methods: MethodsApi;
   readonly workspaces: WorkspacesApi;
   readonly execution: ExecutionApi;
@@ -32,20 +92,25 @@ export function Workbench({
   readonly presets: PresetsApi;
   readonly collections: CollectionsApi;
 }): ReactNode {
+  const snapshot = state.context.snapshot;
+  const profile = snapshot.profile;
+  const signedIn = snapshot.state === 'signedIn' || snapshot.state === 'locked';
+  const locked = isLocked(state);
+  const [remembered] = useState<Layout | undefined>(() => (signedIn ? parseLayout(snapshot.layout) : undefined));
   const [workspaceId, setWorkspaceId] = useState<string | undefined>(undefined);
   const [tree, actions] = useCollections(collections, workspaceId);
-  const page = tree.overview !== undefined && tree.overview.node.kind !== 'request' ? tree.overview : undefined;
-  const guest = state.context.snapshot.state !== 'signedIn';
-  const banner =
-    state.context.bannerCollapsed || !guest ? null : (
-      <GuestBanner
-        onSignIn={() => undefined}
-        onCreateProfile={() => undefined}
-        onCollapse={() => {
-          send({ type: 'COLLAPSE_BANNER' });
-        }}
-      />
-    );
+  const saveLayout = useCallback(
+    (layout: string): void => {
+      void session.saveLayout(layout);
+    },
+    [session],
+  );
+  const rememberTabs = useLayoutSaver(signedIn && !locked, workspaceId, saveLayout);
+  const lock = useCallback((): void => {
+    send({ type: 'LOCK' });
+  }, [send]);
+  useIdleLock(state.matches({ workbench: 'open' }) ? snapshot.autoLockMinutes : undefined, lock);
+  const account = useAccount({ signedIn, snapshot, session, send, workspaceId, lock });
   return (
     <>
       <MainWindow
@@ -53,9 +118,14 @@ export function Workbench({
         execution={execution}
         engine={engine}
         presets={presets}
-        banner={banner}
-        sessionLabel={guest ? 'Guest session' : (state.context.snapshot.profile?.name ?? '')}
-        workspaces={<WorkspacesPane api={workspaces} onSelectedChange={setWorkspaceId} />}
+        banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
+        sessionLabel={sessionLabel(snapshot)}
+        initialLayout={remembered}
+        onLayoutChange={rememberTabs}
+        account={account.menu}
+        workspaces={
+          <WorkspacesPane api={workspaces} onSelectedChange={setWorkspaceId} initialId={remembered?.workspaceId} />
+        }
         collections={(open) => (
           <CollectionsTree
             state={tree}
@@ -65,24 +135,23 @@ export function Workbench({
             }}
           />
         )}
-        collectionPage={
-          page === undefined ? null : (
-            <CollectionPage
-              key={page.node.id}
-              overview={page}
-              onDescription={(description) => {
-                void actions.setDescription(page.node.id, description);
-              }}
-              onAddRequest={() => {
-                void actions.add(page.node.id, 'request');
-              }}
-            />
-          )
-        }
+        collectionPage={collectionPage(tree, actions)}
         onCreateCollection={() => {
           void actions.createCollection();
         }}
       />
+      {locked && profile !== undefined ? (
+        <LockScreen
+          profile={profile}
+          failure={state.context.signInFailure}
+          onSubmit={(password) => {
+            send({ type: 'UNLOCK', password });
+          }}
+          onSignOut={() => {
+            send({ type: 'SIGN_OUT' });
+          }}
+        />
+      ) : null}
       {state.matches({ workbench: 'closing' }) ? (
         <CloseDialog
           onCancel={() => {

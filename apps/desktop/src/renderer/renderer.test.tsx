@@ -1,60 +1,8 @@
 // @vitest-environment jsdom
-import type { Invoke } from '@api-client/ipc';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { App, type Bridge } from './app.js';
-import type { SessionSnapshot } from './features/start/api.js';
-
-const profile = { id: 'p1', name: 'Guest', isTemporary: true, createdAt: '2026-11-28T10:00:00.000Z' };
-
-interface Fake {
-  readonly bridge: Bridge;
-  readonly calls: string[];
-  close(): void;
-}
-
-/** A bridge whose session answers come from a script: the first `get` returns `initial`. */
-function fake(
-  initial: SessionSnapshot,
-  options: { failOn?: string; answers?: Readonly<Record<string, (request: unknown) => unknown>> } = {},
-): Fake {
-  const calls: string[] = [];
-  let closeListener: (() => void) | undefined;
-  const results: Record<string, unknown> = {
-    'profiles.list': { profiles: [] },
-    'workspaces.list': { recent: [], all: [] },
-    'session.startGuest': { state: 'guest', profile, abandoned: 0 },
-    'session.recover': { state: 'guest', profile, abandoned: 0 },
-    'session.declineRecovery': { state: 'start', abandoned: 0 },
-    'session.discardAndQuit': { state: 'start', abandoned: 0 },
-    'session.get': initial,
-    'request.methods.list': { methods: [] },
-    'request.methods.remember': { methods: [] },
-  };
-  const invoke: Invoke = (channel, request) => {
-    calls.push(channel);
-    if (channel === options.failOn) return Promise.resolve({ ok: false, code: 'HANDLER_FAILED' });
-    const answer = options.answers?.[channel];
-    return Promise.resolve({ ok: true, value: answer === undefined ? results[channel] : answer(request) });
-  };
-  return {
-    calls,
-    bridge: {
-      invoke,
-      onCloseRequested: (listener) => {
-        closeListener = listener;
-        return () => {
-          closeListener = undefined;
-        };
-      },
-    },
-    close: () => {
-      closeListener?.();
-    },
-  };
-}
-
-const START: SessionSnapshot = { state: 'start', abandoned: 0 };
+import { App } from './app.js';
+import { START, fake, guestProfile as profile, type Fake } from './test-support/bridge.js';
 
 describe('start flow', () => {
   afterEach(() => {

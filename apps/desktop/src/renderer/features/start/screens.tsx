@@ -7,11 +7,18 @@ export interface StartScreenProps {
   readonly profiles: readonly ProfileSummary[];
   readonly onContinue: () => void;
   readonly onCreateProfile: () => void;
+  readonly onSignIn: (profileId: string) => void;
 }
 
-/** The first screen: existing profiles (the default one selected), Continue as guest and Create profile. */
-export function StartScreen({ profiles, onContinue, onCreateProfile }: StartScreenProps): ReactNode {
+/** The first screen: existing profiles (the default one selected), Sign in, Continue as guest and Create profile. */
+export function StartScreen({ profiles, onContinue, onCreateProfile, onSignIn }: StartScreenProps): ReactNode {
   const [selected, setSelected] = useState(profiles.find((profile) => profile.isDefault === true)?.id);
+  const signIn =
+    selected === undefined
+      ? undefined
+      : (): void => {
+          onSignIn(selected);
+        };
   return (
     <main
       aria-labelledby="start-title"
@@ -23,7 +30,7 @@ export function StartScreen({ profiles, onContinue, onCreateProfile }: StartScre
       <button type="button" onClick={onContinue}>
         Continue as guest
       </button>
-      <button type="button" disabled title="Available with sign in">
+      <button type="button" disabled={signIn === undefined} onClick={signIn}>
         Sign in
       </button>
       <button type="button" onClick={onCreateProfile}>

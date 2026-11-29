@@ -18,7 +18,8 @@ coverage:
 codegen:
 	npx --no-install tsx tools/codegen.ts
 
-XVFB := $(if $(filter Linux,$(shell uname -s)),xvfb-run -a,)
+# On Linux the end-to-end tests run under a virtual display and an unlocked keyring (the OS keychain of the app).
+XVFB := $(if $(filter Linux,$(shell uname -s)),dbus-run-session -- sh e2e/run-linux.sh,)
 
 build:
 	cd apps/desktop && npx --no-install electron-vite build

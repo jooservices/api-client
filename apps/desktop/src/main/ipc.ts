@@ -14,7 +14,19 @@ import {
   versionsChannel,
 } from '../shared/channels.js';
 import { requestMethodsListChannel, requestMethodsRememberChannel } from '../shared/request-channels.js';
-import { profilesCheckChannel, profilesCreateChannel, profilesListChannel } from '../shared/profile-channels.js';
+import {
+  profilesCheckChannel,
+  profilesCreateChannel,
+  profilesListChannel,
+  profilesResetPasswordChannel,
+  profilesSignInChannel,
+  sessionAutoLockChannel,
+  sessionLockChannel,
+  sessionSaveLayoutChannel,
+  sessionSignOutChannel,
+  sessionStayChannel,
+  sessionUnlockChannel,
+} from '../shared/profile-channels.js';
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { registerNetworkChannels } from './network-ipc.js';
@@ -35,8 +47,8 @@ export function versions(): Versions {
 
 /** The profile of the running session; request data is always scoped to it. */
 function profileId(session: SessionService): string {
-  const profile = session.snapshot().profile;
-  if (profile === undefined) throw new Error('There is no session.');
+  const { profile, state } = session.snapshot();
+  if (profile === undefined || state === 'locked') throw new Error('There is no open session.');
   return profile.id;
 }
 
@@ -64,7 +76,20 @@ export function registerIpc(
   router.register(declineRecoveryChannel, () => Promise.resolve(session.declineRecovery()));
   router.register(profilesListChannel, () => Promise.resolve({ profiles: session.listProfiles() }));
   router.register(profilesCheckChannel, (form) => Promise.resolve(session.checkForm(form)));
-  router.register(profilesCreateChannel, (input) => Promise.resolve(session.createProfile(input)));
+  router.register(profilesCreateChannel, (input) => session.createProfile(input));
+  router.register(profilesSignInChannel, ({ profileId, password }) => session.signIn(profileId, password));
+  router.register(profilesResetPasswordChannel, ({ profileId, recoveryKey, newPassword }) =>
+    session.resetPassword(profileId, recoveryKey, newPassword),
+  );
+  router.register(sessionLockChannel, () => Promise.resolve(session.lock()));
+  router.register(sessionUnlockChannel, ({ password }) => session.unlock(password));
+  router.register(sessionSignOutChannel, () => Promise.resolve(session.signOut()));
+  router.register(sessionStayChannel, ({ enabled }) => session.setStaySignedIn(enabled));
+  router.register(sessionAutoLockChannel, ({ minutes }) => Promise.resolve(session.setAutoLock(minutes ?? undefined)));
+  router.register(sessionSaveLayoutChannel, ({ layout }) => {
+    session.saveLayout(layout);
+    return Promise.resolve({});
+  });
   router.register(requestMethodsListChannel, () => Promise.resolve({ methods: methods.list(profileId(session)) }));
   router.register(requestMethodsRememberChannel, ({ method }) =>
     Promise.resolve({ methods: methods.remember(profileId(session), method) }),

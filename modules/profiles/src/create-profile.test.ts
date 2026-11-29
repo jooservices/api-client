@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { unwrapDataKey, type KdfParams, type WrappedKey } from '@api-client/crypto';
-import { createTestDatabase } from '@api-client/testing';
+import { FakeKeychain, createTestDatabase } from '@api-client/testing';
 import { describe, expect, it } from 'vitest';
 import {
   CreateProfile,
@@ -216,6 +216,7 @@ describe('SessionService.createProfile', () => {
         keys,
         hasher,
         wrapper,
+        keychain: new FakeKeychain(),
         clock: { now: () => new Date('2026-11-28T10:30:00Z') },
         ids: sequence(),
       },
@@ -226,7 +227,7 @@ describe('SessionService.createProfile', () => {
 
   it('Given a valid form, when a profile is created, then the session is signed in, the key is in memory and the recovery key is returned once', async () => {
     const { session, keys, db } = await service();
-    const result = session.createProfile({ ...form, staySignedIn: false });
+    const result = await session.createProfile({ ...form, staySignedIn: false });
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected success');
     expect(result.snapshot).toMatchObject({ state: 'signedIn', profile: { username: 'ann', isDefault: true } });
@@ -238,7 +239,7 @@ describe('SessionService.createProfile', () => {
 
   it('Given an invalid form, when submitted, then the reasons return and the session does not change', async () => {
     const { session, db } = await service();
-    expect(session.createProfile({ ...form, password: 'x', staySignedIn: false })).toEqual({
+    expect(await session.createProfile({ ...form, password: 'x', staySignedIn: false })).toEqual({
       ok: false,
       errors: { password: 'Use at least 8 characters.' },
     });
@@ -249,8 +250,8 @@ describe('SessionService.createProfile', () => {
 
   it('Given a signed-in session, when another profile is created, then it is rejected before anything is stored', async () => {
     const { session, db } = await service();
-    session.createProfile({ ...form, staySignedIn: false });
-    expect(() => session.createProfile({ ...form, username: 'bob', staySignedIn: false })).toThrow(
+    await session.createProfile({ ...form, staySignedIn: false });
+    await expect(session.createProfile({ ...form, username: 'bob', staySignedIn: false })).rejects.toThrow(
       InvalidTransitionError,
     );
     expect(session.listProfiles()).toHaveLength(1);

@@ -76,3 +76,8 @@ export async function guestWindow(): Promise<Launched> {
 }
 
 export const urlBox = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('textbox', { name: 'Request URL' });
+
+/** Whether the OS keychain works on this machine (a bare Linux session has none without a keyring). */
+export async function keychainAvailable(app: ElectronApplication): Promise<boolean> {
+  return app.evaluate(({ safeStorage }) => safeStorage.isAsyncEncryptionAvailable());
+}

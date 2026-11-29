@@ -3,6 +3,7 @@ import type { SnapshotFrom } from 'xstate';
 import type { ProfilesApi } from '../profiles/api.js';
 import { CreateProfileForm } from '../profiles/create-profile-form.js';
 import { RecoveryKeyDialog } from '../profiles/recovery-key-dialog.js';
+import { RecoveryResetScreen, SignInScreen } from '../profiles/sign-in-screens.js';
 import type { SessionMachine, SessionMachineEvent } from './machine.js';
 import { RecoveryPrompt, StartScreen } from './screens.js';
 
@@ -23,6 +24,41 @@ export function Flow({ state, send, profiles }: FlowProps): ReactNode {
         }}
         onCreateProfile={() => {
           send({ type: 'CREATE_PROFILE' });
+        }}
+        onSignIn={(profileId) => {
+          send({ type: 'SIGN_IN', profileId });
+        }}
+      />
+    );
+  }
+  const chosen = state.context.profiles.find((profile) => profile.id === state.context.signingIn);
+  if (state.matches('signIn') && chosen !== undefined) {
+    return (
+      <SignInScreen
+        profile={chosen}
+        failure={state.context.signInFailure}
+        onSubmit={(password) => {
+          send({ type: 'ATTEMPT', password });
+        }}
+        onUseRecoveryKey={() => {
+          send({ type: 'USE_RECOVERY_KEY' });
+        }}
+        onBack={() => {
+          send({ type: 'BACK' });
+        }}
+      />
+    );
+  }
+  if (state.matches('recoveryReset') && chosen !== undefined) {
+    return (
+      <RecoveryResetScreen
+        profile={chosen}
+        failure={state.context.resetFailure}
+        onSubmit={(recoveryKey, newPassword) => {
+          send({ type: 'RESET', recoveryKey, newPassword });
+        }}
+        onBack={() => {
+          send({ type: 'BACK' });
         }}
       />
     );

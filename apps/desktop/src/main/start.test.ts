@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   lock: true,
+  keychain: false,
   listeners: new Map<string, () => void>(),
   protocolHandler: undefined as ((request: { url: string }) => Promise<Response>) | undefined,
   ipcHandler: undefined as
@@ -111,6 +112,12 @@ vi.mock('electron', () => {
           state.savePath === undefined ? { canceled: true } : { canceled: false, filePath: state.savePath },
         ),
     },
+    safeStorage: {
+      isAsyncEncryptionAvailable: () => Promise.resolve(state.keychain),
+      encryptStringAsync: (text: string) => Promise.resolve(Buffer.from(`sealed:${text}`)),
+      decryptStringAsync: (data: Buffer) =>
+        Promise.resolve({ shouldReEncrypt: false, result: data.toString().slice('sealed:'.length) }),
+    },
     utilityProcess: {
       fork: (path: string, _args: string[], options: { env: Record<string, string> }) => {
         state.forks.push({ path, env: options.env });
@@ -165,6 +172,7 @@ function ipcCall(channel: string, request: unknown = {}): Promise<unknown> {
 
 function fresh(): string {
   state.lock = true;
+  state.keychain = false;
   state.listeners.clear();
   state.windowEvents.clear();
   state.shown = [];
@@ -595,5 +603,89 @@ describe('start', () => {
       ok: true,
       value: { nodes: [{ name: 'Orders' }] },
     });
+  });
+});
+
+describe('accounts', () => {
+  const form = { displayName: 'Ann', username: 'ann', password: 'correct horse battery' };
+  const value = (reply: unknown): Record<string, unknown> => (reply as { value: Record<string, unknown> }).value;
+
+  beforeEach(() => {
+    fresh();
+  });
+
+  it('Given a profile, when it signs out and in again, then a wrong password is refused and the right one signs in with the saved layout', async () => {
+    await start();
+    const created = value(await ipcCall('profiles.create', { ...form, staySignedIn: false }));
+    const id = (created['snapshot'] as { profile: { id: string } }).profile.id;
+    await ipcCall('session.saveLayout', { layout: '{"version":1}' });
+    expect(await ipcCall('session.signOut')).toMatchObject({ ok: true, value: { state: 'start' } });
+    expect(await ipcCall('profiles.signIn', { profileId: id, password: 'wrong password' })).toMatchObject({
+      ok: true,
+      value: { ok: false, reason: 'wrong-password', failures: 1 },
+    });
+    expect(await ipcCall('profiles.signIn', { profileId: id, password: form.password })).toMatchObject({
+      ok: true,
+      value: { ok: true, snapshot: { state: 'signedIn', layout: '{"version":1}', staySignedIn: false } },
+    });
+  });
+
+  it('Given a locked profile, when its data is asked for, then the call is refused until the password unlocks it', async () => {
+    await start();
+    await ipcCall('profiles.create', { ...form, staySignedIn: false });
+    expect(await ipcCall('request.methods.list')).toMatchObject({ ok: true });
+    expect(await ipcCall('session.lock')).toMatchObject({ ok: true, value: { state: 'locked' } });
+    expect(await ipcCall('request.methods.list')).toMatchObject({ ok: false, code: 'HANDLER_FAILED' });
+    expect(await ipcCall('session.unlock', { password: 'wrong password' })).toMatchObject({
+      value: { ok: false, reason: 'wrong-password' },
+    });
+    expect(await ipcCall('session.unlock', { password: form.password })).toMatchObject({
+      value: { ok: true, snapshot: { state: 'signedIn' } },
+    });
+    expect(await ipcCall('request.methods.list')).toMatchObject({ ok: true });
+  });
+
+  it('Given the recovery key of a profile, when a new password is set, then the profile opens with it', async () => {
+    await start();
+    const created = value(await ipcCall('profiles.create', { ...form, staySignedIn: false }));
+    const id = (created['snapshot'] as { profile: { id: string } }).profile.id;
+    await ipcCall('session.signOut');
+    const reset = await ipcCall('profiles.resetPassword', {
+      profileId: id,
+      recoveryKey: created['recoveryKey'],
+      newPassword: 'another long password',
+    });
+    expect(reset).toMatchObject({ ok: true, value: { ok: true, snapshot: { state: 'signedIn' } } });
+  });
+
+  it('Given no keychain, when stay signed in is turned on, then it is refused; the automatic lock is saved and cleared', async () => {
+    await start();
+    await ipcCall('profiles.create', { ...form, staySignedIn: false });
+    expect(await ipcCall('session.staySignedIn', { enabled: true })).toMatchObject({
+      ok: true,
+      value: { ok: false, reason: 'keychain-unavailable' },
+    });
+    expect(await ipcCall('session.autoLock', { minutes: 5 })).toMatchObject({ value: { autoLockMinutes: 5 } });
+    expect(value(await ipcCall('session.autoLock', { minutes: null }))['autoLockMinutes']).toBeUndefined();
+  });
+
+  it('Given the OS keychain, when a profile stays signed in, then the next start opens it directly and turning it off stops that', async () => {
+    state.keychain = true;
+    await start();
+    const path = process.env['APICLIENT_DB'];
+    const created = await ipcCall('profiles.create', { ...form, staySignedIn: true });
+    expect(created).toMatchObject({ value: { ok: true } });
+    state.ipcHandler = undefined;
+    process.env['APICLIENT_DB'] = path;
+    await start();
+    expect(await ipcCall('session.get')).toMatchObject({
+      value: { state: 'signedIn', profile: { username: 'ann' }, staySignedIn: true },
+    });
+    expect(await ipcCall('session.staySignedIn', { enabled: false })).toMatchObject({
+      value: { ok: true, snapshot: { staySignedIn: false } },
+    });
+    state.ipcHandler = undefined;
+    await start();
+    expect(await ipcCall('session.get')).toMatchObject({ value: { state: 'start' } });
   });
 });
