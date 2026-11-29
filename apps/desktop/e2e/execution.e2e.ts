@@ -1,27 +1,17 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { exit, launch } from './launch.js';
+import { listen, type LocalServer } from './local-server.js';
 
 /** A local server: `/hello` answers at once, `/slow` after 10 seconds. */
-async function server(): Promise<{ base: string; close: () => void }> {
-  const http = createServer((request, response) => {
+const server = (): Promise<LocalServer> =>
+  listen((request, response) => {
     response.setHeader('content-type', 'text/plain');
     if (request.url === '/slow') setTimeout(() => response.end('late'), 10_000);
     else response.end('hello from the server');
   });
-  await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
-  return {
-    base: `http://127.0.0.1:${String((http.address() as AddressInfo).port)}`,
-    close: () => {
-      http.closeAllConnections();
-      http.close();
-    },
-  };
-}
 
 async function guestWindow(): Promise<Awaited<ReturnType<typeof launch>>> {
   const launched = await launch();
