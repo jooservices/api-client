@@ -8,6 +8,7 @@ const bundled = [
   '@api-client/storage',
   '@api-client/crypto',
   '@api-client/profiles',
+  '@api-client/variables',
   '@api-client/requests',
   '@api-client/requests/adapters',
   '@api-client/workspaces',

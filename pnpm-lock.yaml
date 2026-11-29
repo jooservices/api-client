@@ -451,7 +451,11 @@ importers:
 
   modules/settings: {}
 
-  modules/variables: {}
+  modules/variables:
+    devDependencies:
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/vault: {}
 

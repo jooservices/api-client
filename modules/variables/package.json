@@ -6,5 +6,8 @@
   "description": "Variable scopes, resolution, dynamic variables, environments",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@api-client/testing": "workspace:*"
   }
 }

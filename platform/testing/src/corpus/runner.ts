@@ -13,11 +13,15 @@ export interface RunnerLike {
   run(collection: unknown, options: Record<string, unknown>, callback: (error: Error | null, run: Run) => void): void;
 }
 
-/** Runs one corpus case through postman-runtime; `abortWhen` aborts the run once it resolves. */
+/**
+ * Runs one corpus case through postman-runtime; `abortWhen` aborts the run once it resolves. `runOptions` adds
+ * options of the runtime to the run, such as the `environment`, the `globals` and the iteration `data`.
+ */
 export function runCase(
   entry: CorpusCase,
   abortWhen?: Promise<void>,
   runner: RunnerLike = new runtime.Runner(),
+  runOptions: Readonly<Record<string, unknown>> = {},
 ): Promise<CaseResult> {
   return new Promise((resolve, reject) => {
     const started = performance.now();
@@ -25,7 +29,7 @@ export function runCase(
     const errors: string[] = [];
     runner.run(
       new collections.Collection(entry.collection),
-      { timeout: { request: 10_000, script: 10_000 } },
+      { timeout: { request: 10_000, script: 10_000 }, ...runOptions },
       (error, run) => {
         if (error !== null) {
           reject(error);
