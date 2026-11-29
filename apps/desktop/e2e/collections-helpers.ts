@@ -18,6 +18,17 @@ export async function newCollection(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('region', { name: `Collection ${name}` })).toBeVisible();
 }
 
+/** Saves the open unsaved request with Ctrl+S into the collection, under the name. */
+export async function saveInto(page: Page, place: string, name: string): Promise<void> {
+  await page.getByRole('textbox', { name: 'Request URL' }).press('Control+s');
+  const dialog = page.getByRole('dialog', { name: 'Save request' });
+  await dialog.getByRole('textbox', { name: 'Request name' }).fill(name);
+  await dialog.getByRole('searchbox', { name: 'Search places' }).fill(place);
+  await dialog.getByRole('radio', { name: place }).check();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+}
+
 /** Opens the context menu of the first tree row with the name. */
 export async function menuOf(page: Page, name: string): Promise<ReturnType<Page['getByRole']>> {
   await page

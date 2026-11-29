@@ -1,21 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { SLOW, createProfile } from './accounts.js';
 import { rows } from './database.js';
-import { guest, menuOf, newCollection } from './collections-helpers.js';
+import { guest, menuOf, newCollection, saveInto } from './collections-helpers.js';
 import { exit, killAll, launch, urlBox } from './launch.js';
 
 test.afterEach(killAll);
-
-/** Saves the open unsaved request with Ctrl+S into the collection, under the name. */
-async function saveInto(page: Page, place: string, name: string): Promise<void> {
-  await urlBox(page).press('Control+s');
-  const dialog = page.getByRole('dialog', { name: 'Save request' });
-  await dialog.getByRole('textbox', { name: 'Request name' }).fill(name);
-  await dialog.getByRole('searchbox', { name: 'Search places' }).fill(place);
-  await dialog.getByRole('radio', { name: place }).check();
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog).toBeHidden();
-}
 
 test('Given an unsaved request, when Ctrl+S is pressed and a place is chosen, then it is saved there and the tab and the sidebar show it', async () => {
   const { app, page, databasePath } = await guest();
