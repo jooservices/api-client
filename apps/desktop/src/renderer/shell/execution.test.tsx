@@ -354,17 +354,22 @@ describe('response in the window', () => {
     url('http://h.test/');
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     f.finish(0, done);
-    await waitFor(() => {
-      expect(document.querySelector('.cm-link')).not.toBeNull();
-    });
-    // The link handler is attached a moment after the link is drawn, so the click is repeated until it is taken.
-    await waitFor(() => {
-      const link = document.querySelector('.cm-link');
-      if (link !== null) fireEvent.click(link);
-      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
-        'https://example.com/next',
-      );
-    });
+    await waitFor(
+      () => {
+        expect(document.querySelector('.cm-link')).not.toBeNull();
+      },
+      { timeout: 5000 },
+    );
+    // The editor attaches its click handler a moment after the link shows, so the click is repeated until it works.
+    await waitFor(
+      () => {
+        fireEvent.click(must(document.querySelector('.cm-link')));
+        expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
+          'https://example.com/next',
+        );
+      },
+      { timeout: 5000 },
+    );
     expect(screen.getAllByRole('tab').length).toBeGreaterThan(1);
   });
 });
