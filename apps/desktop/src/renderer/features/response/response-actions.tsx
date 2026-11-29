@@ -12,6 +12,8 @@ export interface ResponseActionsProps {
   readonly onClear: () => void;
   /** Save as example; without it the item is listed as unavailable. */
   readonly onSaveAsExample?: ((response: ResponseView, body: string) => void) | undefined;
+  /** More actions after Clear response, such as Compare with previous. */
+  readonly extra?: ReactNode;
 }
 
 /** The text of the body, read when a copy is asked for; an empty text when the body is gone or too large. */
@@ -83,6 +85,7 @@ export function ResponseActions(props: ResponseActionsProps): ReactNode {
       <button type="button" onClick={props.onClear}>
         Clear response
       </button>
+      {props.extra}
     </div>
   );
 }

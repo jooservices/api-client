@@ -18,6 +18,7 @@ import type { PresetsApi } from '../features/request/presets-api.js';
 import { type RunState } from '../features/request/run-status.js';
 import { NewDialog } from '../features/request/new-dialog.js';
 import type { HistoryApi, HistoryEntryView } from '../features/history/api.js';
+import { ComparePrevious } from '../features/history/compare-previous.js';
 import { HistoryPanel } from '../features/history/history-panel.js';
 import { RequestDetails } from '../features/request/request-details.js';
 import { RequestEditor } from '../features/request/request-editor.js';
@@ -424,6 +425,8 @@ interface ResponseSources {
   readonly engine: Engine;
   readonly onOpenLink: (url: string) => void;
   readonly onOpenConsole?: (() => void) | undefined;
+  /** The history of the window: it offers Compare with previous on a response. */
+  readonly compare?: { readonly api: HistoryApi; readonly workspaceId: string } | undefined;
 }
 
 /** The execution API and the engine of the window, with the defaults of a window that has neither. */
@@ -434,6 +437,11 @@ function responseSources(
   onOpenConsole: (() => void) | undefined,
 ): ResponseSources {
   return { api: execution ?? unavailableExecution, engine: engine ?? localEngine, onOpenLink, onOpenConsole };
+}
+
+/** Compare with previous needs the history of the window and the workspace the request is sent from. */
+function compareSource(history: HistoryApi | undefined, workspaceId: string | undefined): ResponseSources['compare'] {
+  return history === undefined ? undefined : { api: history, workspaceId: workspaceId ?? DEFAULT_WORKSPACE };
 }
 
 function TabPanel({
@@ -491,6 +499,16 @@ function TabPanel({
         onOpenLink={responses.onOpenLink}
         onOpenConsole={responses.onOpenConsole}
         onSaveAsExample={onSaveAsExample}
+        actionsExtra={
+          responses.compare === undefined ? undefined : (
+            <ComparePrevious
+              api={responses.compare.api}
+              workspaceId={responses.compare.workspaceId}
+              method={request.method}
+              url={urlToSend(request)}
+            />
+          )
+        }
       >
         <RequestEditor
           request={request}
@@ -770,7 +788,10 @@ export function MainWindow({
                   }}
                   presets={presets}
                   chooseFiles={executions.chooseFiles}
-                  responses={responseSources(execution, engine, openLink, requestConsoleDrawer.open)}
+                  responses={{
+                    ...responseSources(execution, engine, openLink, requestConsoleDrawer.open),
+                    compare: compareSource(history, workspaceId),
+                  }}
                   onSaveAsExample={exampleSupport.saverFor(active, drafts)}
                 />
               )}

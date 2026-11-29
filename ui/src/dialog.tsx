@@ -30,6 +30,8 @@ export function Dialog({ title, children, onEscape }: DialogProps): ReactNode {
         aria-label={title}
         style={{
           position: 'fixed',
+          // Above the editors of the window, whose layers would otherwise take the clicks meant for the dialog.
+          zIndex: 1000,
           overflow: 'auto',
           inset: '20% 25%',
           background: 'var(--color-bg)',

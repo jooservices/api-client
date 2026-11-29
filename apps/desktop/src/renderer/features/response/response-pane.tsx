@@ -23,6 +23,8 @@ interface ResponsePaneProps {
   readonly onOpenConsole?: (() => void) | undefined;
   /** Save Response > Save as example; without it the item is listed as unavailable. */
   readonly onSaveAsExample?: ((response: ResponseView, body: string) => void) | undefined;
+  /** More actions after Clear response, such as Compare with previous. */
+  readonly actionsExtra?: ReactNode;
 }
 
 function Content({
@@ -36,6 +38,7 @@ function Content({
   onClear,
   onOpenConsole,
   onSaveAsExample,
+  actionsExtra,
 }: ResponsePaneProps): ReactNode {
   if (run.status === 'idle') return <p aria-live="polite">Enter the URL and click Send to get a response</p>;
   if (run.status === 'sending')
@@ -52,6 +55,7 @@ function Content({
           response={outcome.response}
           onClear={onClear}
           onSaveAsExample={onSaveAsExample}
+          extra={actionsExtra}
         />
         <ResponseTabs
           api={api}
