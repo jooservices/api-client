@@ -1,4 +1,4 @@
-import { newHttpRequest, withUrl, withVerifyTls, type HttpRequest } from '@api-client/requests';
+import { newHttpRequest, urlToSend, withUrl, withVerifyTls, type HttpRequest } from '@api-client/requests';
 import { AppShell, Dialog, Tabs, type MenuItem, MenuButton } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { MethodsApi } from '../features/request/api.js';
@@ -284,6 +284,7 @@ function TabPanel({
   run,
   onSend,
   onCancel,
+  onClear,
   onResolve,
   presets,
   chooseFiles,
@@ -297,6 +298,7 @@ function TabPanel({
   readonly run: RunState;
   readonly onSend: (download: boolean, request?: HttpRequest) => void;
   readonly onCancel: () => void;
+  readonly onClear: () => void;
   readonly onResolve: (choice: store.ConflictChoice) => void;
   readonly presets?: PresetsApi | undefined;
   readonly chooseFiles: (multiple: boolean) => Promise<readonly string[]>;
@@ -316,6 +318,8 @@ function TabPanel({
         api={responses.api}
         engine={responses.engine}
         verifyTls={request.verifyTls}
+        requestUrl={urlToSend(request)}
+        onClear={onClear}
         onDisableVerification={() => {
           const changed = withVerifyTls(request, false);
           onChange(changed);
@@ -508,6 +512,9 @@ export function MainWindow({
                 }}
                 onCancel={() => {
                   executions.cancel(active.id);
+                }}
+                onClear={() => {
+                  executions.clear(active.id);
                 }}
                 onResolve={(choice) => {
                   apply((s) => store.resolveConflict(s, active.id, choice));

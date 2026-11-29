@@ -13,6 +13,7 @@ import {
   createWorkspaces,
 } from './composition.js';
 import { contentSecurityPolicy } from './csp.js';
+import { isPermissionAllowed } from './permissions.js';
 import type { ExecutionHost } from './execution-ipc.js';
 import { ExecutorClient } from './executor/client.js';
 import { registerIpc, versions } from './ipc.js';
@@ -49,8 +50,8 @@ function executionHost(): ExecutionHost {
       for (const window of BrowserWindow.getAllWindows())
         window.webContents.send(EXECUTION_EVENT, { requestId, event });
     },
-    chooseSavePath: async () => {
-      const chosen = await dialog.showSaveDialog({ defaultPath: 'response' });
+    chooseSavePath: async (suggestedName) => {
+      const chosen = await dialog.showSaveDialog({ defaultPath: suggestedName });
       return chosen.canceled ? undefined : chosen.filePath;
     },
     copyFile,
@@ -77,10 +78,10 @@ export async function start(): Promise<void> {
   await app.whenReady();
   const devUrl = process.env['ELECTRON_RENDERER_URL'];
   const root = join(app.getAppPath(), 'out', 'renderer');
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
-    callback(false);
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) => {
+    callback(isPermissionAllowed(permission));
   });
-  session.defaultSession.setPermissionCheckHandler(() => false);
+  session.defaultSession.setPermissionCheckHandler((_contents, permission) => isPermissionAllowed(permission));
   registerAppProtocol(root, contentSecurityPolicy(devUrl !== undefined));
   const sessions = await createSession(process.env, new SafeStorageKeychain());
   await sessions.resumeStaySignedIn();

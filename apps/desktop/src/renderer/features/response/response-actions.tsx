@@ -1,0 +1,77 @@
+import { headersAsText, rawHttpMessage } from '@api-client/execution';
+import { MenuButton } from '@api-client/ui';
+import type { ReactNode } from 'react';
+import { decodeBody, headerValue } from './format.js';
+import type { ResponseView } from './response-summary.js';
+import { DEFAULT_MAX_BODY_BYTES, type BodyApi } from './use-body.js';
+
+export interface ResponseActionsProps {
+  readonly api: BodyApi;
+  readonly requestId: string;
+  readonly response: ResponseView;
+  readonly onClear: () => void;
+}
+
+/** The text of the body, read when a copy is asked for; an empty text when the body is gone or too large. */
+async function bodyText(props: ResponseActionsProps): Promise<string> {
+  const reply = await props.api.readBody(props.requestId, DEFAULT_MAX_BODY_BYTES);
+  if (reply.status !== 'ok') return '';
+  return decodeBody(reply.bytes, headerValue(props.response.headers, 'content-type')).text;
+}
+
+const copy = (text: string): void => {
+  void navigator.clipboard.writeText(text);
+};
+
+/** Save Response, Copy and Clear response, above the tabs of the response. */
+export function ResponseActions(props: ResponseActionsProps): ReactNode {
+  const { response } = props;
+  return (
+    <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+      <MenuButton
+        label="Save response"
+        items={[
+          {
+            label: 'Save response to file',
+            onSelect: () => {
+              void props.api.saveBody(props.requestId);
+            },
+          },
+          { label: 'Save as example', disabled: true },
+        ]}
+      >
+        Save Response ▾
+      </MenuButton>
+      <MenuButton
+        label="Copy response"
+        items={[
+          {
+            label: 'Copy body',
+            onSelect: () => {
+              void bodyText(props).then(copy);
+            },
+          },
+          {
+            label: 'Copy headers',
+            onSelect: () => {
+              copy(headersAsText(response.headers));
+            },
+          },
+          {
+            label: 'Copy raw HTTP message',
+            onSelect: () => {
+              void bodyText(props).then((body) => {
+                copy(rawHttpMessage(response, response.headers, body));
+              });
+            },
+          },
+        ]}
+      >
+        Copy ▾
+      </MenuButton>
+      <button type="button" onClick={props.onClear}>
+        Clear response
+      </button>
+    </div>
+  );
+}

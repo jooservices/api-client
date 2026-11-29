@@ -10,8 +10,8 @@ const state = vi.hoisted(() => ({
   protocolHandler: undefined as ((request: { url: string }) => Promise<Response>) | undefined,
   ipcHandler: undefined as
     ((event: { senderFrame?: { url: string } }, channel: string, request: unknown) => Promise<unknown>) | undefined,
-  permissionRequest: undefined as ((a: unknown, b: unknown, callback: (allowed: boolean) => void) => void) | undefined,
-  permissionCheck: undefined as (() => boolean) | undefined,
+  permissionRequest: undefined as ((a: unknown, b: string, callback: (allowed: boolean) => void) => void) | undefined,
+  permissionCheck: undefined as ((a: unknown, permission: string) => boolean) | undefined,
   windowEvents: new Map<string, () => void>(),
   loadedUrl: '',
   sent: [] as string[],
@@ -29,6 +29,7 @@ const state = vi.hoisted(() => ({
   child: undefined as FakeChild | undefined,
   forks: [] as { path: string; env: Record<string, string> }[],
   savePath: undefined as string | undefined,
+  saveDefault: '',
   openPaths: undefined as string[] | undefined,
   openOptions: undefined as { properties: string[] } | undefined,
   window: undefined as { webContents: { send: (channel: string, payload: unknown) => void } } | undefined,
@@ -107,10 +108,12 @@ vi.mock('electron', () => {
           state.openPaths === undefined ? { canceled: true } : { canceled: false, filePaths: state.openPaths },
         );
       },
-      showSaveDialog: () =>
-        Promise.resolve(
+      showSaveDialog: (options: { defaultPath: string }) => {
+        state.saveDefault = options.defaultPath;
+        return Promise.resolve(
           state.savePath === undefined ? { canceled: true } : { canceled: false, filePath: state.savePath },
-        ),
+        );
+      },
     },
     safeStorage: {
       isAsyncEncryptionAvailable: () => Promise.resolve(state.keychain),
@@ -232,12 +235,14 @@ describe('start', () => {
     expect(state.loadedUrl).toBe('http://localhost:5173');
   });
 
-  it('Given permission requests, when asked, then every one is denied', async () => {
+  it('Given permission requests, when asked, then every one is denied except writing text to the clipboard', async () => {
     await start();
     const answers: boolean[] = [];
     state.permissionRequest?.(undefined, 'media', (allowed) => answers.push(allowed));
-    expect(answers).toEqual([false]);
-    expect(state.permissionCheck?.()).toBe(false);
+    state.permissionRequest?.(undefined, 'clipboard-sanitized-write', (allowed) => answers.push(allowed));
+    expect(answers).toEqual([false, true]);
+    expect(state.permissionCheck?.(undefined, 'geolocation')).toBe(false);
+    expect(state.permissionCheck?.(undefined, 'clipboard-sanitized-write')).toBe(true);
   });
 
   it('Given the app protocol, when a bundled file is requested, then it is served with its type and the policy', async () => {
@@ -422,7 +427,7 @@ describe('start', () => {
           statusCode: 200,
           statusMessage: 'OK',
           httpVersion: '1.1',
-          headers: [],
+          headers: [{ name: 'Content-Type', value: 'application/json; charset=utf-8' }],
           sizeBytes: 13,
           totalMs: 4,
           bodyFile,
@@ -558,6 +563,7 @@ describe('start', () => {
       state.savePath = target;
       expect(await ipcCall('execution.saveBody', { requestId: 'r1' })).toEqual({ ok: true, value: { saved: true } });
       expect(readFileSync(target, 'utf8')).toBe('response body');
+      expect(state.saveDefault).toBe('response.json');
     });
 
     it('Given a finished request, when the viewer reads its body, then the bytes come back; over the limit only the size does', async () => {

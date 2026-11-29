@@ -10,3 +10,10 @@ export {
   type Timings,
 } from './events.js';
 export { maskSensitiveHeaders } from './headers.js';
+export {
+  headerExplanation,
+  headersAsText,
+  rawHttpMessage,
+  suggestedFileName,
+  type StatusLine,
+} from './response-message.js';

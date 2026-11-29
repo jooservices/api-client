@@ -89,6 +89,13 @@ export function defineProtocolContract(name: string, create: () => ProtocolAdapt
       });
     });
 
+    it('Given a response that sets a cookie, when it runs, then the headers event carries the real value for the Cookies tab', async () => {
+      const { events } = await collect(create(), context(`${server.baseUrl}/cookie`));
+      const head = events.find((event) => event.type === 'headers');
+      const headers = head?.type === 'headers' ? head.headers : [];
+      expect(headers).toContainEqual({ name: 'set-cookie', value: 'session=abc123; Path=/' });
+    });
+
     it('Given a custom method, when it runs, then it is sent as it is', async () => {
       const { body } = await collect(create(), context(`${server.baseUrl}/echo`, { method: 'PURGE' }));
       expect(JSON.parse(body)).toMatchObject({ method: 'PURGE' });

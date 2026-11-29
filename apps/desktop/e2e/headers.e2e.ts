@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { rows } from './database.js';
 import { echoServer } from './echo-server.js';
-import { exit, launch } from './launch.js';
+import { discardAndQuit, exit, launch } from './launch.js';
 
 async function guestWindow(): Promise<Awaited<ReturnType<typeof launch>>> {
   const launched = await launch();
@@ -71,9 +71,7 @@ test('Given a preset of three headers, a switched-off generated header and an ov
   expect(sent['cache-control']).toBe('no-cache');
 
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
-  const closed = app.waitForEvent('close');
-  await page.getByRole('button', { name: 'Discard' }).click();
-  await closed;
+  await discardAndQuit(app, page);
   expect(rows(databasePath, 'SELECT count(*) AS n FROM header_preset')).toEqual([{ n: 0 }]);
   local.close();
 });

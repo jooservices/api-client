@@ -56,6 +56,7 @@ export {
   urlToSend,
   withEncoding,
   withVerifyTls,
+  withPersistLastResponse,
   withGeneratedHeader,
   withHeaders,
   withMethod,
@@ -68,6 +69,12 @@ export {
   type HttpRequest,
   type ProtocolType,
 } from './http-request.js';
+export {
+  MAX_STORED_BODY_BYTES,
+  lastResponseToStore,
+  type ResponseSnapshot,
+  type StoredResponse,
+} from './last-response.js';
 export { NEW_ITEMS, type NewItem } from './new-items.js';
 export {
   fromBulkText,

@@ -9,6 +9,8 @@ export interface Executions {
   /** Sends the request of a tab; with `download` the body is saved to a file chosen by the user when it arrives. */
   readonly send: (tabId: string, request: HttpRequest, download: boolean) => void;
   readonly cancel: (tabId: string) => void;
+  /** Empties the response of a tab that has finished; a request in flight is not touched. */
+  readonly clear: (tabId: string) => void;
   /** Asks the user for files (form-data parts and binary bodies). */
   readonly chooseFiles: (multiple: boolean) => Promise<readonly string[]>;
 }
@@ -84,6 +86,9 @@ export function useExecutions(execution?: ExecutionApi): Executions {
     },
     cancel: (tabId) => {
       void api.cancel(String(requestOfTab.current.get(tabId)));
+    },
+    clear: (tabId) => {
+      setRuns((current) => (current[tabId]?.status === 'finished' ? { ...current, [tabId]: IDLE } : current));
     },
     chooseFiles: (multiple) => api.chooseFiles(multiple),
   };

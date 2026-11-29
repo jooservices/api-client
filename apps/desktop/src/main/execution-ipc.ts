@@ -1,4 +1,4 @@
-import type { ExecutionEvent, ExecutionResult } from '@api-client/execution';
+import { suggestedFileName, type ExecutionEvent, type ExecutionResult } from '@api-client/execution';
 import type { Router } from '@api-client/ipc';
 import type { BodyIo } from '@api-client/requests';
 import {
@@ -15,8 +15,8 @@ import { tryPrepareSend } from './send-body.js';
 export interface ExecutionHost extends BodyIo {
   /** Tells the renderer about progress of a request. */
   emit(requestId: string, event: ExecutionEvent): void;
-  /** Asks where to save a body; undefined when the user cancels. */
-  chooseSavePath(): Promise<string | undefined>;
+  /** Asks where to save a body, suggesting a file name; undefined when the user cancels. */
+  chooseSavePath(suggestedName: string): Promise<string | undefined>;
   copyFile(from: string, to: string): Promise<void>;
   /** Asks for files to attach; an empty list when the user cancels. */
   chooseFiles(multiple: boolean): Promise<string[]>;
@@ -24,7 +24,10 @@ export interface ExecutionHost extends BodyIo {
 
 /** Registers send, cancel and save-body behind the router; bodies stay in the temp folder until they are saved. */
 export function registerExecution(router: Router, executor: ExecutorClient, host: ExecutionHost): void {
-  const bodies = new Map<string, { readonly file: string; readonly sizeBytes: number }>();
+  const bodies = new Map<
+    string,
+    { readonly file: string; readonly sizeBytes: number; readonly suggestedName: string }
+  >();
   router.register(executionSendChannel, async (message) => {
     const prepared = await tryPrepareSend(message, host);
     if ('failure' in prepared) {
@@ -37,7 +40,12 @@ export function registerExecution(router: Router, executor: ExecutorClient, host
       host.emit(input.requestId, event);
     });
     if (result.response === undefined) return result as Omit<ExecutionResult, 'response'>;
-    bodies.set(result.requestId, { file: result.response.bodyFile, sizeBytes: result.response.sizeBytes });
+    const contentType = result.response.headers.find((header) => header.name.toLowerCase() === 'content-type');
+    bodies.set(result.requestId, {
+      file: result.response.bodyFile,
+      sizeBytes: result.response.sizeBytes,
+      suggestedName: suggestedFileName(contentType?.value),
+    });
     return { ...result, response: { ...result.response, headers: [...result.response.headers] } };
   });
   router.register(filesChooseChannel, async ({ multiple }) => ({ paths: await host.chooseFiles(multiple) }));
@@ -45,9 +53,10 @@ export function registerExecution(router: Router, executor: ExecutorClient, host
     Promise.resolve({ cancelled: executor.cancel(requestId) }),
   );
   router.register(executionSaveBodyChannel, async ({ requestId }) => {
-    const from = bodies.get(requestId)?.file;
-    if (from === undefined) return { saved: false };
-    const to = await host.chooseSavePath();
+    const body = bodies.get(requestId);
+    if (body === undefined) return { saved: false };
+    const from = body.file;
+    const to = await host.chooseSavePath(body.suggestedName);
     if (to === undefined) return { saved: false };
     await host.copyFile(from, to);
     return { saved: true };

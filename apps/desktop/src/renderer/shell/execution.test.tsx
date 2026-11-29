@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import type { Invoke } from '@api-client/ipc';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { newHttpRequest } from '@api-client/requests';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ExecutionResultMessage, SendInputMessage } from '../../shared/execution-channels.js';
 import { createExecutionApi, type ExecutionApi, type ProgressEvent } from '../features/request/execution-api.js';
 import { describeRun } from '../features/request/run-status.js';
 import { MainWindow } from './main-window.js';
-import { unavailableExecution } from './use-executions.js';
+import { unavailableExecution, useExecutions } from './use-executions.js';
 
 const must = <T,>(value: T | null | undefined): T => {
   if (value === null || value === undefined) throw new Error('Expected a value.');
@@ -406,5 +407,51 @@ describe('execution api', () => {
     const silent = createExecutionApi({ invoke }).onProgress(() => undefined);
     expect(typeof silent).toBe('function');
     silent();
+  });
+});
+
+describe('Clear response and the last response of a tab', () => {
+  it('Given a finished response, when Clear response is clicked, then the pane is empty again and the request stays', async () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/x');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    f.finish(0, done);
+    await screen.findByRole('button', { name: 'Clear response' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear response' }));
+    expect(screen.getByText('Enter the URL and click Send to get a response')).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe('http://h.test/x');
+  });
+
+  it('Given the request settings, when "Save the last response with the request" is ticked, then the option is on', () => {
+    render(<MainWindow banner={null} execution={fake().api} />);
+    const option = screen.getByRole('checkbox', { name: 'Save the last response with the request' });
+    expect((option as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(option);
+    expect((option as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('Given clear is called for a tab that is idle, finished or in flight, then only a finished tab is emptied', async () => {
+    const f = fake();
+    const { result } = renderHook(() => useExecutions(f.api));
+    act(() => {
+      result.current.clear('none');
+    });
+    expect(result.current.runOf('none').status).toBe('idle');
+    act(() => {
+      result.current.send('t', newHttpRequest(), false);
+    });
+    act(() => {
+      result.current.clear('t');
+    });
+    expect(result.current.runOf('t').status).toBe('sending');
+    f.finish(0, done);
+    await waitFor(() => {
+      expect(result.current.runOf('t').status).toBe('finished');
+    });
+    act(() => {
+      result.current.clear('t');
+    });
+    expect(result.current.runOf('t').status).toBe('idle');
   });
 });
