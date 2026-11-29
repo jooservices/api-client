@@ -3,7 +3,7 @@ import type { RunState } from '../request/run-status.js';
 import type { Engine } from './engine.js';
 import { ErrorPanel } from './error-panel.js';
 import { ResponseActions } from './response-actions.js';
-import { ResponseSummary } from './response-summary.js';
+import { ResponseSummary, type ResponseView } from './response-summary.js';
 import { ResponseTabs } from './response-tabs.js';
 import type { BodyApi } from './use-body.js';
 
@@ -21,6 +21,8 @@ interface ResponsePaneProps {
   readonly onClear: () => void;
   /** Opens the console; without it the Console button of a certificate error stays disabled. */
   readonly onOpenConsole?: (() => void) | undefined;
+  /** Save Response > Save as example; without it the item is listed as unavailable. */
+  readonly onSaveAsExample?: ((response: ResponseView, body: string) => void) | undefined;
 }
 
 function Content({
@@ -33,6 +35,7 @@ function Content({
   requestUrl,
   onClear,
   onOpenConsole,
+  onSaveAsExample,
 }: ResponsePaneProps): ReactNode {
   if (run.status === 'idle') return <p aria-live="polite">Enter the URL and click Send to get a response</p>;
   if (run.status === 'sending')
@@ -43,7 +46,13 @@ function Content({
     return (
       <>
         <ResponseSummary response={outcome.response} />
-        <ResponseActions api={api} requestId={outcome.requestId} response={outcome.response} onClear={onClear} />
+        <ResponseActions
+          api={api}
+          requestId={outcome.requestId}
+          response={outcome.response}
+          onClear={onClear}
+          onSaveAsExample={onSaveAsExample}
+        />
         <ResponseTabs
           api={api}
           requestId={outcome.requestId}

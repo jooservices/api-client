@@ -28,10 +28,12 @@ import {
 } from '@api-client/storage';
 import {
   CollectionService,
+  ExampleService,
   SavedRequestService,
   SqliteActivityLog,
   SqliteDocumentRepository,
   SqliteElementRepository,
+  SqliteExampleRepository,
   SqliteNodeRepository,
   SqliteRequestContentRepository,
   SqliteWorkspaceRepository,
@@ -82,6 +84,7 @@ export function createWorkspaces(env: Env): WorkspaceService {
 export interface CollectionServices {
   readonly tree: CollectionService;
   readonly saved: SavedRequestService;
+  readonly examples: ExampleService;
 }
 
 /** The collections, folders and requests of the workspaces, kept in the same database as the sessions. */
@@ -91,15 +94,12 @@ export function createCollections(env: Env): CollectionServices {
   const activity = new SqliteActivityLog(connection);
   const clock = { now: () => new Date() };
   const ids = { next: () => randomUUID() };
+  const contents = new SqliteRequestContentRepository(connection);
+  const examples = new SqliteExampleRepository(connection);
   return {
     tree: new CollectionService({ nodes, activity, clock, ids }),
-    saved: new SavedRequestService({
-      nodes,
-      contents: new SqliteRequestContentRepository(connection),
-      activity,
-      clock,
-      ids,
-    }),
+    saved: new SavedRequestService({ nodes, contents, examples, activity, clock, ids }),
+    examples: new ExampleService({ nodes, contents, examples, activity, clock, ids }),
   };
 }
 

@@ -16,3 +16,15 @@ export {
   type SortBy,
   type TreeNode,
 } from './tree.js';
+export {
+  BODY_FORMATS,
+  cleanExample,
+  cleanResponse,
+  emptyResponse,
+  formatOf,
+  type BodyFormat,
+  type Example,
+  type ExampleDraft,
+  type ExampleHeader,
+  type ExampleResponse,
+} from './example.js';

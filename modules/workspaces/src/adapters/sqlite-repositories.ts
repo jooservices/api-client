@@ -3,6 +3,7 @@ import type {
   ActivityLog,
   DocumentRepository,
   ElementRepository,
+  ExampleRepository,
   NodeRepository,
   RequestContentRepository,
   StoredRequest,
@@ -10,7 +11,10 @@ import type {
 } from '../application/index.js';
 import type {
   Activity,
+  BodyFormat,
   ElementKind,
+  Example,
+  ExampleHeader,
   Placement,
   TemplateId,
   TreeNode,
@@ -362,5 +366,105 @@ export class SqliteRequestContentRepository implements RequestContentRepository 
          ON CONFLICT (node_id) DO UPDATE SET content = excluded.content`,
       )
       .run(nodeId, content, createdBy);
+  }
+}
+
+interface ExampleRow {
+  id: string;
+  node_id: string;
+  name: string;
+  description: string;
+  request: string;
+  status: number;
+  status_text: string;
+  headers: string;
+  body: string;
+  body_format: string;
+  created_at: string;
+  modified_at: string;
+}
+
+const EXAMPLE_COLUMNS =
+  'id, node_id, name, description, request, status, status_text, headers, body, body_format, created_at, modified_at';
+
+const toExample = (row: ExampleRow): Example => ({
+  id: row.id,
+  requestId: row.node_id,
+  name: row.name,
+  description: row.description,
+  request: row.request,
+  response: {
+    status: row.status,
+    statusText: row.status_text,
+    headers: JSON.parse(row.headers) as ExampleHeader[],
+    body: row.body,
+    format: row.body_format as BodyFormat,
+  },
+  createdAt: row.created_at,
+  modifiedAt: row.modified_at,
+});
+
+export class SqliteExampleRepository implements ExampleRepository {
+  public constructor(private readonly connection: Connection) {}
+
+  public listFor(requestId: string): Example[] {
+    return this.listForMany([requestId]);
+  }
+
+  public listForMany(requestIds: readonly string[]): Example[] {
+    const marks = requestIds.map(() => '?').join(', ');
+    const rows = this.connection
+      .prepare(`SELECT ${EXAMPLE_COLUMNS} FROM request_example WHERE node_id IN (${marks}) ORDER BY created_at, id`)
+      .all(...requestIds) as ExampleRow[];
+    return rows.map(toExample);
+  }
+
+  public find(id: string): Example | undefined {
+    const row = this.connection.prepare(`SELECT ${EXAMPLE_COLUMNS} FROM request_example WHERE id = ?`).get(id) as
+      ExampleRow | undefined;
+    return row === undefined ? undefined : toExample(row);
+  }
+
+  public insert(example: Example): void {
+    this.connection
+      .prepare(`INSERT INTO request_example (${EXAMPLE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(
+        example.id,
+        example.requestId,
+        example.name,
+        example.description,
+        example.request,
+        example.response.status,
+        example.response.statusText,
+        JSON.stringify(example.response.headers),
+        example.response.body,
+        example.response.format,
+        example.createdAt,
+        example.modifiedAt,
+      );
+  }
+
+  public update(example: Example): void {
+    this.connection
+      .prepare(
+        `UPDATE request_example SET name = ?, description = ?, request = ?, status = ?, status_text = ?, headers = ?,
+           body = ?, body_format = ?, modified_at = ? WHERE id = ?`,
+      )
+      .run(
+        example.name,
+        example.description,
+        example.request,
+        example.response.status,
+        example.response.statusText,
+        JSON.stringify(example.response.headers),
+        example.response.body,
+        example.response.format,
+        example.modifiedAt,
+        example.id,
+      );
+  }
+
+  public delete(id: string): void {
+    this.connection.prepare('DELETE FROM request_example WHERE id = ?').run(id);
   }
 }

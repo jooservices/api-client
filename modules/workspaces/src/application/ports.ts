@@ -1,5 +1,6 @@
 import type {
   Activity,
+  Example,
   ElementKind,
   Placement,
   TreeNode,
@@ -75,4 +76,15 @@ export interface RequestContentRepository {
   find(nodeId: string): StoredRequest | undefined;
   /** Inserts the content of a request node or replaces it; the creator is kept when the node already has content. */
   save(nodeId: string, content: string, createdBy: string): void;
+}
+
+export interface ExampleRepository {
+  /** The examples of one request, oldest first. */
+  listFor(requestId: string): Example[];
+  /** The examples of every request in the list, oldest first. */
+  listForMany(requestIds: readonly string[]): Example[];
+  find(id: string): Example | undefined;
+  insert(example: Example): void;
+  update(example: Example): void;
+  delete(id: string): void;
 }

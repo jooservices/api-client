@@ -5,17 +5,15 @@ import {
   CollectionService,
   SavedRequestService,
   SqliteActivityLog,
+  SqliteExampleRepository,
   SqliteNodeRepository,
   SqliteRequestContentRepository,
-  SqliteWorkspaceRepository,
-  SqliteDocumentRepository,
-  SqliteElementRepository,
   WorkspaceError,
-  WorkspaceService,
   childrenOf,
   workspaceMigrations,
   type WorkspaceErrorCode,
 } from './index.js';
+import { workspaceService } from './test-fixtures.js';
 
 const code = (action: () => unknown): WorkspaceErrorCode => {
   try {
@@ -45,14 +43,7 @@ async function setup(): Promise<Fixture> {
   const clock = { now: () => new Date('2026-11-28T10:00:00Z') };
   const ids = { next: () => `id${String((n += 1))}` };
   const activity = new SqliteActivityLog(db.connection);
-  const workspaces = new WorkspaceService({
-    workspaces: new SqliteWorkspaceRepository(db.connection),
-    documents: new SqliteDocumentRepository(db.connection),
-    elements: new SqliteElementRepository(db.connection),
-    activity,
-    clock,
-    ids,
-  });
+  const workspaces = workspaceService(db.connection, activity, clock, ids);
   const workspaceId = workspaces.create('p1', { name: 'Alpha', description: '', template: 'blank' }).id;
   const otherWorkspaceId = workspaces.create('p1', { name: 'Beta', description: '', template: 'blank' }).id;
   const nodes = new SqliteNodeRepository(db.connection);
@@ -61,6 +52,7 @@ async function setup(): Promise<Fixture> {
     saved: new SavedRequestService({
       nodes,
       contents: new SqliteRequestContentRepository(db.connection),
+      examples: new SqliteExampleRepository(db.connection),
       activity,
       clock,
       ids,

@@ -7,7 +7,8 @@ export type WorkspaceErrorCode =
   | 'CONFIRMATION_MISMATCH'
   | 'SAME_WORKSPACE'
   | 'INVALID_PARENT'
-  | 'CYCLE';
+  | 'CYCLE'
+  | 'INVALID_EXAMPLE';
 
 /** A refused workspace operation with a stable code the user interface can map to a message. */
 export class WorkspaceError extends Error {

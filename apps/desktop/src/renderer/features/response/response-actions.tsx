@@ -10,6 +10,8 @@ export interface ResponseActionsProps {
   readonly requestId: string;
   readonly response: ResponseView;
   readonly onClear: () => void;
+  /** Save as example; without it the item is listed as unavailable. */
+  readonly onSaveAsExample?: ((response: ResponseView, body: string) => void) | undefined;
 }
 
 /** The text of the body, read when a copy is asked for; an empty text when the body is gone or too large. */
@@ -37,7 +39,16 @@ export function ResponseActions(props: ResponseActionsProps): ReactNode {
               void props.api.saveBody(props.requestId);
             },
           },
-          { label: 'Save as example', disabled: true },
+          props.onSaveAsExample === undefined
+            ? { label: 'Save as example', disabled: true }
+            : {
+                label: 'Save as example',
+                onSelect: () => {
+                  void bodyText(props).then((body) => {
+                    props.onSaveAsExample?.(response, body);
+                  });
+                },
+              },
         ]}
       >
         Save Response ▾

@@ -8,13 +8,22 @@ import {
   isWithin,
   mayHold,
   renumber,
+  type Example,
   type TreeNode,
 } from '../domain/index.js';
-import type { ActivityLog, Clock, IdGenerator, NodeRepository, RequestContentRepository } from './ports.js';
+import type {
+  ActivityLog,
+  Clock,
+  ExampleRepository,
+  IdGenerator,
+  NodeRepository,
+  RequestContentRepository,
+} from './ports.js';
 
 export interface SavedRequestDependencies {
   readonly nodes: NodeRepository;
   readonly contents: RequestContentRepository;
+  readonly examples: ExampleRepository;
   readonly activity: ActivityLog;
   readonly clock: Clock;
   readonly ids: IdGenerator;
@@ -57,6 +66,7 @@ interface StoredContent {
 interface Removal {
   readonly nodes: readonly TreeNode[];
   readonly contents: ReadonlyMap<string, StoredContent>;
+  readonly examples: readonly Example[];
 }
 
 const UNDO_LIMIT = 20;
@@ -134,13 +144,14 @@ export class SavedRequestService {
       const stored = this.deps.contents.find(item.id);
       if (stored !== undefined) contents.set(item.id, stored);
     }
+    const examples = this.deps.examples.listForMany(subtree.map((item) => item.id));
     this.deps.nodes.delete(id);
     const rest = childrenOf(nodes, node.parentId)
       .filter((sibling) => sibling.id !== id)
       .map((sibling) => sibling.id);
     this.deps.nodes.place(renumber(rest, node.parentId));
     const token = this.deps.ids.next();
-    this.removals.set(token, { nodes: subtree, contents });
+    this.removals.set(token, { nodes: subtree, contents, examples });
     for (const oldest of [...this.removals.keys()].slice(0, Math.max(0, this.removals.size - UNDO_LIMIT))) {
       this.removals.delete(oldest);
     }
@@ -163,6 +174,7 @@ export class SavedRequestService {
     siblings.splice(Math.min(root.position, siblings.length), 0, root.id);
     this.deps.nodes.place(renumber(siblings, root.parentId));
     for (const [nodeId, stored] of removal.contents) this.deps.contents.save(nodeId, stored.content, stored.createdBy);
+    for (const example of removal.examples) this.deps.examples.insert(example);
     this.removals.delete(token);
     this.log(root.workspaceId, `Restored ${root.kind} "${root.name}"`);
     return this.require(root.id);
@@ -222,6 +234,15 @@ export class SavedRequestService {
     this.deps.nodes.insert(node);
     const stored = this.deps.contents.find(source.id);
     if (stored !== undefined) this.deps.contents.save(id, stored.content, stored.createdBy);
+    for (const example of this.deps.examples.listFor(source.id)) {
+      this.deps.examples.insert({
+        ...example,
+        id: this.deps.ids.next(),
+        requestId: id,
+        createdAt: now,
+        modifiedAt: now,
+      });
+    }
     return node;
   }
 

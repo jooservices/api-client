@@ -1,7 +1,9 @@
 import {
   newHttpRequest,
+  parseSavedRequest,
   requestFromSent,
   urlToSend,
+  withName,
   withUrl,
   withVerifyTls,
   type HttpRequest,
@@ -29,6 +31,9 @@ import { useCompact } from './use-compact.js';
 import { useSignOut } from './use-sign-out.js';
 import { requestOfTab, useDrafts } from './use-drafts.js';
 import { unavailableExecution, useExecutions } from './use-executions.js';
+import type { ExamplesApi } from '../features/examples/api.js';
+import type { ResponseView } from '../features/response/response-summary.js';
+import { useExamples } from './use-examples.js';
 import { useSavedRequests, type SavedRequests, type SaveSupport } from './use-saved-requests.js';
 import { useConsoleDrawer } from './use-console-drawer.js';
 import { useShortcuts } from './use-shortcuts.js';
@@ -64,6 +69,8 @@ export interface MainWindowProps {
   readonly history?: HistoryApi;
   /** The console of the requests sent; without it the Console button of the footer does nothing. */
   readonly requestConsole?: ConsoleApi | undefined;
+  /** The examples of saved requests; without it Save as example and the Examples panel are not offered. */
+  readonly examples?: ExamplesApi | undefined;
   /** The workspace requests are sent from and the history is listed for. */
   readonly workspaceId?: string | undefined;
   /** The profile menu of a signed-in profile; without it (a guest) Sign in and Create profile are listed as unavailable. */
@@ -424,6 +431,7 @@ function TabPanel({
   presets,
   chooseFiles,
   responses,
+  onSaveAsExample,
 }: {
   readonly tab: store.Tab;
   readonly request: HttpRequest;
@@ -438,6 +446,7 @@ function TabPanel({
   readonly presets?: PresetsApi | undefined;
   readonly chooseFiles: (multiple: boolean) => Promise<readonly string[]>;
   readonly responses: ResponseSources;
+  readonly onSaveAsExample?: ((response: ResponseView, body: string) => void) | undefined;
 }): ReactNode {
   return (
     <div role="tabpanel" aria-label={tab.title}>
@@ -462,6 +471,7 @@ function TabPanel({
         }}
         onOpenLink={responses.onOpenLink}
         onOpenConsole={responses.onOpenConsole}
+        onSaveAsExample={onSaveAsExample}
       >
         <RequestEditor
           request={request}
@@ -521,6 +531,11 @@ function chooseNewItem(id: string, createCollection: (() => void) | undefined, o
   else openRequest();
 }
 
+/** The request an example is tried with: the request of the example, named after it. */
+function requestOfExample(example: { readonly title: string; readonly request: string }): HttpRequest {
+  return withName(parseSavedRequest(example.request) ?? newHttpRequest(), example.title);
+}
+
 /** The main window: header, sidebar, tabs with their menus and shortcuts, right rail and footer. */
 export function MainWindow({
   banner,
@@ -538,6 +553,7 @@ export function MainWindow({
   onCreateCollection,
   history,
   requestConsole,
+  examples,
   workspaceId,
   account,
   initialLayout,
@@ -592,6 +608,23 @@ export function MainWindow({
       executions.restore(tabId, opened.result);
     });
   };
+  /** Try: the request of an example opens in a new tab, named after the example, and is sent. */
+  const tryExample = (example: { readonly title: string; readonly request: string }): void => {
+    const request = requestOfExample(example);
+    const next = store.openNew(state);
+    apply(() => next);
+    const tabId = String(next.activeId);
+    changeDraft(tabId, request);
+    executions.send(tabId, request, false);
+  };
+  const exampleSupport = useExamples({
+    api: examples,
+    customMethods,
+    onRememberMethod: rememberMethod,
+    presets,
+    chooseFiles: executions.chooseFiles,
+    onTry: tryExample,
+  });
   const menu = menus(state, apply);
   const active = state.tabs.find((tab) => tab.id === state.activeId);
   useShortcuts({
@@ -694,9 +727,12 @@ export function MainWindow({
                 presets={presets}
                 chooseFiles={executions.chooseFiles}
                 responses={responseSources(execution, engine, openLink, requestConsoleDrawer.open)}
+                onSaveAsExample={exampleSupport.saverFor(active, drafts)}
               />
             )}
+            {exampleSupport.notice}
             <DetailsBar saved={saved} tab={active} />
+            {exampleSupport.panel(active)}
             {collectionPage}
             {workspaces}
             {requestConsoleDrawer.drawer(executions.finished)}
