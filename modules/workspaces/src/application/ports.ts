@@ -1,6 +1,8 @@
 import type {
   Activity,
   Example,
+  Change,
+  ElementState,
   ElementKind,
   Placement,
   TreeNode,
@@ -64,6 +66,66 @@ export interface NodeRepository {
   delete(id: string): void;
   /** Applies every placement in one transaction, so the order is never half changed. */
   place(placements: readonly Placement[]): void;
+  /** Inserts the node or replaces every field of the node with that id (used to restore a saved state). */
+  upsert(node: TreeNode): void;
+}
+
+/** One entry of the changelog of a collection: who changed what, and exactly what changed (for revert and undo). */
+export interface ChangelogEntry {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly collectionId: string;
+  readonly at: string;
+  readonly profileName: string;
+  readonly summary: string;
+  /** The entry this one reverted the collection to, when it is a revert. */
+  readonly revertedTo: string | undefined;
+  readonly changes: readonly Change[];
+}
+
+export interface ChangelogRepository {
+  append(entry: ChangelogEntry): void;
+  /** The newest entries of the collection, newest first. */
+  list(collectionId: string, limit: number): ChangelogEntry[];
+  find(id: string): ChangelogEntry | undefined;
+  /** The entries of the collection written after the entry, newest first. */
+  newerThan(collectionId: string, id: string): ChangelogEntry[];
+}
+
+/** The undo record of a change: it says that the entry can be undone with its stored changes (GR-17). */
+export interface UndoRecords {
+  record(entryId: string, at: string): void;
+}
+
+/** The change notice other processes poll to learn that something changed. */
+export interface ChangeNotices {
+  record(entity: string, entityId: string, action: string): void;
+}
+
+/** Runs the work in one write transaction. */
+export interface Transaction {
+  run<T>(work: () => T): T;
+}
+
+/** A deleted collection with everything below it, kept until it is recovered, deleted for good or purged. */
+export interface TrashItem {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly collectionId: string;
+  readonly name: string;
+  readonly deletedAt: string;
+  readonly deletedBy: string;
+  readonly states: readonly ElementState[];
+}
+
+export interface TrashRepository {
+  add(item: TrashItem): void;
+  /** The items of the workspace, newest first. */
+  list(workspaceId: string): TrashItem[];
+  find(id: string): TrashItem | undefined;
+  remove(id: string): void;
+  /** Every item of every workspace, oldest first. */
+  all(): TrashItem[];
 }
 
 /** What a saved request keeps besides its place in the tree: the request itself and who saved it first. */

@@ -2,7 +2,7 @@ import { decryptField, encryptField } from '@api-client/crypto';
 import type { Connection } from '@api-client/storage';
 import type { IdGenerator, MoveRequest, Resolution } from '../application/index.js';
 import { conflicts, splitConflictId, type ClashTable } from './guest-content.js';
-import type { EncryptedColumn } from './scoped-tables.js';
+import { WORKSPACE_SCOPED_TABLES, type EncryptedColumn } from './scoped-tables.js';
 
 export interface MoveEnvironment {
   readonly connection: Connection;
@@ -159,13 +159,7 @@ function mergeWorkspaces(env: MoveEnvironment, guestId: string, workspaceId: str
         'UPDATE collection_node SET position = position + ?, workspace_id = ? WHERE workspace_id = ? AND parent_id IS NULL',
       )
       .run(next, workspaceId, guest.id);
-    for (const table of [
-      'collection_node',
-      'history_entry',
-      'workspace_activity',
-      'workspace_document',
-      'workspace_element',
-    ]) {
+    for (const table of WORKSPACE_SCOPED_TABLES) {
       connection.prepare(`UPDATE ${table} SET workspace_id = ? WHERE workspace_id = ?`).run(workspaceId, guest.id);
     }
     connection.prepare('DELETE FROM workspace WHERE id = ?').run(guest.id);

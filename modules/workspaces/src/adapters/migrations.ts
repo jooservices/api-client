@@ -92,4 +92,38 @@ CREATE INDEX collection_node_level ON collection_node (workspace_id, parent_id, 
 );
 CREATE INDEX request_example_node ON request_example (node_id, created_at, id);`,
   },
+  {
+    version: 204,
+    name: 'changelog',
+    sql: `CREATE TABLE changelog_entry (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT NOT NULL UNIQUE,
+  workspace_id TEXT NOT NULL REFERENCES workspace (id) ON DELETE CASCADE,
+  collection_id TEXT NOT NULL,
+  at TEXT NOT NULL,
+  profile_name TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  reverted_to TEXT,
+  changes TEXT NOT NULL
+);
+CREATE INDEX changelog_entry_collection ON changelog_entry (collection_id, seq);
+CREATE TABLE undo_record (
+  entry_id TEXT PRIMARY KEY REFERENCES changelog_entry (id) ON DELETE CASCADE,
+  recorded_at TEXT NOT NULL
+);`,
+  },
+  {
+    version: 205,
+    name: 'trash',
+    sql: `CREATE TABLE trash_item (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspace (id) ON DELETE CASCADE,
+  collection_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  deleted_at TEXT NOT NULL,
+  deleted_by TEXT NOT NULL,
+  states TEXT NOT NULL
+);
+CREATE INDEX trash_item_workspace ON trash_item (workspace_id, deleted_at);`,
+  },
 ];

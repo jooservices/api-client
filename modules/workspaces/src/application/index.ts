@@ -1,3 +1,11 @@
+export {
+  ChangelogService,
+  parentsFirst,
+  type ChangelogDependencies,
+  type ChangelogView,
+  type ElementChangeView,
+  type TrackScope,
+} from './changelog-service.js';
 export { CollectionService, type CollectionDependencies, type CollectionOverview } from './collection-service.js';
 export { ExampleService, type ExampleDependencies, type ExampleReader, type TryExample } from './example-service.js';
 export {
@@ -10,6 +18,9 @@ export {
 } from './saved-request-service.js';
 export type {
   ActivityLog,
+  ChangelogEntry,
+  ChangelogRepository,
+  ChangeNotices,
   Clock,
   DocumentRepository,
   ElementRepository,
@@ -18,8 +29,13 @@ export type {
   NodeRepository,
   RequestContentRepository,
   StoredRequest,
+  Transaction,
+  TrashItem,
+  TrashRepository,
+  UndoRecords,
   WorkspaceRepository,
 } from './ports.js';
+export { TrashService, type TrashDependencies, type TrashEntry } from './trash-service.js';
 export {
   WorkspaceService,
   type NewWorkspace,

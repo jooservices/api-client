@@ -13,10 +13,12 @@ export const PROFILE_SCOPED_TABLES = [
 
 /** Tables whose rows belong to a workspace; they follow the workspace or are merged into the receiving one. */
 export const WORKSPACE_SCOPED_TABLES = [
+  'changelog_entry',
   'collection_node',
   'history_entry',
   'workspace_activity',
   'workspace_document',
+  'trash_item',
   'workspace_element',
 ] as const;
 
