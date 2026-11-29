@@ -206,6 +206,7 @@ describe('request model', () => {
       persistLastResponse: false,
       headers: [],
       disabledGenerated: [],
+      settings: {},
       body: { schemaVersion: 1, mode: 'none' },
       saved: false,
     });

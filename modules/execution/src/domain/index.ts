@@ -1,5 +1,8 @@
 export {
+  DEFAULT_HTTP_OPTIONS,
   ExecutionError,
+  type HttpOptions,
+  type TlsProtocolName,
   type ErrorKind,
   type ExecutionContext,
   type ExecutionEvent,

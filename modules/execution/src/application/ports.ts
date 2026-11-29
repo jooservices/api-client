@@ -19,6 +19,14 @@ export interface BodySinks {
   open(requestId: string): BodySink;
 }
 
+/** The cookies of the application: the adapter sends the ones that match a URL and stores the ones a response sets. */
+export interface CookieJar {
+  /** The value of the Cookie header for the URL, or undefined when no stored cookie matches. */
+  cookieHeader(url: URL): string | undefined;
+  /** Stores the Set-Cookie header values of a response that came from the URL. */
+  store(url: URL, setCookies: readonly string[]): void;
+}
+
 /** History and the console read results from here (P01-S09, P01-S10). */
 export interface ResultRecorder {
   record(result: ExecutionResult): void;

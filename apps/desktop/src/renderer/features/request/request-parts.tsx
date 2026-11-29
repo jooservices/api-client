@@ -3,9 +3,10 @@ import { useState, type ReactNode } from 'react';
 import { BodyPanel } from './body-panel.js';
 import { HeadersPanel } from './headers-panel.js';
 import { KeyValueTable } from './key-value-table.js';
+import { SettingsPanel } from './settings-panel.js';
 import type { PresetsApi } from './presets-api.js';
 
-type Part = 'params' | 'path' | 'headers' | 'body';
+type Part = 'params' | 'path' | 'headers' | 'body' | 'settings';
 
 export interface RequestPartsProps {
   readonly request: HttpRequest;
@@ -50,6 +51,7 @@ function PartContent({
   presets,
   chooseFiles,
 }: RequestPartsProps & { readonly part: Part }): ReactNode {
+  if (part === 'settings') return <SettingsPanel request={request} edit={edit} />;
   if (part === 'body') {
     return (
       <BodyPanel
@@ -97,6 +99,9 @@ export function RequestParts(props: RequestPartsProps): ReactNode {
             Path Variables
           </Tab>
         ) : null}
+        <Tab part="settings" current={part} onChoose={setPart}>
+          Settings
+        </Tab>
       </div>
       <PartContent {...props} part={part} />
     </>

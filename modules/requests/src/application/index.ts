@@ -2,9 +2,11 @@ export { CustomMethods, type CustomMethodRepository } from './custom-methods.js'
 export {
   NotAvailableError,
   createRequest,
+  settingChange,
   switchRequestType,
   updateRequestDraft,
   type DraftChange,
+  type SettingChange,
 } from './requests.js';
 export {
   History,

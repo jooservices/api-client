@@ -16,6 +16,23 @@ describe('prepareSend', () => {
     expect('timeoutMs' in input).toBe(false);
   });
 
+  it('Given adapter options, when prepared, then they are passed on to the executor', async () => {
+    const http = {
+      httpVersion: 'http2',
+      followRedirects: false,
+      followOriginalMethod: true,
+      followAuthorization: true,
+      removeReferer: true,
+      strictParser: false,
+      useCookieJar: false,
+      serverCipherOrder: true,
+      maxRedirects: 2,
+      disabledTlsProtocols: ['TLSv1'],
+      cipherSuites: ['A'],
+    } as const;
+    expect((await prepareSend({ ...message, http }, io)).http).toEqual(http);
+  });
+
   it('Given a timeout, when prepared, then it is kept', async () => {
     expect((await prepareSend({ ...message, timeoutMs: 5 }, io)).timeoutMs).toBe(5);
   });

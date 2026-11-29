@@ -39,6 +39,40 @@ export interface Timings {
   readonly firstByteMs?: number;
 }
 
+export type TlsProtocolName = 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3';
+
+/** How the HTTP adapter sends one request: version, redirects, parser, cookies and TLS handshake (BR FR-REQ-06). */
+export interface HttpOptions {
+  readonly httpVersion: 'auto' | 'http1' | 'http2';
+  readonly followRedirects: boolean;
+  /** Redirect with the original method instead of GET. */
+  readonly followOriginalMethod: boolean;
+  /** Keep the Authorization header when a redirect goes to another host. */
+  readonly followAuthorization: boolean;
+  readonly removeReferer: boolean;
+  readonly strictParser: boolean;
+  readonly useCookieJar: boolean;
+  readonly serverCipherOrder: boolean;
+  readonly maxRedirects: number;
+  readonly disabledTlsProtocols: readonly TlsProtocolName[];
+  readonly cipherSuites: readonly string[];
+}
+
+/** What a request does when it says nothing: negotiate the version, follow up to 10 redirects, use the cookie jar. */
+export const DEFAULT_HTTP_OPTIONS: HttpOptions = {
+  httpVersion: 'auto',
+  followRedirects: true,
+  followOriginalMethod: false,
+  followAuthorization: false,
+  removeReferer: false,
+  strictParser: true,
+  useCookieJar: true,
+  serverCipherOrder: false,
+  maxRedirects: 10,
+  disabledTlsProtocols: [],
+  cipherSuites: [],
+};
+
 /** What an adapter needs to execute one request. */
 export interface ExecutionContext {
   readonly requestId: string;
@@ -51,6 +85,8 @@ export interface ExecutionContext {
   readonly body?: Uint8Array;
   /** False turns certificate verification off for this request only. */
   readonly verifyTls?: boolean;
+  /** Redirects, cookies, version and TLS handshake; missing options take `DEFAULT_HTTP_OPTIONS`. */
+  readonly http?: Partial<HttpOptions>;
 }
 
 export type ExecutionEvent =

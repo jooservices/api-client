@@ -130,26 +130,6 @@ export function RequestEditor({
             )}
           </div>
           <p role="status">{describeRun(run)}</p>
-          <label>
-            <input
-              type="checkbox"
-              checked={request.encodeUrlAutomatically}
-              onChange={(event) => {
-                edit({ kind: 'encoding', encodeUrlAutomatically: event.target.checked });
-              }}
-            />
-            Encode URL automatically
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={request.verifyTls}
-              onChange={(event) => {
-                edit({ kind: 'verifyTls', verifyTls: event.target.checked });
-              }}
-            />
-            Verify the SSL certificate
-          </label>
           {request.verifyTls ? null : <p role="status">SSL certificate verification is off for this request.</p>}
           <label>
             <input

@@ -1,5 +1,13 @@
 import { NO_BODY, type Body } from './body.js';
 import { assertValidMethod } from './http-method.js';
+import {
+  DEFAULT_REQUEST_SETTINGS,
+  checkSetting,
+  mergeSettings,
+  type SettingName,
+  type SettingValues,
+  type SettingsOverrides,
+} from './request-settings.js';
 import { mergeQuery, replaceQuery, syncPathVariables, type Param, type PathVariable } from './params.js';
 import { encodeUrl, parseUrl, serializeUrl } from './url.js';
 
@@ -28,6 +36,8 @@ export interface HttpRequest {
   readonly headers: readonly Param[];
   /** Lower-case names of generated headers the user switched off. */
   readonly disabledGenerated: readonly string[];
+  /** What this request overrides of the other settings of the Settings tab; the rest follows the defaults. */
+  readonly settings: SettingsOverrides;
   /** The Body tab: none by default. */
   readonly body: Body;
   /** After the first save the protocol is fixed. */
@@ -48,6 +58,7 @@ export function newHttpRequest(): HttpRequest {
     persistLastResponse: false,
     headers: [],
     disabledGenerated: [],
+    settings: {},
     body: NO_BODY,
     saved: false,
   };
@@ -115,6 +126,34 @@ export function withProtocol(request: HttpRequest, protocol: ProtocolType): Http
 
 export function markSaved(request: HttpRequest): HttpRequest {
   return { ...request, saved: true };
+}
+
+/** The settings in effect for this request: its own values over the defaults (the application settings). */
+export function settingsOf(request: HttpRequest, defaults: SettingValues = DEFAULT_REQUEST_SETTINGS): SettingValues {
+  return mergeSettings(defaults, {
+    ...request.settings,
+    encodeUrl: request.encodeUrlAutomatically,
+    verifyTls: request.verifyTls,
+  });
+}
+
+/** Changes one setting of the Settings tab after checking it; `encodeUrl` and `verifyTls` keep their own fields. */
+export function withSetting<N extends SettingName>(
+  request: HttpRequest,
+  name: N,
+  value: SettingValues[N],
+): HttpRequest {
+  const checked = checkSetting(name, value);
+  if (name === 'encodeUrl') return withEncoding(request, checked as boolean);
+  if (name === 'verifyTls') return withVerifyTls(request, checked as boolean);
+  return { ...request, settings: { ...request.settings, [name]: checked } };
+}
+
+/** Takes a setting back to the default: a request override is removed. */
+export function resetSetting(request: HttpRequest, name: SettingName): HttpRequest {
+  if (name === 'encodeUrl') return withEncoding(request, DEFAULT_REQUEST_SETTINGS.encodeUrl);
+  if (name === 'verifyTls') return withVerifyTls(request, DEFAULT_REQUEST_SETTINGS.verifyTls);
+  return { ...request, settings: Object.fromEntries(Object.entries(request.settings).filter(([key]) => key !== name)) };
 }
 
 /** The URL that is sent: encoded per component when "Encode URL automatically" is on. */
