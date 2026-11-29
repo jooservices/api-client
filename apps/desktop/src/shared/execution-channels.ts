@@ -16,6 +16,8 @@ const sendInput = z.object({
   /** Whether the main process adds the Content-Type and the Content-Length of the body (the user did not set them). */
   generated: z.object({ contentType: z.boolean(), contentLength: z.boolean() }).optional(),
   verifyTls: z.boolean().optional(),
+  /** The workspace the request was sent from; the history entry is kept in it. */
+  workspaceId: z.string().optional(),
 });
 
 const network = z.object({
@@ -41,7 +43,8 @@ const timings = z.object({
   firstByteMs: z.number().optional(),
 });
 
-const result = z.object({
+/** The outcome of a send; a history entry that is opened again has the same shape. */
+export const resultSchema = z.object({
   requestId: z.string(),
   outcome: z.enum(['completed', 'cancelled', 'failed']),
   response: z
@@ -61,7 +64,7 @@ const result = z.object({
 });
 
 /** Sends a request; the reply comes when the response is complete, failed or cancelled. */
-export const executionSendChannel = defineChannel('execution.send', sendInput, result);
+export const executionSendChannel = defineChannel('execution.send', sendInput, resultSchema);
 
 /** Cancels a request in flight. */
 export const executionCancelChannel = defineChannel(
@@ -110,5 +113,5 @@ export const executionChannels = [
 export const EXECUTION_EVENT = 'execution.event';
 
 export type SendInputMessage = z.infer<typeof sendInput>;
-export type ExecutionResultMessage = z.infer<typeof result>;
+export type ExecutionResultMessage = z.infer<typeof resultSchema>;
 export type ReadBodyReply = z.infer<(typeof executionReadBodyChannel)['response']>;

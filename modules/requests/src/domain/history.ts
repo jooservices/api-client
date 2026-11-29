@@ -45,13 +45,13 @@ export type StatusClass = '1xx' | '2xx' | '3xx' | '4xx' | '5xx' | 'error';
 
 export interface HistoryFilter {
   /** Matches the URL, case-insensitively. */
-  readonly text?: string;
-  readonly method?: string;
-  readonly statusClass?: StatusClass;
-  readonly protocol?: string;
+  readonly text?: string | undefined;
+  readonly method?: string | undefined;
+  readonly statusClass?: StatusClass | undefined;
+  readonly protocol?: string | undefined;
   /** ISO instants; the range includes both ends. */
-  readonly from?: string;
-  readonly to?: string;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
 }
 
 export interface HistorySettings {

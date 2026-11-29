@@ -13,8 +13,12 @@ import {
 } from '@api-client/profiles';
 import { HeaderPresets } from '@api-client/network';
 import { SqliteHeaderPresetRepository, networkMigrations } from '@api-client/network/adapters';
-import { CustomMethods } from '@api-client/requests';
-import { SqliteCustomMethodRepository, requestMigrations } from '@api-client/requests/adapters';
+import { CustomMethods, History } from '@api-client/requests';
+import {
+  SqliteCustomMethodRepository,
+  SqliteHistoryRepository,
+  requestMigrations,
+} from '@api-client/requests/adapters';
 import {
   defaultDatabasePath,
   migrate,
@@ -42,6 +46,15 @@ const databasePath = (env: Env): string =>
 /** The custom methods of the request builder, kept in the same database as the sessions. */
 export function createCustomMethods(env: Env): CustomMethods {
   return new CustomMethods(new SqliteCustomMethodRepository(openConnection(databasePath(env))));
+}
+
+/** The request history of the profiles, kept in the same database as the sessions. */
+export function createHistory(env: Env): History {
+  return new History({
+    repository: new SqliteHistoryRepository(openConnection(databasePath(env))),
+    clock: { now: () => new Date() },
+    ids: { next: () => randomUUID() },
+  });
 }
 
 /** The header presets of the profiles, kept in the same database as the sessions. */
