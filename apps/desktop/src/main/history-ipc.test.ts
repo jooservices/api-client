@@ -237,6 +237,64 @@ describe('history channels', () => {
     h.dispose();
   });
 
+  describe('comparing with the previous response', () => {
+    const ask = (h: Harness, extra: object = {}): Promise<unknown> =>
+      h.call('history.comparePrevious', {
+        workspaceId: DEFAULT_WORKSPACE,
+        method: 'GET',
+        url: 'https://api.test/items',
+        ...extra,
+      });
+
+    it('Given a request sent twice, when compared, then the summary and the body differences come back', async () => {
+      const h = await harness({ files: { '/tmp/body': '{"a":1}' } });
+      await h.observe(message(), completed({ totalMs: 10, statusCode: 200 }));
+      await h.observe(message(), completed({ totalMs: 25, statusCode: 201, statusMessage: 'Created' }));
+      const compared = (await ask(h)) as {
+        value: {
+          found: boolean;
+          summary: { statusChanged: boolean; deltaMs: number; removedLines: number };
+          body: unknown[];
+        };
+      };
+      expect(compared.value.found).toBe(true);
+      expect(compared.value.summary).toMatchObject({ statusChanged: true, deltaMs: 15, removedLines: 0 });
+      expect(compared.value.body).toHaveLength(3);
+      h.dispose();
+    });
+
+    it('Given volatile headers, when the option is on, then they are listed as differences', async () => {
+      const h = await harness({ files: { '/tmp/body': 'x' } });
+      await h.observe(message(), completed({ headers: [{ name: 'Date', value: 'Mon' }] }));
+      await h.observe(message(), completed({ headers: [{ name: 'Date', value: 'Tue' }] }));
+      const rows = async (extra: object): Promise<string[]> =>
+        ((await ask(h, extra)) as { value: { response: { field: string }[] } }).value.response.map((r) => r.field);
+      expect(await rows({})).not.toContain('Response header date');
+      expect(await rows({ includeVolatile: true })).toContain('Response header date');
+      h.dispose();
+    });
+
+    it('Given no previous response or a previous without a stored body, when compared, then the reason comes back', async () => {
+      const h = await harness({ files: { '/tmp/body': 'x' } });
+      expect(await ask(h)).toEqual({ ok: true, value: { found: false, reason: 'no-previous' } });
+      await h.observe(message(), completed({ sizeBytes: 5_000_000 }));
+      await h.observe(message(), completed());
+      expect(await ask(h)).toEqual({ ok: true, value: { found: false, reason: 'body-not-stored' } });
+      h.dispose();
+    });
+
+    it('Given bodies too long to compare line by line, when compared, then the answer has no body diff and no line counts', async () => {
+      const long = Array.from({ length: 2500 }, (_, i) => String(i)).join('\n');
+      const h = await harness({ files: { '/tmp/body': long } });
+      await h.observe(message(), completed());
+      await h.observe(message(), completed());
+      const compared = (await ask(h)) as { value: { body?: unknown; summary: { removedLines?: number } } };
+      expect(compared.value.body).toBeUndefined();
+      expect(compared.value.summary.removedLines).toBeUndefined();
+      h.dispose();
+    });
+  });
+
   it('Given the settings, when read, saved and saved with invalid limits, then the answers follow', async () => {
     const h = await harness();
     expect(await h.call('history.settings', {})).toEqual({

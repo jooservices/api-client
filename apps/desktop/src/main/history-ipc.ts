@@ -16,6 +16,7 @@ import {
   DEFAULT_WORKSPACE,
   historyClearChannel,
   historyCompareChannel,
+  historyComparePreviousChannel,
   historyDeleteChannel,
   historyListChannel,
   historyOpenChannel,
@@ -160,6 +161,22 @@ export function registerHistoryChannels(
       if (error instanceof HistoryEntryNotFoundError) return Promise.resolve({ found: false as const });
       throw error;
     }
+  });
+  router.register(historyComparePreviousChannel, ({ workspaceId, method, url, includeVolatile }) => {
+    const compared = history.comparePrevious(
+      { profileId: profileId(), workspaceId },
+      { method, url },
+      { includeVolatile: includeVolatile === true },
+    );
+    if (!compared.found) return Promise.resolve({ found: false as const, reason: compared.reason });
+    return Promise.resolve({
+      found: true as const,
+      left: summaryOf(compared.left),
+      right: summaryOf(compared.right),
+      response: compared.response,
+      ...(compared.body === undefined ? {} : { body: compared.body }),
+      summary: compared.summary,
+    });
   });
   router.register(historySettingsChannel, () => Promise.resolve(history.settings(profileId())));
   router.register(historySaveSettingsChannel, (settings) => {

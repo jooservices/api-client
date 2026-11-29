@@ -3,10 +3,13 @@ import {
   HISTORY_BODY_LIMIT,
   assertValidSettings,
   diffLines,
+  diffPrevious,
   diffRequests,
   diffResponses,
   expiredIds,
   type DiffRow,
+  type ResponseDiff,
+  type ResponseDiffOptions,
   type HistoryEntry,
   type HistoryFilter,
   type HistoryOutcome,
@@ -62,6 +65,13 @@ export interface Comparison {
   /** The line diff of the bodies; undefined when a body is not stored or is too long to compare line by line. */
   readonly body: LineDiff[] | undefined;
 }
+
+/** Why there is nothing to compare: no earlier response of the request, or its body was not kept. */
+export type NoPreviousReason = 'no-previous' | 'body-not-stored';
+
+export type PreviousComparison =
+  | ({ readonly found: true; readonly left: HistoryEntry; readonly right: HistoryEntry } & ResponseDiff)
+  | { readonly found: false; readonly reason: NoPreviousReason };
 
 export class HistoryEntryNotFoundError extends Error {
   public constructor() {
@@ -147,6 +157,37 @@ export class History {
       request: diffRequests(left.entry.request, right.entry.request),
       response: diffResponses(left.entry.response, right.entry.response),
       body: leftText === undefined || rightText === undefined ? undefined : diffLines(leftText, rightText),
+    };
+  }
+
+  /**
+   * Compares the latest response of a request (the same method and URL as sent) with the one before it (F-RES-07).
+   * Only entries that kept a response count; when the earlier one has no stored body the reason says so.
+   */
+  public comparePrevious(
+    scope: HistoryScope,
+    request: { readonly method: string; readonly url: string },
+    options: ResponseDiffOptions = {},
+  ): PreviousComparison {
+    const responded = this.deps.repository
+      .list(scope, { method: request.method, text: request.url }, PAGE, 0)
+      .flatMap((entry) =>
+        entry.request.url === request.url && entry.response !== undefined ? [{ entry, response: entry.response }] : [],
+      );
+    const [current, previous] = responded;
+    if (current === undefined || previous === undefined) return { found: false, reason: 'no-previous' };
+    const currentBody = text(this.deps.repository.body(scope.profileId, current.entry.id));
+    const previousBody = text(this.deps.repository.body(scope.profileId, previous.entry.id));
+    if (currentBody === undefined || previousBody === undefined) return { found: false, reason: 'body-not-stored' };
+    return {
+      found: true,
+      left: previous.entry,
+      right: current.entry,
+      ...diffPrevious(
+        { response: previous.response, body: previousBody },
+        { response: current.response, body: currentBody },
+        options,
+      ),
     };
   }
 
