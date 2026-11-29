@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NO_BODY } from '@api-client/requests';
 import { describe, expect, it } from 'vitest';
-import { createHistory, createSession } from './composition.js';
+import { createHistory, createManageProfile, createSession } from './composition.js';
 
 const noKeychain = {
   isAvailable: () => Promise.resolve(false),
@@ -34,5 +34,22 @@ describe('composition', () => {
     expect(first.id).not.toBe(second.id);
     expect(Date.parse(first.sentAt)).toBeGreaterThan(Date.now() - 60_000);
     expect(history.list(scope, {})).toHaveLength(2);
+  });
+
+  it('Given a signed in profile, when it is managed through the composed service, then its own session can be ended with the real clock', async () => {
+    const env = { APICLIENT_DB: join(mkdtempSync(join(tmpdir(), 'apic-composition-')), 'app.db') };
+    const session = await createSession(env, noKeychain);
+    const created = await session.createProfile({
+      displayName: 'Ann',
+      username: 'ann',
+      password: 'correct horse battery',
+      staySignedIn: false,
+    });
+    const id = created.ok ? String(created.snapshot.profile?.id) : '';
+    const manage = createManageProfile(env);
+    const own = String(session.windowSessionId());
+    expect(manage.sessionsOf(id).map((entry) => entry.id)).toEqual([own]);
+    expect(manage.endSession(id, own)).toBe(true);
+    expect(manage.sessionsOf(id)).toEqual([]);
   });
 });

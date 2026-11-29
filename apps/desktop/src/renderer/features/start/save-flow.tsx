@@ -11,7 +11,10 @@ import { SaveProfilePicker, SaveReview } from './save-screens.js';
 export const isSaving = (state: FlowProps['state']): boolean =>
   state.matches({ workbench: 'saveCreate' }) || state.matches({ workbench: 'saveSignIn' });
 
-type SaveFlowProps = FlowProps & { readonly profiles: ProfilesApi; readonly session: SessionApi };
+type SaveFlowProps = Pick<FlowProps, 'state' | 'send'> & {
+  readonly profiles: ProfilesApi;
+  readonly session: SessionApi;
+};
 
 function CreateScreens({ state, send, profiles }: SaveFlowProps): ReactNode {
   const { context } = state;

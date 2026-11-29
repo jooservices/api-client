@@ -22,7 +22,9 @@ import { CollectionPage } from '../collections/collection-page.js';
 import { CollectionsTree } from '../collections/collections-tree.js';
 import { useCollections, type CollectionsActions, type CollectionsState } from '../collections/use-collections.js';
 import type { ProfilesApi } from '../profiles/api.js';
-import { LockScreen } from '../profiles/sign-in-screens.js';
+import type { ManageApi } from '../profiles/manage-api.js';
+import { LockOverlay } from './lock-overlay.js';
+import { SettingsOverlay } from './settings-overlay.js';
 import { SaveOverlay, isSaving } from './save-flow.js';
 import type { WorkspacesApi } from '../workspaces/api.js';
 import { WorkspacesPane } from '../workspaces/workspaces-pane.js';
@@ -135,6 +137,7 @@ export function Workbench({
   collections,
   saved,
   profiles,
+  manage,
   history,
   requestConsole,
   examples,
@@ -144,6 +147,7 @@ export function Workbench({
   /** The examples of saved requests; without it Save as example and the Examples panel are not offered. */
   readonly examples?: ExamplesApi | undefined;
   readonly profiles: ProfilesApi;
+  readonly manage: ManageApi;
   readonly session: SessionApi;
   readonly methods: MethodsApi;
   readonly workspaces: WorkspacesApi;
@@ -167,6 +171,7 @@ export function Workbench({
   const refreshed = useCallback((): void => {
     setChanges((count) => count + 1);
   }, []);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [tree, actions] = useCollections(collections, workspaceId, `${String(profile?.id)}:${String(changes)}`);
   const saveLayout = useCallback(
     (layout: string): void => {
@@ -179,7 +184,10 @@ export function Workbench({
     send({ type: 'LOCK' });
   }, [send]);
   useIdleLock(state.matches({ workbench: 'open' }) ? snapshot.autoLockMinutes : undefined, lock);
-  const account = useAccount({ signedIn, snapshot, session, send, workspaceId, lock });
+  const openSettings = useCallback((): void => {
+    setSettingsOpen(true);
+  }, []);
+  const account = useAccount({ signedIn, snapshot, session, send, workspaceId, lock, openSettings });
   return (
     <>
       <SaveOverlay state={state} send={send} profiles={profiles} session={session} />
@@ -239,18 +247,23 @@ export function Workbench({
           }}
         />
       </div>
-      {locked && profile !== undefined ? (
-        <LockScreen
-          profile={profile}
-          failure={state.context.signInFailure}
-          onSubmit={(password) => {
-            send({ type: 'UNLOCK', password });
-          }}
-          onSignOut={() => {
-            send({ type: 'SIGN_OUT' });
-          }}
-        />
-      ) : null}
+      <SettingsOverlay
+        open={settingsOpen}
+        available={signedIn && !locked}
+        profile={profile}
+        api={manage}
+        onClose={() => {
+          setSettingsOpen(false);
+        }}
+        onSnapshot={(next) => {
+          send({ type: 'SNAPSHOT', snapshot: next });
+        }}
+        onGone={() => {
+          setSettingsOpen(false);
+          send({ type: 'RELOAD' });
+        }}
+      />
+      <LockOverlay locked={locked} profile={profile} failure={state.context.signInFailure} send={send} />
       {state.matches({ workbench: 'closing' }) ? (
         <CloseDialog
           onCancel={() => {

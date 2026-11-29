@@ -1,4 +1,4 @@
-import type { SessionService } from '@api-client/profiles';
+import type { ManageProfile, SessionService } from '@api-client/profiles';
 import type { HeaderPresets } from '@api-client/network';
 import type { CustomMethods, History } from '@api-client/requests';
 import { ConsoleService } from '@api-client/scripting';
@@ -37,6 +37,7 @@ import { registerChangelogChannels } from './changelog-ipc.js';
 import { registerExampleChannels } from './examples-ipc.js';
 import { registerSavedRequestChannels } from './saved-requests-ipc.js';
 import { createConsoleObserver, registerConsoleChannels } from './console-ipc.js';
+import { registerManageProfileChannels, type ArchiveFiles } from './manage-profile-ipc.js';
 import { registerSaveSessionChannels } from './save-session-ipc.js';
 import { registerHomeChannels } from './home-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
@@ -72,6 +73,7 @@ export function registerIpc(
   execution: { readonly executor: ExecutorClient; readonly host: ExecutionHost },
   collections: CollectionServices,
   history: History,
+  account: { readonly manage: ManageProfile; readonly files: ArchiveFiles },
 ): void {
   const router = new Router({
     isTrustedSender: (sender) =>
@@ -125,6 +127,7 @@ export function registerIpc(
   registerExampleChannels(router, collections.examples);
   registerChangelogChannels(router, collections, author);
   registerSaveSessionChannels(router, session);
+  registerManageProfileChannels(router, session, account.manage, account.files);
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();
     setImmediate(() => {

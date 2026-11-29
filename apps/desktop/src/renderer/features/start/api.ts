@@ -27,7 +27,16 @@ import {
 export interface SessionSnapshot {
   readonly state: 'start' | 'guest' | 'signedIn' | 'locked' | 'ending';
   readonly profile?:
-    | { readonly id: string; readonly name: string; readonly isTemporary: boolean; readonly createdAt: string }
+    | {
+        readonly id: string;
+        readonly name: string;
+        readonly isTemporary: boolean;
+        readonly createdAt: string;
+        readonly username?: string | undefined;
+        readonly avatar?: string | undefined;
+        readonly about?: string | undefined;
+        readonly isDefault?: boolean | undefined;
+      }
     | undefined;
   readonly abandoned: number;
   readonly staySignedIn?: boolean | undefined;
