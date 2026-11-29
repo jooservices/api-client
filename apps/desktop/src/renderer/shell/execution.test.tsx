@@ -363,7 +363,8 @@ describe('response in the window', () => {
     // The editor attaches its click handler a moment after the link shows, so the click is repeated until it works.
     await waitFor(
       () => {
-        fireEvent.click(must(document.querySelector('.cm-link')));
+        const link = document.querySelector('.cm-link');
+        if (link !== null) fireEvent.click(link);
         expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
           'https://example.com/next',
         );
