@@ -9,6 +9,7 @@ import {
 import { AppShell, Dialog, Tabs, type MenuItem, MenuButton } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_WORKSPACE } from '../../shared/history-channels.js';
+import type { ConsoleApi } from '../features/console/api.js';
 import type { MethodsApi } from '../features/request/api.js';
 import type { ExecutionApi } from '../features/request/execution-api.js';
 import type { PresetsApi } from '../features/request/presets-api.js';
@@ -29,6 +30,7 @@ import { useSignOut } from './use-sign-out.js';
 import { requestOfTab, useDrafts } from './use-drafts.js';
 import { unavailableExecution, useExecutions } from './use-executions.js';
 import { useSavedRequests, type SavedRequests, type SaveSupport } from './use-saved-requests.js';
+import { useConsoleDrawer } from './use-console-drawer.js';
 import { useShortcuts } from './use-shortcuts.js';
 
 export interface MainWindowProps {
@@ -60,6 +62,8 @@ export interface MainWindowProps {
   readonly onCreateCollection?: () => void;
   /** The request history; without it the History panel of the sidebar stays empty. */
   readonly history?: HistoryApi;
+  /** The console of the requests sent; without it the Console button of the footer does nothing. */
+  readonly requestConsole?: ConsoleApi | undefined;
   /** The workspace requests are sent from and the history is listed for. */
   readonly workspaceId?: string | undefined;
   /** The profile menu of a signed-in profile; without it (a guest) Sign in and Create profile are listed as unavailable. */
@@ -393,6 +397,7 @@ interface ResponseSources {
   readonly api: ExecutionApi;
   readonly engine: Engine;
   readonly onOpenLink: (url: string) => void;
+  readonly onOpenConsole?: (() => void) | undefined;
 }
 
 /** The execution API and the engine of the window, with the defaults of a window that has neither. */
@@ -400,8 +405,9 @@ function responseSources(
   execution: ExecutionApi | undefined,
   engine: Engine | undefined,
   onOpenLink: (url: string) => void,
+  onOpenConsole: (() => void) | undefined,
 ): ResponseSources {
-  return { api: execution ?? unavailableExecution, engine: engine ?? localEngine, onOpenLink };
+  return { api: execution ?? unavailableExecution, engine: engine ?? localEngine, onOpenLink, onOpenConsole };
 }
 
 function TabPanel({
@@ -455,6 +461,7 @@ function TabPanel({
           onSend(false, changed);
         }}
         onOpenLink={responses.onOpenLink}
+        onOpenConsole={responses.onOpenConsole}
       >
         <RequestEditor
           request={request}
@@ -530,6 +537,7 @@ export function MainWindow({
   saving,
   onCreateCollection,
   history,
+  requestConsole,
   workspaceId,
   account,
   initialLayout,
@@ -541,6 +549,7 @@ export function MainWindow({
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [searching, setSearching] = useState(false);
   const [creating, setCreating] = useState(false);
+  const requestConsoleDrawer = useConsoleDrawer(requestConsole);
   const compact = useCompact();
   const apply = (change: (s: store.TabState) => store.TabState): void => {
     setState(change);
@@ -684,12 +693,13 @@ export function MainWindow({
                 }}
                 presets={presets}
                 chooseFiles={executions.chooseFiles}
-                responses={responseSources(execution, engine, openLink)}
+                responses={responseSources(execution, engine, openLink, requestConsoleDrawer.open)}
               />
             )}
             <DetailsBar saved={saved} tab={active} />
             {collectionPage}
             {workspaces}
+            {requestConsoleDrawer.drawer(executions.finished)}
           </>
         }
         rail={<span aria-hidden="true" />}
@@ -705,7 +715,7 @@ export function MainWindow({
             >
               ☰
             </button>
-            <button type="button">Console</button>
+            {requestConsoleDrawer.button}
             <span style={{ flex: 1 }} />
             <span>{sessionLabel}</span>
           </>

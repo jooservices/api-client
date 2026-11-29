@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setCompactViewport } from '../../../../../tests/vitest.setup.js';
+import type { ConsoleApi } from '../features/console/api.js';
 import { MainWindow } from './main-window.js';
 import type { ElementRef } from './tab-store.js';
 
@@ -349,5 +350,31 @@ describe('requests in tabs', () => {
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'New method' }), { key: 'Enter' });
     fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
     expect(screen.getByRole('menuitem', { name: 'LINK' })).toBeTruthy();
+  });
+});
+
+describe('console', () => {
+  const requestConsole: ConsoleApi = {
+    list: () => Promise.resolve({ views: [], dropped: 0 }),
+    raw: () => Promise.resolve(undefined),
+    clear: () => Promise.resolve(),
+  };
+
+  it('Given a window without a console, when rendered, then the Console button of the footer is disabled', () => {
+    render(<MainWindow banner={null} />);
+    expect(screen.getByRole('button', { name: 'Console' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('Given a console, when the Console button of the footer is used, then the drawer opens and closes', async () => {
+    render(<MainWindow banner={null} requestConsole={requestConsole} />);
+    const button = screen.getByRole('button', { name: 'Console' });
+    fireEvent.click(button);
+    expect(await screen.findByRole('region', { name: 'Console' })).toBeTruthy();
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button);
+    expect(screen.queryByRole('region', { name: 'Console' })).toBeNull();
+    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('button', { name: 'Close the console' }));
+    expect(screen.queryByRole('region', { name: 'Console' })).toBeNull();
   });
 });

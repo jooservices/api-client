@@ -18,10 +18,12 @@ export interface ErrorPanelProps {
   /** True while certificate verification is on for the request. */
   readonly verifyTls: boolean;
   readonly onDisableVerification: () => void;
+  /** Opens the console where the request is shown; without it the button is disabled. */
+  readonly onOpenConsole?: (() => void) | undefined;
 }
 
 /** A failed request: the typed error and, for a certificate problem, what it means and what can be done. */
-export function ErrorPanel({ error, verifyTls, onDisableVerification }: ErrorPanelProps): ReactNode {
+export function ErrorPanel({ error, verifyTls, onDisableVerification, onOpenConsole }: ErrorPanelProps): ReactNode {
   return (
     <section aria-label="Error" role="alert">
       <h3>{TITLES[error.kind]}</h3>
@@ -35,7 +37,7 @@ export function ErrorPanel({ error, verifyTls, onDisableVerification }: ErrorPan
             <button type="button" disabled title="Available with settings">
               Settings
             </button>
-            <button type="button" disabled title="Available with the console">
+            <button type="button" disabled={onOpenConsole === undefined} onClick={onOpenConsole}>
               Console
             </button>
           </div>

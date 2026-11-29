@@ -126,6 +126,14 @@ describe('ErrorPanel', () => {
     expect(screen.getByText('Troubleshooting help')).toBeTruthy();
   });
 
+  it('Given a way to open the console, when a certificate error is shown, then its Console button works', () => {
+    const open = vi.fn();
+    const error: ErrorView = { kind: 'tls', message: 'x', code: 'CERT_HAS_EXPIRED' };
+    render(<ErrorPanel error={error} verifyTls={true} onDisableVerification={vi.fn()} onOpenConsole={open} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Console' }));
+    expect(open).toHaveBeenCalledOnce();
+  });
+
   it('Given verification already off, when a certificate error is shown, then the disable action is not offered again', () => {
     render(
       <ErrorPanel error={{ kind: 'tls', message: 'x' }} verifyTls={false} onDisableVerification={() => undefined} />,

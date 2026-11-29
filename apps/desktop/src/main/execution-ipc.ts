@@ -1,4 +1,4 @@
-import { suggestedFileName, type ExecutionEvent, type ExecutionResult } from '@api-client/execution';
+import { suggestedFileName, type ExecutionEvent, type ExecutionResult, type SendInput } from '@api-client/execution';
 import type { Router } from '@api-client/ipc';
 import type { BodyIo } from '@api-client/requests';
 import {
@@ -29,13 +29,16 @@ export interface ExecutionHost extends BodyIo {
 /** Called with every finished send, so that it can be recorded in the history; it must not fail the send. */
 export type SendObserver = (message: SendInputMessage, result: ExecutionResult) => Promise<void>;
 
+/** A send observer that also gets the input as it was sent (with the bytes of the body and every header). */
+export type InputSendObserver = (message: SendInputMessage, result: ExecutionResult, input: SendInput) => Promise<void>;
+
 /** Registers send, cancel and save-body behind the router; bodies stay in the temp folder until they are saved. */
 export function registerExecution(
   router: Router,
   executor: ExecutorClient,
   host: ExecutionHost,
   bodies: ResponseBodies,
-  observe: SendObserver,
+  observe: InputSendObserver,
 ): void {
   router.register(executionSendChannel, async (message) => {
     const prepared = await tryPrepareSend(message, host);
@@ -48,7 +51,7 @@ export function registerExecution(
     const result = await executor.send(input, (event) => {
       host.emit(input.requestId, event);
     });
-    await observe(message, result);
+    await observe(message, result, input);
     if (result.response === undefined) return result as Omit<ExecutionResult, 'response'>;
     const contentType = result.response.headers.find((header) => header.name.toLowerCase() === 'content-type');
     bodies.set(result.requestId, {

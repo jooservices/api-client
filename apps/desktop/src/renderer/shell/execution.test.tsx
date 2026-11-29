@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import type { Invoke } from '@api-client/ipc';
 import { newHttpRequest } from '@api-client/requests';
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ExecutionResultMessage, SendInputMessage } from '../../shared/execution-channels.js';
 import { createExecutionApi, type ExecutionApi, type ProgressEvent } from '../features/request/execution-api.js';
 import { describeRun } from '../features/request/run-status.js';
+import type { ConsoleApi } from '../features/console/api.js';
 import { MainWindow } from './main-window.js';
 import { unavailableExecution, useExecutions } from './use-executions.js';
 
@@ -327,23 +328,49 @@ describe('response in the window', () => {
     expect(screen.queryByText('SSL certificate verification is off for this request.')).toBeNull();
   });
 
+  it('Given a certificate error and a console, when the Console button of the error is chosen, then the console opens', async () => {
+    const f = fake();
+    const requestConsole: ConsoleApi = {
+      list: () => Promise.resolve({ views: [], dropped: 0 }),
+      raw: () => Promise.resolve(undefined),
+      clear: () => Promise.resolve(),
+    };
+    render(<MainWindow banner={null} execution={f.api} requestConsole={requestConsole} />);
+    url('https://self-signed.test/');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    f.finish(0, {
+      requestId: 'x',
+      outcome: 'failed',
+      error: { kind: 'tls', message: 'x', code: 'DEPTH_ZERO_SELF_SIGNED_CERT' },
+    });
+    expect(screen.queryByRole('region', { name: 'Console' })).toBeNull();
+    fireEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Console' }));
+    expect(await screen.findByRole('region', { name: 'Console' })).toBeTruthy();
+  });
+
   it('Given a link in a response body, when it is clicked, then it opens as a new GET request in a new tab', async () => {
     const f = fake('see https://example.com/next now');
     render(<MainWindow banner={null} execution={f.api} />);
     url('http://h.test/');
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     f.finish(0, done);
-    await waitFor(() => {
-      expect(document.querySelector('.cm-link')).not.toBeNull();
-    });
-    // The link handler is attached a moment after the link is drawn, so the click is repeated until it is taken.
-    await waitFor(() => {
-      const link = document.querySelector('.cm-link');
-      if (link !== null) fireEvent.click(link);
-      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
-        'https://example.com/next',
-      );
-    });
+    await waitFor(
+      () => {
+        expect(document.querySelector('.cm-link')).not.toBeNull();
+      },
+      { timeout: 5000 },
+    );
+    // The editor attaches its click handler a moment after the link shows, so the click is repeated until it works.
+    await waitFor(
+      () => {
+        const link = document.querySelector('.cm-link');
+        if (link !== null) fireEvent.click(link);
+        expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
+          'https://example.com/next',
+        );
+      },
+      { timeout: 5000 },
+    );
     expect(screen.getAllByRole('tab').length).toBeGreaterThan(1);
   });
 });

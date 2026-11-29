@@ -12,6 +12,7 @@
     "@api-client/profiles": "workspace:*",
     "@api-client/protocols": "workspace:*",
     "@api-client/requests": "workspace:*",
+    "@api-client/scripting": "workspace:*",
     "@api-client/storage": "workspace:*",
     "@api-client/ui": "workspace:*",
     "@api-client/workspaces": "workspace:*",
