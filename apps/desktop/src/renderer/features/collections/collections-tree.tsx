@@ -1,4 +1,4 @@
-import { Menu, MenuButton, TagChip, VirtualList, methodColor, type MenuItem } from '@api-client/ui';
+import { Menu, MenuButton, TagChip, Toast, VirtualList, methodColor, type MenuItem } from '@api-client/ui';
 import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { statusLabel } from '../../../shared/collection-channels.js';
 import type { NodeView } from './api.js';
@@ -324,27 +324,21 @@ function handleKey(event: KeyboardEvent, row: Row, context: KeyContext): boolean
   return command !== undefined;
 }
 
-/** The note after a delete with the button that puts the item back. */
-function UndoBar({
+/** The note after a delete: it offers Undo for 8 seconds. */
+function UndoNote({
   undo,
-  onUndo,
+  actions,
 }: {
-  readonly undo: CollectionsState['undo'];
-  readonly onUndo: (token: string) => void;
+  readonly undo: { readonly token: string; readonly name: string };
+  readonly actions: CollectionsActions;
 }): ReactNode {
-  if (undo === undefined) return null;
   return (
-    <p role="status">
-      Deleted "{undo.name}".{' '}
-      <button
-        type="button"
-        onClick={() => {
-          onUndo(undo.token);
-        }}
-      >
-        Undo
-      </button>
-    </p>
+    <Toast
+      message={`Deleted "${undo.name}".`}
+      actionLabel="Undo"
+      onAction={() => void actions.undoDelete(undo.token)}
+      onDismiss={actions.dismissUndo}
+    />
   );
 }
 
@@ -401,7 +395,7 @@ export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTr
       </div>
       <TagFilter tags={allTags(state.nodes)} selected={state.tagFilter} actions={actions} />
       {state.message === '' ? null : <p role="alert">{state.message}</p>}
-      <UndoBar undo={state.undo} onUndo={(token) => void actions.undoDelete(token)} />
+      {state.undo === undefined ? null : <UndoNote undo={state.undo} actions={actions} />}
       {rows.length === 0 ? (
         <p>Nothing here yet.</p>
       ) : (

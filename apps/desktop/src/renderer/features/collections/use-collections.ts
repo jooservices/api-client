@@ -31,6 +31,8 @@ export interface CollectionsActions {
   readonly rename: (id: string, name: string) => Promise<void>;
   readonly remove: (id: string) => Promise<void>;
   readonly undoDelete: (token: string) => Promise<void>;
+  /** Ends the offer to undo, when the time is over. */
+  readonly dismissUndo: () => void;
   readonly copy: (id: string) => void;
   /** Pastes the clipboard into the container; `asCopy` always names the pasted items "Name copy". */
   readonly paste: (parentId: string, asCopy: boolean) => Promise<void>;
@@ -176,6 +178,9 @@ export function useCollections(
         await reload();
         if (id === selectedId) await show(undefined);
         else await refreshOpen();
+      },
+      dismissUndo: () => {
+        setUndo(undefined);
       },
       undoDelete: async (token) => {
         const result = await api.undo(token);
