@@ -395,6 +395,8 @@ describe('ResponseLayout', () => {
         verifyTls={extra.verifyTls ?? true}
         onDisableVerification={extra.onDisable ?? vi.fn()}
         onOpenLink={vi.fn()}
+        requestUrl="https://example.com/a/b"
+        onClear={vi.fn()}
       >
         <p>request builder</p>
       </ResponseLayout>,

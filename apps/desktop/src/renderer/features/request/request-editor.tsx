@@ -151,6 +151,16 @@ export function RequestEditor({
             Verify the SSL certificate
           </label>
           {request.verifyTls ? null : <p role="status">SSL certificate verification is off for this request.</p>}
+          <label>
+            <input
+              type="checkbox"
+              checked={request.persistLastResponse}
+              onChange={(event) => {
+                edit({ kind: 'persistLastResponse', persistLastResponse: event.target.checked });
+              }}
+            />
+            Save the last response with the request
+          </label>
           <RequestParts request={request} edit={edit} presets={presets} chooseFiles={chooseFiles} />
         </>
       ) : (

@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import type { RunState } from '../request/run-status.js';
-import { BodyPanel } from './body-panel.js';
 import type { Engine } from './engine.js';
 import { ErrorPanel } from './error-panel.js';
+import { ResponseActions } from './response-actions.js';
 import { ResponseSummary } from './response-summary.js';
+import { ResponseTabs } from './response-tabs.js';
 import type { BodyApi } from './use-body.js';
 
 interface ResponsePaneProps {
@@ -14,9 +15,22 @@ interface ResponsePaneProps {
   readonly verifyTls: boolean;
   readonly onDisableVerification: () => void;
   readonly onOpenLink: (url: string) => void;
+  /** The address that was requested: the default domain and path of the response cookies. */
+  readonly requestUrl: string;
+  /** Empties the response pane of the tab. */
+  readonly onClear: () => void;
 }
 
-function Content({ run, api, engine, verifyTls, onDisableVerification, onOpenLink }: ResponsePaneProps): ReactNode {
+function Content({
+  run,
+  api,
+  engine,
+  verifyTls,
+  onDisableVerification,
+  onOpenLink,
+  requestUrl,
+  onClear,
+}: ResponsePaneProps): ReactNode {
   if (run.status === 'idle') return <p aria-live="polite">Enter the URL and click Send to get a response</p>;
   if (run.status === 'sending')
     return <p aria-live="polite">{run.receiving === undefined ? 'Sending…' : `Receiving ${run.receiving}…`}</p>;
@@ -26,12 +40,14 @@ function Content({ run, api, engine, verifyTls, onDisableVerification, onOpenLin
     return (
       <>
         <ResponseSummary response={outcome.response} />
-        <BodyPanel
+        <ResponseActions api={api} requestId={outcome.requestId} response={outcome.response} onClear={onClear} />
+        <ResponseTabs
           api={api}
           requestId={outcome.requestId}
           response={outcome.response}
           engine={engine}
           onOpenLink={onOpenLink}
+          requestUrl={requestUrl}
         />
       </>
     );

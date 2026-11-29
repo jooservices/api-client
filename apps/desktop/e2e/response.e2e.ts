@@ -101,7 +101,7 @@ test('Given a JSON body, when it is filtered with a JSONPath, then only the resu
     await page.getByRole('button', { name: 'Apply filter' }).click();
     await expect(viewer(page)).not.toContainText('"other"');
     await expect(viewer(page)).toContainText('"bar"');
-    await page.getByRole('button', { name: 'Clear' }).click();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
     await expect(viewer(page)).toContainText('"other"');
   });
 });
