@@ -6,3 +6,10 @@ export {
   type PresetHeader,
   type PresetProblem,
 } from './header-preset.js';
+export {
+  cookiesOfResponse,
+  defaultCookiePath,
+  parseSetCookie,
+  type CookieDefaults,
+  type ResponseCookie,
+} from './set-cookie.js';

@@ -131,7 +131,9 @@ export class HttpAdapter implements ProtocolAdapter {
         statusCode: Number(response.statusCode),
         statusMessage: String(response.statusMessage),
         httpVersion: response.httpVersion,
-        headers: maskSensitiveHeaders(headersOf(response)),
+        // The response is the user's own: its Headers and Cookies tabs show real values. Only what the request sent
+        // (Authorization, Cookie) is masked in events.
+        headers: headersOf(response),
         firstByteMs: Math.round(performance.now() - started),
         network: networkOf(response),
       });
