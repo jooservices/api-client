@@ -1,7 +1,7 @@
 import type { SessionService } from '@api-client/profiles';
 import type { HeaderPresets } from '@api-client/network';
 import type { CustomMethods, History } from '@api-client/requests';
-import type { CollectionService, WorkspaceService } from '@api-client/workspaces';
+import type { WorkspaceService } from '@api-client/workspaces';
 import { Router } from '@api-client/ipc';
 import { sqliteVersion } from '@api-client/storage';
 import { app, ipcMain } from 'electron';
@@ -30,7 +30,9 @@ import {
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { registerNetworkChannels } from './network-ipc.js';
+import type { CollectionServices } from './composition.js';
 import { registerCollectionChannels } from './collections-ipc.js';
+import { registerSavedRequestChannels } from './saved-requests-ipc.js';
 import { registerSaveSessionChannels } from './save-session-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
@@ -63,7 +65,7 @@ export function registerIpc(
   workspaces: WorkspaceService,
   presets: HeaderPresets,
   execution: { readonly executor: ExecutorClient; readonly host: ExecutionHost },
-  collections: CollectionService,
+  collections: CollectionServices,
   history: History,
 ): void {
   const router = new Router({
@@ -110,7 +112,8 @@ export function registerIpc(
     createSendObserver(history, profile, execution.host),
   );
   registerHistoryChannels(router, history, profile, bodies, execution.host);
-  registerCollectionChannels(router, collections);
+  registerCollectionChannels(router, collections.tree);
+  registerSavedRequestChannels(router, collections.saved, () => session.snapshot().profile?.name ?? 'Guest');
   registerSaveSessionChannels(router, session);
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();

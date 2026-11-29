@@ -1,31 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { rows } from './database.js';
-import { exit, killAll, launch } from './launch.js';
+import { guest, menuOf, newCollection } from './collections-helpers.js';
+import { exit, killAll } from './launch.js';
 
 test.afterEach(killAll);
-
-async function guest(): Promise<Awaited<ReturnType<typeof launch>>> {
-  const launched = await launch();
-  await launched.page.getByRole('button', { name: 'Continue as guest' }).click();
-  await expect(launched.page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
-  return launched;
-}
-
-async function newCollection(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name: 'New collection' }).click();
-  const field = page.getByRole('textbox', { name: 'Name of New Collection' });
-  await field.fill(name);
-  await field.press('Enter');
-  await expect(page.getByRole('region', { name: `Collection ${name}` })).toBeVisible();
-}
-
-async function menuOf(page: Page, name: string): Promise<ReturnType<Page['getByRole']>> {
-  await page
-    .getByRole('treeitem', { name: new RegExp(name) })
-    .first()
-    .press('ContextMenu');
-  return page.getByRole('menu', { name: `Actions for ${name}` });
-}
 
 test('Given New collection, when a name is typed inline, then the collection opens with its tabs and an empty collection offers Add a request', async () => {
   const { app, page, databasePath } = await guest();

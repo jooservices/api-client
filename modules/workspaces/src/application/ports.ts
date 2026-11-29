@@ -57,10 +57,22 @@ export interface NodeRepository {
   list(workspaceId: string): TreeNode[];
   find(id: string): TreeNode | undefined;
   insert(node: TreeNode): void;
-  /** Changes name, description and modification time. */
+  /** Changes name, description, method and modification time. */
   update(node: TreeNode): void;
   /** Deletes the node and everything below it. */
   delete(id: string): void;
   /** Applies every placement in one transaction, so the order is never half changed. */
   place(placements: readonly Placement[]): void;
+}
+
+/** What a saved request keeps besides its place in the tree: the request itself and who saved it first. */
+export interface StoredRequest {
+  readonly content: string;
+  readonly createdBy: string;
+}
+
+export interface RequestContentRepository {
+  find(nodeId: string): StoredRequest | undefined;
+  /** Inserts the content of a request node or replaces it; the creator is kept when the node already has content. */
+  save(nodeId: string, content: string, createdBy: string): void;
 }

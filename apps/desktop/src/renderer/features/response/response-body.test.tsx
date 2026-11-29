@@ -251,8 +251,11 @@ describe('BodyPanel', () => {
     await waitFor(() => {
       expect(document.querySelector('.cm-link')).not.toBeNull();
     });
-    fireEvent.click(first('.cm-link'));
-    expect(open).toHaveBeenCalledWith('https://example.com/x');
+    // The link handler is attached a moment after the link is drawn, so the click is repeated until it is taken.
+    await waitFor(() => {
+      fireEvent.click(first('.cm-link'));
+      expect(open).toHaveBeenCalledWith('https://example.com/x');
+    });
   });
 
   it('Given the Preview view, when chosen, then the preview replaces the viewer', async () => {

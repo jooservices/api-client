@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { newHttpRequest, withName } from '@api-client/requests';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app.js';
 import type { SessionSnapshot } from './features/start/api.js';
@@ -324,7 +324,7 @@ describe('sign out', () => {
     render(<App bridge={f.bridge} />);
     await screen.findByRole('tab', { name: /Edited/ });
     choose('Sign out');
-    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Save' }));
     await screen.findByRole('button', { name: 'Continue as guest' });
     const saved = f.requests.filter(([channel]) => channel === 'session.saveLayout').at(-1)?.[1] as { layout: string };
     expect((JSON.parse(saved.layout) as { tabs: object[] }).tabs[0]).toMatchObject({ title: 'Edited', dirty: true });
@@ -452,10 +452,13 @@ describe('layout of the profile', () => {
     expect(await screen.findByRole('tab', { name: /Untitled Request/ })).toBeTruthy();
   });
 
-  it('Given an edit in a tab, when a short pause passes, then the tabs are saved once for the next sign-in', async () => {
+  it('Given an edit in a tab, when the window loses the focus, then the tabs are saved for the next sign-in', async () => {
     const f = fake(signedIn({ layout: layoutOf(draftTab('Edited')) }), withProfiles());
     render(<App bridge={f.bridge} />);
     await screen.findByRole('tab', { name: /Edited/ });
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
     await waitFor(() => {
       expect(f.calls).toContain('session.saveLayout');
     });

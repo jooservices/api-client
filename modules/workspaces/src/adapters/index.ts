@@ -4,5 +4,6 @@ export {
   SqliteDocumentRepository,
   SqliteElementRepository,
   SqliteNodeRepository,
+  SqliteRequestContentRepository,
   SqliteWorkspaceRepository,
 } from './sqlite-repositories.js';

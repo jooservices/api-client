@@ -14,7 +14,7 @@ const KEY_MOVES: Readonly<Record<string, KeyMove>> = {
   ArrowRight: 'in',
 };
 
-function rowMenu(node: NodeView, actions: CollectionsActions, close: () => void): MenuItem[] {
+function rowMenu(node: NodeView, actions: CollectionsActions, hasClipboard: boolean, close: () => void): MenuItem[] {
   const item = (label: string, run: () => void): MenuItem => ({
     label,
     onSelect: () => {
@@ -29,6 +29,20 @@ function rowMenu(node: NodeView, actions: CollectionsActions, close: () => void)
     item('Rename', () => {
       actions.startRename(node.id);
     }),
+    item('Copy', () => {
+      actions.copy(node.id);
+    }),
+    ...(container
+      ? hasClipboard
+        ? [
+            item('Paste', () => void actions.paste(node.id, false)),
+            item('Paste as copy', () => void actions.paste(node.id, true)),
+          ]
+        : [
+            { label: 'Paste', disabled: true as const },
+            { label: 'Paste as copy', disabled: true as const },
+          ]
+      : []),
     item('Duplicate', () => void actions.duplicate(node.id)),
     item('Delete', () => void actions.remove(node.id)),
   ];
@@ -78,7 +92,7 @@ interface RowProps {
   readonly focusable: boolean;
   readonly onDragStart: (node: NodeView) => void;
   readonly onMenu: (node: NodeView) => void;
-  readonly onDrop: (over: NodeView, position: DropPosition) => void;
+  readonly onDrop: (over: NodeView, position: DropPosition, copy: boolean) => void;
   readonly onKey: (event: KeyboardEvent, row: Row) => void;
   readonly onOpenRequest: (node: NodeView) => void;
 }
@@ -133,7 +147,7 @@ function TreeRow({
       }}
       onDragStart={(event) => {
         onDragStart(node);
-        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.effectAllowed = 'copyMove';
         event.dataTransfer.setData('text/plain', node.id);
       }}
       onDragOver={(event) => {
@@ -141,7 +155,7 @@ function TreeRow({
       }}
       onDrop={(event) => {
         event.preventDefault();
-        onDrop(node, positionOf(event, container));
+        onDrop(node, positionOf(event, container), event.ctrlKey || event.metaKey);
       }}
       onKeyDown={(event) => {
         if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
@@ -195,6 +209,23 @@ interface KeyContext {
   readonly onOpenRequest: (node: NodeView) => void;
 }
 
+/** Ctrl/Cmd+C copies the node; Ctrl/Cmd+V pastes the clipboard into it (into its parent for a request). */
+function handleClipboardKey(
+  event: KeyboardEvent,
+  node: NodeView,
+  state: CollectionsState,
+  actions: CollectionsActions,
+): boolean {
+  if (!event.ctrlKey && !event.metaKey) return false;
+  if (event.key === 'c') {
+    actions.copy(node.id);
+    return true;
+  }
+  if (event.key !== 'v') return false;
+  if (state.clipboard.length > 0) void actions.paste(node.kind === 'request' ? String(node.parentId) : node.id, false);
+  return true;
+}
+
 /** Alt + arrow moves the node; the arrows alone move the focus and open or close levels; F2, Delete and Enter act. */
 function handleKey(event: KeyboardEvent, row: Row, context: KeyContext): boolean {
   const { state, actions, focusIndex, focusRow, onOpenRequest } = context;
@@ -205,6 +236,7 @@ function handleKey(event: KeyboardEvent, row: Row, context: KeyContext): boolean
     if (target !== undefined) void actions.move(node.id, target);
     return true;
   }
+  if (handleClipboardKey(event, node, state, actions)) return true;
   const commands: Readonly<Record<string, () => void>> = {
     ArrowDown: () => {
       focusRow(focusIndex + 1);
@@ -230,6 +262,30 @@ function handleKey(event: KeyboardEvent, row: Row, context: KeyContext): boolean
   const command = commands[event.key];
   command?.();
   return command !== undefined;
+}
+
+/** The note after a delete with the button that puts the item back. */
+function UndoBar({
+  undo,
+  onUndo,
+}: {
+  readonly undo: CollectionsState['undo'];
+  readonly onUndo: (token: string) => void;
+}): ReactNode {
+  if (undo === undefined) return null;
+  return (
+    <p role="status">
+      Deleted "{undo.name}".{' '}
+      <button
+        type="button"
+        onClick={() => {
+          onUndo(undo.token);
+        }}
+      >
+        Undo
+      </button>
+    </p>
+  );
 }
 
 export interface CollectionsTreeProps {
@@ -284,6 +340,7 @@ export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTr
         </MenuButton>
       </div>
       {state.message === '' ? null : <p role="alert">{state.message}</p>}
+      <UndoBar undo={state.undo} onUndo={(token) => void actions.undoDelete(token)} />
       {rows.length === 0 ? (
         <p>Nothing here yet.</p>
       ) : (
@@ -307,11 +364,13 @@ export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTr
               onOpenRequest={onOpenRequest}
               onKey={onKey}
               onMenu={setMenuNode}
-              onDrop={(over, position) => {
+              onDrop={(over, position, copy) => {
                 const dragged = dragging.current;
                 dragging.current = undefined;
                 if (dragged === undefined || dragged.id === over.id) return;
-                void actions.move(dragged.id, dropTarget(state.nodes, dragged, over, position));
+                const target = dropTarget(state.nodes, dragged, over, position);
+                if (!copy) void actions.move(dragged.id, target);
+                else if (target.parentId !== undefined) void actions.copyInto(dragged.id, target.parentId);
               }}
             />
           )}
@@ -320,7 +379,7 @@ export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTr
       {menuNode === undefined ? null : (
         <Menu
           label={`Actions for ${menuNode.name}`}
-          items={rowMenu(menuNode, actions, () => {
+          items={rowMenu(menuNode, actions, state.clipboard.length > 0, () => {
             setMenuNode(undefined);
           })}
           onClose={() => {

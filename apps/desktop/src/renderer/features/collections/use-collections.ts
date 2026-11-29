@@ -11,6 +11,10 @@ export interface CollectionsState {
   readonly overview: OverviewView | undefined;
   /** The message of the last refused operation, empty when there is none. */
   readonly message: string;
+  /** The ids that Copy put on the clipboard of the sidebar. */
+  readonly clipboard: readonly string[];
+  /** The last delete, which can still be undone. */
+  readonly undo: { readonly token: string; readonly name: string } | undefined;
 }
 
 export interface CollectionsActions {
@@ -24,6 +28,16 @@ export interface CollectionsActions {
   readonly cancelRename: () => void;
   readonly rename: (id: string, name: string) => Promise<void>;
   readonly remove: (id: string) => Promise<void>;
+  readonly undoDelete: (token: string) => Promise<void>;
+  readonly copy: (id: string) => void;
+  /** Pastes the clipboard into the container; `asCopy` always names the pasted items "Name copy". */
+  readonly paste: (parentId: string, asCopy: boolean) => Promise<void>;
+  /** Ctrl/Cmd+drag: copies the element into the container. */
+  readonly copyInto: (id: string, parentId: string) => Promise<void>;
+  /** Reloads the tree, selects the node and opens every level above it, so that it is visible. */
+  readonly reveal: (id: string) => Promise<void>;
+  /** Creates a collection (no parent) or a folder from the save dialog; answers the new id. */
+  readonly createContainer: (parentId: string | undefined, name: string) => Promise<string | undefined>;
   readonly duplicate: (id: string) => Promise<void>;
   readonly move: (id: string, target: Target) => Promise<void>;
   readonly sort: (parentId: string | undefined, by: 'name' | 'method') => Promise<void>;
@@ -47,6 +61,8 @@ export function useCollections(
   const [renamingId, setRenamingId] = useState<string | undefined>(undefined);
   const [overview, setOverview] = useState<OverviewView | undefined>(undefined);
   const [message, setMessage] = useState('');
+  const [clipboard, setClipboard] = useState<readonly string[]>([]);
+  const [undo, setUndo] = useState<CollectionsState['undo']>(undefined);
 
   const reload = useCallback(async (): Promise<void> => {
     setNodes(workspaceId === undefined ? [] : await api.tree(workspaceId));
@@ -142,10 +158,72 @@ export function useCollections(
         await change({ action: 'rename', id, name });
       },
       remove: async (id) => {
-        if (await run(api.change({ action: 'delete', id }))) {
-          if (id === selectedId) await show(undefined);
-          else await refreshOpen();
+        const result = await api.remove(id);
+        if (!result.ok) {
+          setMessage(result.message);
+          return;
         }
+        setMessage('');
+        setUndo({ token: result.value.token, name: result.value.name });
+        await reload();
+        if (id === selectedId) await show(undefined);
+        else await refreshOpen();
+      },
+      undoDelete: async (token) => {
+        const result = await api.undo(token);
+        setUndo(undefined);
+        if (!result.ok) {
+          setMessage(result.message);
+          return;
+        }
+        await reload();
+        await refreshOpen();
+      },
+      copy: (id) => {
+        setClipboard([id]);
+      },
+      paste: async (parentId, asCopy) => {
+        const result = await api.copy(clipboard, parentId, asCopy);
+        if (!result.ok) {
+          setMessage(result.message);
+          return;
+        }
+        setMessage('');
+        setExpanded((current) => new Set([...current, parentId]));
+        await reload();
+        await refreshOpen();
+      },
+      copyInto: async (id, parentId) => {
+        const result = await api.copy([id], parentId, false);
+        if (!result.ok) {
+          setMessage(result.message);
+          return;
+        }
+        setMessage('');
+        setExpanded((current) => new Set([...current, parentId]));
+        await reload();
+      },
+      reveal: async (id) => {
+        const fresh = workspaceId === undefined ? [] : await api.tree(workspaceId);
+        setNodes(fresh);
+        const ancestors: string[] = [];
+        const byId = new Map(fresh.map((node) => [node.id, node]));
+        for (let at = byId.get(id)?.parentId; at !== undefined; at = byId.get(at)?.parentId) ancestors.push(at);
+        setExpanded((current) => new Set([...current, ...ancestors]));
+        await show(id);
+      },
+      createContainer: async (parentId, name) => {
+        if (parentId === undefined && workspaceId === undefined) return undefined;
+        const result =
+          parentId === undefined
+            ? await api.create(String(workspaceId), name)
+            : await api.change({ action: 'addFolder', parentId, name });
+        if (!result.ok) {
+          setMessage(result.message);
+          return undefined;
+        }
+        await reload();
+        return result.value.id;
       },
       duplicate: async (id) => {
         await run(api.change({ action: 'duplicate', id }));
@@ -166,7 +244,7 @@ export function useCollections(
         await change({ action: 'description', id, description });
       },
     }),
-    [api, change, nodes, refreshOpen, run, selectedId, show, workspaceId],
+    [api, change, clipboard, nodes, refreshOpen, reload, run, selectedId, show, workspaceId],
   );
-  return [{ nodes, expanded, selectedId, renamingId, overview, message }, actions];
+  return [{ nodes, expanded, selectedId, renamingId, overview, message, clipboard, undo }, actions];
 }

@@ -28,10 +28,12 @@ import {
 } from '@api-client/storage';
 import {
   CollectionService,
+  SavedRequestService,
   SqliteActivityLog,
   SqliteDocumentRepository,
   SqliteElementRepository,
   SqliteNodeRepository,
+  SqliteRequestContentRepository,
   SqliteWorkspaceRepository,
   WorkspaceService,
   workspaceMigrations,
@@ -77,15 +79,28 @@ export function createWorkspaces(env: Env): WorkspaceService {
   });
 }
 
+export interface CollectionServices {
+  readonly tree: CollectionService;
+  readonly saved: SavedRequestService;
+}
+
 /** The collections, folders and requests of the workspaces, kept in the same database as the sessions. */
-export function createCollections(env: Env): CollectionService {
+export function createCollections(env: Env): CollectionServices {
   const connection = openConnection(databasePath(env));
-  return new CollectionService({
-    nodes: new SqliteNodeRepository(connection),
-    activity: new SqliteActivityLog(connection),
-    clock: { now: () => new Date() },
-    ids: { next: () => randomUUID() },
-  });
+  const nodes = new SqliteNodeRepository(connection);
+  const activity = new SqliteActivityLog(connection);
+  const clock = { now: () => new Date() };
+  const ids = { next: () => randomUUID() };
+  return {
+    tree: new CollectionService({ nodes, activity, clock, ids }),
+    saved: new SavedRequestService({
+      nodes,
+      contents: new SqliteRequestContentRepository(connection),
+      activity,
+      clock,
+      ids,
+    }),
+  };
 }
 
 /** Opens the application database, applies the migrations and builds the session service. */

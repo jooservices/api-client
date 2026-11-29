@@ -6,6 +6,7 @@ import { networkChannels } from './network-channels.js';
 import { profileChannels, sessionSchema as session } from './profile-channels.js';
 import { collectionChannels } from './collection-channels.js';
 import { requestChannels } from './request-channels.js';
+import { savedRequestChannels } from './saved-request-channels.js';
 import { workspaceChannels } from './workspace-channels.js';
 
 const versions = z.object({
@@ -39,6 +40,7 @@ export const channels = [
   ...networkChannels,
   ...collectionChannels,
   ...historyChannels,
+  ...savedRequestChannels,
 ] as const;
 
 /** Sent by the main process when the user tries to close a window that has a guest session. */
