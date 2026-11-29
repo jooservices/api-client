@@ -159,7 +159,13 @@ function mergeWorkspaces(env: MoveEnvironment, guestId: string, workspaceId: str
         'UPDATE collection_node SET position = position + ?, workspace_id = ? WHERE workspace_id = ? AND parent_id IS NULL',
       )
       .run(next, workspaceId, guest.id);
-    for (const table of ['collection_node', 'workspace_activity', 'workspace_document', 'workspace_element']) {
+    for (const table of [
+      'collection_node',
+      'history_entry',
+      'workspace_activity',
+      'workspace_document',
+      'workspace_element',
+    ]) {
       connection.prepare(`UPDATE ${table} SET workspace_id = ? WHERE workspace_id = ?`).run(workspaceId, guest.id);
     }
     connection.prepare('DELETE FROM workspace WHERE id = ?').run(guest.id);
@@ -185,5 +191,10 @@ export function moveGuestSession(env: MoveEnvironment, request: MoveRequest): vo
   }
   connection.prepare('UPDATE header_preset SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
   connection.prepare('UPDATE OR IGNORE custom_method SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
+  connection.prepare('UPDATE history_entry SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
+  // The history settings of the receiving profile win over those of the guest session.
+  connection
+    .prepare('UPDATE OR IGNORE history_setting SET profile_id = ? WHERE profile_id = ?')
+    .run(profileId, guestId);
   connection.prepare('DELETE FROM profile WHERE id = ? AND is_temporary = 1').run(guestId);
 }

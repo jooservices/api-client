@@ -2,6 +2,7 @@ import { bodyHeaderInfo, resolveHeaders, urlToSend, type HttpRequest } from '@ap
 import { useEffect, useRef, useState } from 'react';
 import type { ExecutionApi } from '../features/request/execution-api.js';
 import { IDLE, type RunState } from '../features/request/run-status.js';
+import type { ExecutionResultMessage } from '../../shared/execution-channels.js';
 
 export interface Executions {
   /** The run of a tab; a tab that never sent has the idle run. */
@@ -9,6 +10,10 @@ export interface Executions {
   /** Sends the request of a tab; with `download` the body is saved to a file chosen by the user when it arrives. */
   readonly send: (tabId: string, request: HttpRequest, download: boolean) => void;
   readonly cancel: (tabId: string) => void;
+  /** Shows a finished result in a tab, as if the tab had sent the request (a history entry that was opened). */
+  readonly restore: (tabId: string, outcome: ExecutionResultMessage) => void;
+  /** How many requests have finished since the window opened; it changes whenever one does. */
+  readonly finished: number;
   /** Empties the response of a tab that has finished; a request in flight is not touched. */
   readonly clear: (tabId: string) => void;
   /** Asks the user for files (form-data parts and binary bodies). */
@@ -31,12 +36,13 @@ export const unavailableExecution: ExecutionApi = {
 };
 
 /** The run of each tab: several tabs can have a request in flight at the same time. */
-export function useExecutions(execution?: ExecutionApi): Executions {
+export function useExecutions(execution?: ExecutionApi, workspaceId?: string): Executions {
   const api = execution ?? unavailableExecution;
   const [runs, setRuns] = useState<Readonly<Record<string, RunState>>>({});
   const tabOfRequest = useRef(new Map<string, string>());
   const requestOfTab = useRef(new Map<string, string>());
   const counter = useRef(0);
+  const [finished, setFinished] = useState(0);
   const set = (tabId: string, run: RunState): void => {
     setRuns((current) => ({ ...current, [tabId]: run }));
   };
@@ -51,6 +57,10 @@ export function useExecutions(execution?: ExecutionApi): Executions {
     [api],
   );
   return {
+    finished,
+    restore: (tabId, outcome) => {
+      set(tabId, { status: 'finished', outcome });
+    },
     runOf: (tabId) => runs[tabId] ?? IDLE,
     send: (tabId, request, download) => {
       counter.current += 1;
@@ -77,10 +87,12 @@ export function useExecutions(execution?: ExecutionApi): Executions {
           body: request.body,
           generated: { contentType: generated('Content-Type'), contentLength: generated('Content-Length') },
           verifyTls: request.verifyTls,
+          ...(workspaceId === undefined ? {} : { workspaceId }),
         })
         .then(async (outcome) => {
           tabOfRequest.current.delete(requestId);
           set(tabId, { status: 'finished', outcome });
+          setFinished((count) => count + 1);
           if (download && outcome.outcome === 'completed') await api.saveBody(requestId);
         });
     },

@@ -1,11 +1,21 @@
-import { newHttpRequest, urlToSend, withUrl, withVerifyTls, type HttpRequest } from '@api-client/requests';
+import {
+  newHttpRequest,
+  requestFromSent,
+  urlToSend,
+  withUrl,
+  withVerifyTls,
+  type HttpRequest,
+} from '@api-client/requests';
 import { AppShell, Dialog, Tabs, type MenuItem, MenuButton } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
+import { DEFAULT_WORKSPACE } from '../../shared/history-channels.js';
 import type { MethodsApi } from '../features/request/api.js';
 import type { ExecutionApi } from '../features/request/execution-api.js';
 import type { PresetsApi } from '../features/request/presets-api.js';
 import { type RunState } from '../features/request/run-status.js';
 import { NewDialog } from '../features/request/new-dialog.js';
+import type { HistoryApi, HistoryEntryView } from '../features/history/api.js';
+import { HistoryPanel } from '../features/history/history-panel.js';
 import { RequestEditor } from '../features/request/request-editor.js';
 import { localEngine, type Engine } from '../features/response/engine.js';
 import { ResponseLayout } from '../features/response/response-pane.js';
@@ -44,6 +54,10 @@ export interface MainWindowProps {
   readonly collectionPage?: ReactNode;
   /** Called when New > Collection is chosen. */
   readonly onCreateCollection?: () => void;
+  /** The request history; without it the History panel of the sidebar stays empty. */
+  readonly history?: HistoryApi;
+  /** The workspace requests are sent from and the history is listed for. */
+  readonly workspaceId?: string | undefined;
   /** The profile menu of a signed-in profile; without it (a guest) Sign in and Create profile are listed as unavailable. */
   readonly account?: AccountMenu | undefined;
   /** The tabs the profile had open; they are opened again instead of one new empty tab. */
@@ -55,14 +69,34 @@ export interface MainWindowProps {
 const ELEMENT_TYPES = ['Collections', 'Environments', 'History'] as const;
 const MORE_TYPES = ['Flows', 'Mock servers', 'APIs'] as const;
 
+/** The History panel of the sidebar; a window without a history says so. */
+function HistoryPane({
+  api,
+  workspaceId,
+  refreshKey,
+  onOpen,
+}: {
+  readonly api: HistoryApi | undefined;
+  readonly workspaceId: string | undefined;
+  readonly refreshKey: number;
+  readonly onOpen: (entry: HistoryEntryView) => void;
+}): ReactNode {
+  if (api === undefined) return <p style={{ padding: 'var(--space-2)' }}>Nothing here yet.</p>;
+  return (
+    <HistoryPanel api={api} workspaceId={workspaceId ?? DEFAULT_WORKSPACE} refreshKey={refreshKey} onOpen={onOpen} />
+  );
+}
+
 function Sidebar({
   elements,
   onOpen,
   collections,
+  history,
 }: {
   readonly elements: readonly store.ElementRef[];
   readonly onOpen: (element: store.ElementRef) => void;
   readonly collections: ((open: (element: store.ElementRef) => void) => ReactNode) | undefined;
+  readonly history: ReactNode;
 }): ReactNode {
   const [type, setType] = useState<string>(ELEMENT_TYPES[0]);
   const choose = (name: string): MenuItem => ({
@@ -94,6 +128,8 @@ function Sidebar({
       <div role="tabpanel" aria-label={type}>
         {type === 'Collections' && collections !== undefined ? (
           collections(onOpen)
+        ) : type === 'History' ? (
+          history
         ) : elements.length === 0 ? (
           <p style={{ padding: 'var(--space-2)' }}>Nothing here yet.</p>
         ) : (
@@ -399,6 +435,8 @@ export function MainWindow({
   collections,
   collectionPage,
   onCreateCollection,
+  history,
+  workspaceId,
   account,
   initialLayout,
   onLayoutChange,
@@ -425,12 +463,23 @@ export function MainWindow({
     onLayoutChange?.(layoutOf(state, drafts, undefined, true));
   }, [state, drafts, onLayoutChange]);
   const signOut = useSignOut(state, drafts, account);
-  const executions = useExecutions(execution);
+  const executions = useExecutions(execution, workspaceId);
   /** A link in a response opens as a new GET request in a new tab. */
   const openLink = (url: string): void => {
     const next = store.openNew(state);
     apply(() => next);
     changeDraft(String(next.activeId), withUrl(newHttpRequest(), url));
+  };
+  /** A history entry opens in a new tab with the request as it was sent and its stored response. */
+  const openHistory = (entry: HistoryEntryView): void => {
+    void history?.open(entry.id).then((opened) => {
+      if (opened === undefined) return;
+      const next = store.openNew(state);
+      apply(() => next);
+      const tabId = String(next.activeId);
+      changeDraft(tabId, requestFromSent(opened.request));
+      executions.restore(tabId, opened.result);
+    });
   };
   const menu = menus(state, apply);
   const active = state.tabs.find((tab) => tab.id === state.activeId);
@@ -462,6 +511,14 @@ export function MainWindow({
             <Sidebar
               elements={elements}
               collections={collections}
+              history={
+                <HistoryPane
+                  api={history}
+                  workspaceId={workspaceId}
+                  refreshKey={executions.finished}
+                  onOpen={openHistory}
+                />
+              }
               onOpen={(e) => {
                 apply((s) => store.openPreview(s, e));
               }}

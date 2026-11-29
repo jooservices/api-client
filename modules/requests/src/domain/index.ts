@@ -87,3 +87,28 @@ export {
   type PathVariable,
 } from './params.js';
 export { encodeUrl, ensureScheme, parseUrl, serializeUrl, type UrlParts } from './url.js';
+export {
+  DEFAULT_HISTORY_SETTINGS,
+  InvalidHistorySettingsError,
+  LINE_DIFF_LIMIT,
+  HISTORY_BODY_LIMIT,
+  assertValidSettings,
+  dayLabel,
+  diffLines,
+  diffRequests,
+  diffResponses,
+  expiredIds,
+  groupByDay,
+  requestFromSent,
+  type DayGroup,
+  type DiffRow,
+  type HistoryEntry,
+  type HistoryFilter,
+  type HistoryHeader,
+  type HistoryOutcome,
+  type HistorySettings,
+  type LineDiff,
+  type SentRequest,
+  type StatusClass,
+  type HistoryResponse,
+} from './history.js';

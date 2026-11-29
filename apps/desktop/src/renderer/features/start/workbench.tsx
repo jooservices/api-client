@@ -5,6 +5,7 @@ import type { SessionApi, SessionSnapshot } from './api.js';
 import type { MethodsApi } from '../request/api.js';
 import type { ExecutionApi } from '../request/execution-api.js';
 import type { Engine } from '../response/engine.js';
+import type { HistoryApi } from '../history/api.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import { MainWindow } from '../../shell/main-window.js';
 import { parseLayout, type Layout } from '../../shell/layout.js';
@@ -90,6 +91,7 @@ export function Workbench({
   presets,
   collections,
   profiles,
+  history,
 }: Machine & {
   readonly profiles: ProfilesApi;
   readonly session: SessionApi;
@@ -99,6 +101,7 @@ export function Workbench({
   readonly engine: Engine;
   readonly presets: PresetsApi;
   readonly collections: CollectionsApi;
+  readonly history: HistoryApi;
 }): ReactNode {
   const snapshot = state.context.snapshot;
   const profile = snapshot.profile;
@@ -128,6 +131,8 @@ export function Workbench({
           execution={execution}
           engine={engine}
           presets={presets}
+          history={history}
+          workspaceId={workspaceId}
           banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
           sessionLabel={sessionLabel(snapshot)}
           initialLayout={remembered}

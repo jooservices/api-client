@@ -7,8 +7,10 @@ import {
   executionSaveBodyChannel,
   executionSendChannel,
   filesChooseChannel,
+  type SendInputMessage,
 } from '../shared/execution-channels.js';
 import type { ExecutorClient } from './executor/client.js';
+import type { ResponseBodies } from './response-bodies.js';
 import { tryPrepareSend } from './send-body.js';
 
 /** What the executor handlers need from the window system. */
@@ -20,14 +22,21 @@ export interface ExecutionHost extends BodyIo {
   copyFile(from: string, to: string): Promise<void>;
   /** Asks for files to attach; an empty list when the user cancels. */
   chooseFiles(multiple: boolean): Promise<string[]>;
+  /** Writes a stored response body to a new temporary file and returns its path. */
+  writeBodyFile(bytes: Uint8Array): Promise<string>;
 }
 
+/** Called with every finished send, so that it can be recorded in the history; it must not fail the send. */
+export type SendObserver = (message: SendInputMessage, result: ExecutionResult) => Promise<void>;
+
 /** Registers send, cancel and save-body behind the router; bodies stay in the temp folder until they are saved. */
-export function registerExecution(router: Router, executor: ExecutorClient, host: ExecutionHost): void {
-  const bodies = new Map<
-    string,
-    { readonly file: string; readonly sizeBytes: number; readonly suggestedName: string }
-  >();
+export function registerExecution(
+  router: Router,
+  executor: ExecutorClient,
+  host: ExecutionHost,
+  bodies: ResponseBodies,
+  observe: SendObserver,
+): void {
   router.register(executionSendChannel, async (message) => {
     const prepared = await tryPrepareSend(message, host);
     if ('failure' in prepared) {
@@ -39,6 +48,7 @@ export function registerExecution(router: Router, executor: ExecutorClient, host
     const result = await executor.send(input, (event) => {
       host.emit(input.requestId, event);
     });
+    await observe(message, result);
     if (result.response === undefined) return result as Omit<ExecutionResult, 'response'>;
     const contentType = result.response.headers.find((header) => header.name.toLowerCase() === 'content-type');
     bodies.set(result.requestId, {

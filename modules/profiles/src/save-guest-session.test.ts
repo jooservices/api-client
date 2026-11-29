@@ -175,6 +175,30 @@ describe('saving a guest session into a new profile', () => {
     r.db.dispose();
   });
 
+  it('Given a guest session with request history and history settings, when it is saved, then the history belongs to the new profile', async () => {
+    const r = await rig();
+    const guest = r.session.startGuest().profile?.id ?? '';
+    seedGuest(r.db, guest);
+    r.db.connection
+      .prepare(
+        `INSERT INTO history_entry (id, profile_id, workspace_id, sent_at, protocol, method, url, outcome, request_json)
+         VALUES ('h1', ?, 'ws-Work', ?, 'http', 'GET', 'https://api.test', 'completed', '{}')`,
+      )
+      .run(guest, AT);
+    r.db.connection
+      .prepare(
+        'INSERT INTO history_setting (profile_id, save_responses, max_entries, max_age_days) VALUES (?, 0, 5, 6)',
+      )
+      .run(guest);
+    await r.session.saveIntoNewProfile(FORM);
+    const profile = r.session.snapshot().profile?.id ?? '';
+    expect(
+      r.db.connection.prepare('SELECT profile_id AS owner, workspace_id AS workspace FROM history_entry').all(),
+    ).toEqual([{ owner: profile, workspace: 'ws-Work' }]);
+    expect(count(r.db, `SELECT count(*) AS n FROM history_setting WHERE profile_id = '${profile}'`)).toBe(1);
+    r.db.dispose();
+  });
+
   it('Given a refused form, when the guest creates a profile, then the form errors are returned and the guest session is kept', async () => {
     const r = await rig();
     const guest = r.session.startGuest().profile?.id ?? '';

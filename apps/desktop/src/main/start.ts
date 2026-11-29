@@ -4,10 +4,12 @@ import { join } from 'node:path';
 import { app, BrowserWindow, dialog, Menu, protocol, session, utilityProcess } from 'electron';
 import { EXECUTION_EVENT } from '../shared/execution-channels.js';
 import { aboutText } from './about.js';
+import { bodyFileWriter } from './body-files.js';
 import { APP_SCHEME, resolveAppFile } from './app-protocol.js';
 import {
   createCollections,
   createCustomMethods,
+  createHistory,
   createHeaderPresets,
   createSession,
   createWorkspaces,
@@ -44,7 +46,7 @@ function registerAppProtocol(root: string, csp: string): void {
 }
 
 /** The window side of request execution: progress events, the save dialog and the file copy. */
-function executionHost(): ExecutionHost {
+function executionHost(bodyDir: string): ExecutionHost {
   return {
     emit: (requestId, event) => {
       for (const window of BrowserWindow.getAllWindows())
@@ -56,6 +58,7 @@ function executionHost(): ExecutionHost {
     },
     copyFile,
     readFile,
+    writeBodyFile: bodyFileWriter(bodyDir),
     boundary: () => `----APIClientBoundary${randomBytes(12).toString('hex')}`,
     chooseFiles: async (multiple) => {
       const chosen = await dialog.showOpenDialog({
@@ -97,8 +100,9 @@ export async function start(): Promise<void> {
     createCustomMethods(process.env),
     createWorkspaces(process.env),
     createHeaderPresets(process.env),
-    { executor, host: executionHost() },
+    { executor, host: executionHost(bodies) },
     createCollections(process.env),
+    createHistory(process.env),
   );
   app.on('will-quit', () => {
     executor.stop();

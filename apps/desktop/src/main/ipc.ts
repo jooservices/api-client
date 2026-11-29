@@ -1,6 +1,6 @@
 import type { SessionService } from '@api-client/profiles';
 import type { HeaderPresets } from '@api-client/network';
-import type { CustomMethods } from '@api-client/requests';
+import type { CustomMethods, History } from '@api-client/requests';
 import type { CollectionService, WorkspaceService } from '@api-client/workspaces';
 import { Router } from '@api-client/ipc';
 import { sqliteVersion } from '@api-client/storage';
@@ -34,6 +34,8 @@ import { registerCollectionChannels } from './collections-ipc.js';
 import { registerSaveSessionChannels } from './save-session-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
+import { createSendObserver, registerHistoryChannels } from './history-ipc.js';
+import { ResponseBodies } from './response-bodies.js';
 import type { ExecutorClient } from './executor/client.js';
 
 export function versions(): Versions {
@@ -62,6 +64,7 @@ export function registerIpc(
   presets: HeaderPresets,
   execution: { readonly executor: ExecutorClient; readonly host: ExecutionHost },
   collections: CollectionService,
+  history: History,
 ): void {
   const router = new Router({
     isTrustedSender: (sender) =>
@@ -97,7 +100,16 @@ export function registerIpc(
   );
   registerWorkspaceChannels(router, workspaces, () => profileId(session));
   registerNetworkChannels(router, presets, () => profileId(session));
-  registerExecution(router, execution.executor, execution.host);
+  const profile = (): string => profileId(session);
+  const bodies = new ResponseBodies();
+  registerExecution(
+    router,
+    execution.executor,
+    execution.host,
+    bodies,
+    createSendObserver(history, profile, execution.host),
+  );
+  registerHistoryChannels(router, history, profile, bodies, execution.host);
   registerCollectionChannels(router, collections);
   registerSaveSessionChannels(router, session);
   router.register(discardAndQuitChannel, () => {
