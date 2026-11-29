@@ -38,6 +38,7 @@ import { useSavedRequests, type SavedRequests, type SaveSupport } from './use-sa
 import { useConsoleDrawer } from './use-console-drawer.js';
 import { useTrashDrawer, type TrashSupport } from './use-trash-drawer.js';
 import { useShortcuts } from './use-shortcuts.js';
+import { HomeOr, useHome, type HomeSupport } from './use-home.js';
 
 export interface MainWindowProps {
   /** The guest banner (or nothing) shown in the header. */
@@ -74,6 +75,8 @@ export interface MainWindowProps {
   readonly examples?: ExamplesApi | undefined;
   /** The Trash button of the footer and its drawer; without it the button stays disabled. */
   readonly trash?: TrashSupport | undefined;
+  /** The Home page (recent work and quick actions); without it the Home button does nothing. */
+  readonly home?: HomeSupport | undefined;
   /** The right sidebar, which shows the changelog of the selected collection. */
   readonly rail?: ReactNode;
   /** The workspace requests are sent from and the history is listed for. */
@@ -172,10 +175,12 @@ function Sidebar({
 
 function Header({
   banner,
+  onHome,
   onNew,
   profileItems,
 }: {
   readonly banner: ReactNode;
+  readonly onHome: () => void;
   readonly onNew: () => void;
   readonly profileItems: readonly MenuItem[];
 }): ReactNode {
@@ -188,7 +193,9 @@ function Header({
       <button type="button" aria-label="Forward" disabled>
         →
       </button>
-      <button type="button">Home</button>
+      <button type="button" onClick={onHome}>
+        Home
+      </button>
       <button type="button" onClick={onNew}>
         New
       </button>
@@ -560,6 +567,7 @@ export function MainWindow({
   requestConsole,
   examples,
   trash,
+  home: homeSupport,
   rail,
   workspaceId,
   account,
@@ -635,6 +643,15 @@ export function MainWindow({
   });
   const menu = menus(state, apply);
   const active = state.tabs.find((tab) => tab.id === state.activeId);
+  const home = useHome(homeSupport, active !== undefined, executions.finished, {
+    openRequest: (element) => {
+      apply((s) => store.openPreview(s, element));
+    },
+    newRequest: () => {
+      apply(store.openNew);
+    },
+    newCollection: onCreateCollection,
+  });
   useShortcuts({
     apply,
     search: () => {
@@ -655,6 +672,7 @@ export function MainWindow({
         header={
           <Header
             banner={banner}
+            onHome={home.open}
             onNew={() => {
               setCreating(true);
             }}
@@ -675,6 +693,7 @@ export function MainWindow({
                 />
               }
               onOpen={(e) => {
+                home.close();
                 apply((s) => store.openPreview(s, e));
               }}
             />
@@ -695,9 +714,11 @@ export function MainWindow({
               activeId={state.activeId}
               compact={compact}
               onSelect={(id) => {
+                home.close();
                 apply((s) => store.select(s, id));
               }}
               onNew={() => {
+                home.close();
                 apply(store.openNew);
               }}
               onClose={(id) => {
@@ -710,34 +731,36 @@ export function MainWindow({
               contextItems={menu.context}
             />
             <SaveBar saved={saved} tab={active} enabled={saving !== undefined} />
-            {active === undefined ? null : (
-              <TabPanel
-                tab={active}
-                request={drafts[active.id] ?? requestOfTab(active)}
-                customMethods={customMethods}
-                onChange={(request) => {
-                  changeDraft(active.id, request);
-                }}
-                onRememberMethod={rememberMethod}
-                run={executions.runOf(active.id)}
-                onSend={(download, changed) => {
-                  executions.send(active.id, changed ?? drafts[active.id] ?? requestOfTab(active), download);
-                }}
-                onCancel={() => {
-                  executions.cancel(active.id);
-                }}
-                onClear={() => {
-                  executions.clear(active.id);
-                }}
-                onResolve={(choice) => {
-                  apply((s) => store.resolveConflict(s, active.id, choice));
-                }}
-                presets={presets}
-                chooseFiles={executions.chooseFiles}
-                responses={responseSources(execution, engine, openLink, requestConsoleDrawer.open)}
-                onSaveAsExample={exampleSupport.saverFor(active, drafts)}
-              />
-            )}
+            <HomeOr page={home.page}>
+              {active === undefined ? null : (
+                <TabPanel
+                  tab={active}
+                  request={drafts[active.id] ?? requestOfTab(active)}
+                  customMethods={customMethods}
+                  onChange={(request) => {
+                    changeDraft(active.id, request);
+                  }}
+                  onRememberMethod={rememberMethod}
+                  run={executions.runOf(active.id)}
+                  onSend={(download, changed) => {
+                    executions.send(active.id, changed ?? drafts[active.id] ?? requestOfTab(active), download);
+                  }}
+                  onCancel={() => {
+                    executions.cancel(active.id);
+                  }}
+                  onClear={() => {
+                    executions.clear(active.id);
+                  }}
+                  onResolve={(choice) => {
+                    apply((s) => store.resolveConflict(s, active.id, choice));
+                  }}
+                  presets={presets}
+                  chooseFiles={executions.chooseFiles}
+                  responses={responseSources(execution, engine, openLink, requestConsoleDrawer.open)}
+                  onSaveAsExample={exampleSupport.saverFor(active, drafts)}
+                />
+              )}
+            </HomeOr>
             {exampleSupport.notice}
             <DetailsBar saved={saved} tab={active} />
             {exampleSupport.panel(active)}

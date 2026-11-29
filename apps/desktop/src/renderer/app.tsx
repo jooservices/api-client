@@ -9,6 +9,7 @@ import { createWorkspacesApi } from './features/workspaces/api.js';
 import { createSavedApi } from './features/request/saved-api.js';
 import { createExecutionApi } from './features/request/execution-api.js';
 import { createChangelogApi } from './features/changelog/api.js';
+import { createHomeApi } from './features/home/api.js';
 import { createConsoleApi } from './features/console/api.js';
 import { createExamplesApi } from './features/examples/api.js';
 import { createHistoryApi } from './features/history/api.js';
@@ -41,6 +42,7 @@ export function App({
   const history = useMemo(() => createHistoryApi(bridge.invoke), [bridge]);
   const requestConsole = useMemo(() => createConsoleApi(bridge.invoke), [bridge]);
   const changelog = useMemo(() => createChangelogApi(bridge.invoke), [bridge]);
+  const home = useMemo(() => createHomeApi(bridge.invoke), [bridge]);
   const collections = useMemo(() => createCollectionsApi(bridge.invoke), [bridge]);
   const saved = useMemo(() => createSavedApi(bridge.invoke), [bridge]);
   const examples = useMemo(() => createExamplesApi(bridge.invoke), [bridge]);
@@ -74,6 +76,7 @@ export function App({
       history={history}
       requestConsole={requestConsole}
       changelog={changelog}
+      home={home}
     />
   );
 }

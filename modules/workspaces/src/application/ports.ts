@@ -1,5 +1,8 @@
 import type {
   Activity,
+  AttentionItem,
+  RecentElement,
+  RunSummary,
   Example,
   Change,
   ElementState,
@@ -149,4 +152,15 @@ export interface ExampleRepository {
   insert(example: Example): void;
   update(example: Example): void;
   delete(id: string): void;
+}
+
+/** The collections and requests of a profile that changed last, across its workspaces. */
+export interface RecentElements {
+  recent(profileId: string, limit: number): RecentElement[];
+}
+
+/** A feature that adds to the Home page: the runner supplies runs, mocks and folder sync supply attention items. */
+export interface HomeProvider {
+  runs(profileId: string, limit: number): RunSummary[];
+  attention(profileId: string): AttentionItem[];
 }

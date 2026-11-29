@@ -126,4 +126,9 @@ CREATE TABLE undo_record (
 );
 CREATE INDEX trash_item_workspace ON trash_item (workspace_id, deleted_at);`,
   },
+  {
+    version: 206,
+    name: 'collection_node_recent',
+    sql: 'CREATE INDEX collection_node_recent ON collection_node (modified_at, id);',
+  },
 ];

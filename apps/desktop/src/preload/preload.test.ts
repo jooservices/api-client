@@ -33,8 +33,9 @@ describe('preload', () => {
     expect(exposed.name).toBe('apiClient');
     expect(await api.invoke('app.versions', {})).toEqual({ ok: true, value: { channel: 'app.versions', request: {} } });
     expect(await api.invoke('session.get', {})).toMatchObject({ ok: true });
+    expect(await api.invoke('home.get', {})).toMatchObject({ ok: true });
     expect(await api.invoke('app.other', {})).toEqual({ ok: false, code: 'UNKNOWN_CHANNEL' });
-    expect(ipc.invoke).toHaveBeenCalledTimes(2);
+    expect(ipc.invoke).toHaveBeenCalledTimes(3);
   });
 
   it('Given a close listener, when the main process sends the close event, then it is called; the returned function stops listening', async () => {
