@@ -102,6 +102,22 @@ export function SignInScreen(props: {
   );
 }
 
+/** A guest proves the password of the profile that will receive the session. */
+export function SavePasswordScreen(props: {
+  readonly profile: ProfileSummary;
+  readonly failure: SignInRefusal | undefined;
+  readonly onSubmit: (password: string) => void;
+  readonly onBack: () => void;
+}): ReactNode {
+  return (
+    <PasswordForm title="Save the guest session" submitLabel="Continue" {...props}>
+      <button type="button" onClick={props.onBack}>
+        Back
+      </button>
+    </PasswordForm>
+  );
+}
+
 /** The screen over a locked session: only the password (or signing out) leads back. */
 export function LockScreen(props: {
   readonly profile: ProfileSummary;

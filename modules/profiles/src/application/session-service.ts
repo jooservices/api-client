@@ -14,7 +14,16 @@ import {
   StartGuestSession,
   type GuestSessionDependencies,
 } from './guest-session.js';
-import type { KeychainStore, KeyWrapper, PasswordHasher, StoredProfile } from './ports.js';
+import type {
+  Conflict,
+  GuestDataMover,
+  KeychainStore,
+  KeyWrapper,
+  MoveTarget,
+  PasswordHasher,
+  StoredProfile,
+} from './ports.js';
+import { MoveFailedError, SaveGuestSession, type SaveChoices, type SaveOverview } from './save-guest-session.js';
 import { ResetPasswordWithRecoveryKey, SignIn, type SignInRefusal } from './sign-in.js';
 
 export interface SessionSnapshot {
@@ -30,6 +39,7 @@ export interface SessionSnapshot {
 }
 
 export interface AccountDependencies {
+  readonly mover: GuestDataMover;
   readonly hasher: PasswordHasher;
   readonly wrapper: KeyWrapper;
   readonly keychain: KeychainStore;
@@ -38,6 +48,14 @@ export interface AccountDependencies {
 export type ProfileCreation =
   | { readonly ok: true; readonly snapshot: SessionSnapshot; readonly recoveryKey: string }
   | { readonly ok: false; readonly errors: ProfileErrors };
+
+/** A guest who signs in to save the session: the password was right, here is what would be saved and where to. */
+export type SavePreparation = { readonly ok: true; readonly overview: SaveOverview } | SignInRefusal;
+
+export type SaveIntoProfileOutcome =
+  { readonly ok: true; readonly snapshot: SessionSnapshot } | { readonly ok: false; readonly moveFailed: string };
+
+export type NewProfileSaveOutcome = ProfileCreation | { readonly ok: false; readonly moveFailed: string };
 
 export type SignInOutcome = { readonly ok: true; readonly snapshot: SessionSnapshot } | SignInRefusal;
 
@@ -60,6 +78,9 @@ export class SessionService {
   private readonly create: CreateProfile;
   private readonly signInCase: SignIn;
   private readonly reset: ResetPasswordWithRecoveryKey;
+  private readonly saver: SaveGuestSession;
+  /** The profile whose password the guest typed to save the session into it, and its stored form. */
+  private saving: StoredProfile | undefined;
   private pending: number;
 
   public constructor(
@@ -72,6 +93,7 @@ export class SessionService {
     this.create = new CreateProfile(deps);
     this.signInCase = new SignIn(deps);
     this.reset = new ResetPasswordWithRecoveryKey(deps);
+    this.saver = new SaveGuestSession(deps);
     this.pending = this.recovery.abandoned(processStartedAt).length;
   }
 
@@ -108,6 +130,65 @@ export class SessionService {
     result.dataKey.fill(0);
     await this.keepForNextStart(result.profile.id, input.staySignedIn);
     return { ok: true, snapshot: this.snapshot(), recoveryKey: result.recoveryKey };
+  }
+
+  /** Creates a profile and saves the guest session into it in one transaction; the recovery key is returned once. */
+  public async saveIntoNewProfile(input: CreateProfileInput): Promise<NewProfileSaveOutcome> {
+    const guest = this.require(['guest'], 'signIn');
+    const next = transition(this.state, 'signIn');
+    const result = this.attempt(() => this.saver.intoNewProfile(guest.id, () => this.create.execute(input)));
+    if (typeof result === 'string') return { ok: false, moveFailed: result };
+    if (!result.ok) return result;
+    this.state = next;
+    this.profile = result.profile;
+    this.deps.keys.set(result.profile.id, result.dataKey);
+    result.dataKey.fill(0);
+    await this.keepForNextStart(result.profile.id, input.staySignedIn);
+    return { ok: true, snapshot: this.snapshot(), recoveryKey: result.recoveryKey };
+  }
+
+  /**
+   * A guest who wants to save the session into an existing profile proves the password first; then the counts and the
+   * workspaces of the profile are shown. The profile's data key stays in memory until the session is saved or cancelled.
+   */
+  public prepareSave(profileId: string, password: string): SavePreparation {
+    const guest = this.require(['guest'], 'signIn');
+    this.cancelSave();
+    const result = this.signInCase.execute(profileId, password);
+    if (!result.ok) return result;
+    this.deps.keys.set(profileId, result.dataKey);
+    result.dataKey.fill(0);
+    this.saving = result.stored;
+    return { ok: true, overview: this.saver.overview(guest.id, profileId) };
+  }
+
+  /** What would clash with the profile when the session is saved into that target. */
+  public saveConflicts(target: MoveTarget): Conflict[] {
+    const guest = this.require(['guest'], 'signIn');
+    return this.saver.conflicts(guest.id, this.preparedProfile().profile.id, target);
+  }
+
+  /** Saves the guest session into the profile prepared with `prepareSave`; the profile is signed in afterwards. */
+  public async saveIntoProfile(choices: SaveChoices): Promise<SaveIntoProfileOutcome> {
+    const guest = this.require(['guest'], 'signIn');
+    const stored = this.preparedProfile();
+    const next = transition(this.state, 'signIn');
+    const failure = this.attempt(() => {
+      this.saver.intoExistingProfile(guest.id, stored.profile.id, choices);
+    });
+    if (typeof failure === 'string') return { ok: false, moveFailed: failure };
+    this.state = next;
+    this.saving = undefined;
+    this.profile = stored.profile;
+    this.deps.profiles.recordSignIn(stored.profile.id, this.deps.clock.now());
+    await this.keepForNextStart(stored.profile.id, stored.staySignedIn);
+    return { ok: true, snapshot: this.snapshot() };
+  }
+
+  /** Gives up saving: the typed password's data key leaves memory and the guest session goes on. */
+  public cancelSave(): void {
+    if (this.saving !== undefined) this.deps.keys.clear(this.saving.profile.id);
+    this.saving = undefined;
   }
 
   /** Signs a profile in with its password; wrong passwords are counted and delayed. */
@@ -229,6 +310,20 @@ export class SessionService {
     this.profile = undefined;
     this.state = transition(this.state, 'ended');
     return this.snapshot();
+  }
+
+  /** Runs the work of a save; `SaveGuestSession` turns every failure into a `MoveFailedError`, here it becomes its message. */
+  private attempt<T>(work: () => T): T | string {
+    try {
+      return work();
+    } catch (error) {
+      return (error as MoveFailedError).message;
+    }
+  }
+
+  private preparedProfile(): StoredProfile {
+    if (this.saving === undefined) throw new InvalidTransitionError(this.state, 'signIn');
+    return this.saving;
   }
 
   private stored(id: string): StoredProfile | undefined {

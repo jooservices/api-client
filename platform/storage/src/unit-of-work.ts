@@ -16,9 +16,11 @@ const defaultSleep = (ms: number): void => {
 
 /**
  * Runs one user action in one write transaction (`BEGIN IMMEDIATE`). When another writer holds the lock the start is
- * retried a bounded number of times with a growing delay; the work itself is never retried.
+ * retried a bounded number of times with a growing delay; the work itself is never retried. Inside a transaction that is
+ * already open the work simply joins it, so a larger unit of work can contain smaller ones and one error undoes all.
  */
 export function unitOfWork<T>(connection: Connection, work: () => T, options: RetryOptions = {}): T {
+  if (connection.inTransaction) return work();
   const attempts = options.attempts ?? 5;
   const sleep = options.sleep ?? defaultSleep;
   for (let attempt = 1; attempt <= attempts; attempt++) {

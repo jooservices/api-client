@@ -6,6 +6,7 @@ import {
   CryptoPasswordHasher,
   MemoryKeyStore,
   SessionService,
+  SqliteGuestDataMover,
   SqliteProfileRepository,
   profileMigrations,
   type KeychainStore,
@@ -87,15 +88,17 @@ export async function createSession(env: Env, keychain: KeychainStore): Promise<
     ...networkMigrations,
   ]);
   const connection = openConnection(path);
+  const ids = { next: () => randomUUID() };
   return new SessionService(
     {
       profiles: new SqliteProfileRepository(connection),
+      mover: new SqliteGuestDataMover(connection, { ids }),
       keys: new MemoryKeyStore(),
       hasher: new CryptoPasswordHasher(),
       wrapper: new CryptoKeyWrapper(),
       keychain,
       clock: { now: () => new Date() },
-      ids: { next: () => randomUUID() },
+      ids,
     },
     processStartedAt,
   );

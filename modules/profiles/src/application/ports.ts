@@ -18,6 +18,8 @@ export interface ProfileRepository {
   createTemporary(profile: Profile): void;
   /** Deletes the temporary profile and everything that belongs to it, and scrubs the freed space. */
   deleteTemporary(id: string): void;
+  /** Overwrites the space freed by deleted rows so that no deleted content stays on disk. */
+  scrub(): void;
   /** Temporary profiles created before the instant, oldest first. */
   findTemporaryBefore(instant: string): Profile[];
   /** Stores a permanent profile with its credential and key wraps in one transaction. */
@@ -100,4 +102,65 @@ export interface Clock {
 
 export interface IdGenerator {
   next(): string;
+}
+
+/** Counts of what a guest session holds, per kind of element. */
+export interface ContentSummary {
+  readonly workspaces: number;
+  readonly collections: number;
+  readonly folders: number;
+  readonly requests: number;
+  readonly documents: number;
+  readonly elements: number;
+  readonly headerPresets: number;
+}
+
+export interface WorkspaceChoice {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * Where the guest content goes: `own` keeps every guest workspace as a workspace of the profile (a new profile),
+ * `existing` and `new` merge everything into one workspace of an existing profile.
+ */
+export type MoveTarget =
+  | { readonly kind: 'own' }
+  | { readonly kind: 'existing'; readonly workspaceId: string }
+  | { readonly kind: 'new'; readonly name: string };
+
+export type ConflictKind = 'workspace' | 'collection' | 'folder' | 'request' | 'document' | 'element' | 'header preset';
+
+/**
+ * An element of the guest session that has the same name as one of the profile in the same place. Identifiers cannot
+ * clash: every row keeps its own, which is unique in the whole database, and rows are moved, not copied.
+ */
+export interface Conflict {
+  readonly id: string;
+  readonly kind: ConflictKind;
+  readonly name: string;
+}
+
+export type Resolution = 'keep-both' | 'replace' | 'skip';
+
+export interface MoveRequest {
+  readonly guestId: string;
+  readonly profileId: string;
+  readonly target: MoveTarget;
+  /** The choice per conflict id; a conflict without a choice takes `fallback`. */
+  readonly resolutions: Readonly<Record<string, Resolution>>;
+  readonly fallback: Resolution;
+  /** The data keys of the guest session and of the profile: encrypted values are re-encrypted from one to the other. */
+  readonly keys: { readonly from: Uint8Array; readonly to: Uint8Array };
+}
+
+/** Moves the content of a guest session into a profile; everything in `move` happens inside one transaction. */
+export interface GuestDataMover {
+  summarize(guestId: string): ContentSummary;
+  workspacesOf(profileId: string): WorkspaceChoice[];
+  conflicts(guestId: string, profileId: string, target: MoveTarget): Conflict[];
+  /** Runs the work in one write transaction; any error undoes everything the work wrote. */
+  transaction<T>(work: () => T): T;
+  /** Re-assigns the content, re-encrypts the encrypted values and deletes the guest session. */
+  move(request: MoveRequest): void;
 }

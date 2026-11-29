@@ -61,6 +61,10 @@ export class SqliteProfileRepository implements ProfileRepository {
 
   public deleteTemporary(id: string): void {
     this.connection.prepare('DELETE FROM profile WHERE id = ? AND is_temporary = 1').run(id);
+    this.scrub();
+  }
+
+  public scrub(): void {
     this.connection.pragma('wal_checkpoint(TRUNCATE)');
   }
 

@@ -63,17 +63,21 @@ export function RecoveryPrompt({
 export function CloseDialog({
   onCancel,
   onDiscard,
+  onSignIn,
+  onCreateProfile,
 }: {
   readonly onCancel: () => void;
   readonly onDiscard: () => void;
+  readonly onSignIn: () => void;
+  readonly onCreateProfile: () => void;
 }): ReactNode {
   return (
     <Dialog title="Close the guest session?" onEscape={onCancel}>
       <p>Your guest work is deleted when you close. Save it first by signing in or creating a profile, or export it.</p>
-      <button type="button" disabled title="Available with profiles">
+      <button type="button" onClick={onSignIn}>
         Sign in
       </button>
-      <button type="button" disabled title="Available with profiles">
+      <button type="button" onClick={onCreateProfile}>
         Create profile
       </button>
       <button type="button" disabled title="Available with import and export">

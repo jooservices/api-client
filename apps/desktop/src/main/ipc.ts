@@ -31,6 +31,7 @@ import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { registerNetworkChannels } from './network-ipc.js';
 import { registerCollectionChannels } from './collections-ipc.js';
+import { registerSaveSessionChannels } from './save-session-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
 import type { ExecutorClient } from './executor/client.js';
@@ -98,6 +99,7 @@ export function registerIpc(
   registerNetworkChannels(router, presets, () => profileId(session));
   registerExecution(router, execution.executor, execution.host);
   registerCollectionChannels(router, collections);
+  registerSaveSessionChannels(router, session);
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();
     setImmediate(() => {

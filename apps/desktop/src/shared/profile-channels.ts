@@ -48,9 +48,8 @@ export const profilesCreateChannel = defineChannel(
 
 const signedIn = z.object({ ok: z.literal(true), snapshot: sessionSchema });
 
-/** What signing in or unlocking answers: the session, or why the password was refused. */
-const signInResult = z.union([
-  signedIn,
+/** Why a password was refused. */
+const refusal = z.union([
   z.object({ ok: z.literal(false), reason: z.literal('unknown-profile') }),
   z.object({ ok: z.literal(false), reason: z.literal('delayed'), retryAfterSeconds: z.number() }),
   z.object({
@@ -60,6 +59,9 @@ const signInResult = z.union([
     retryAfterSeconds: z.number(),
   }),
 ]);
+
+/** What signing in or unlocking answers: the session, or why the password was refused. */
+const signInResult = z.union([signedIn, refusal]);
 
 export const profilesSignInChannel = defineChannel(
   'profiles.signIn',
@@ -101,6 +103,74 @@ export const sessionSaveLayoutChannel = defineChannel(
   z.object({}),
 );
 
+const resolution = z.enum(['keep-both', 'replace', 'skip']);
+
+const target = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('own') }),
+  z.object({ kind: z.literal('existing'), workspaceId: z.string() }),
+  z.object({ kind: z.literal('new'), name: z.string() }),
+]);
+
+const moveFailed = z.object({ ok: z.literal(false), moveFailed: z.string() });
+
+/** A guest creates a profile and the session is saved into it in one step. */
+export const sessionSaveIntoNewChannel = defineChannel(
+  'session.saveIntoNewProfile',
+  form.extend({ staySignedIn: z.boolean() }),
+  z.union([
+    z.object({ ok: z.literal(true), snapshot: sessionSchema, recoveryKey: z.string() }),
+    z.object({ ok: z.literal(false), errors }),
+    moveFailed,
+  ]),
+);
+
+/** A guest proves the password of an existing profile; the answer is what would be saved and where to. */
+export const sessionPrepareSaveChannel = defineChannel(
+  'session.prepareSave',
+  z.object({ profileId: z.string(), password: z.string() }),
+  z.union([
+    z.object({
+      ok: z.literal(true),
+      overview: z.object({
+        summary: z.object({
+          workspaces: z.number(),
+          collections: z.number(),
+          folders: z.number(),
+          requests: z.number(),
+          documents: z.number(),
+          elements: z.number(),
+          headerPresets: z.number(),
+        }),
+        workspaces: z.array(z.object({ id: z.string(), name: z.string() })),
+        newWorkspaceName: z.string(),
+      }),
+    }),
+    refusal,
+  ]),
+);
+
+export const sessionSaveConflictsChannel = defineChannel(
+  'session.saveConflicts',
+  z.object({ target }),
+  z.object({
+    conflicts: z.array(
+      z.object({
+        id: z.string(),
+        kind: z.enum(['workspace', 'collection', 'folder', 'request', 'document', 'element', 'header preset']),
+        name: z.string(),
+      }),
+    ),
+  }),
+);
+
+export const sessionSaveIntoProfileChannel = defineChannel(
+  'session.saveIntoProfile',
+  z.object({ target, resolutions: z.record(z.string(), resolution), fallback: resolution }),
+  z.union([signedIn, moveFailed]),
+);
+
+export const sessionCancelSaveChannel = defineChannel('session.cancelSave', z.object({}), z.object({}));
+
 export const profileChannels = [
   profilesListChannel,
   profilesCheckChannel,
@@ -113,4 +183,9 @@ export const profileChannels = [
   sessionStayChannel,
   sessionAutoLockChannel,
   sessionSaveLayoutChannel,
+  sessionSaveIntoNewChannel,
+  sessionPrepareSaveChannel,
+  sessionSaveConflictsChannel,
+  sessionSaveIntoProfileChannel,
+  sessionCancelSaveChannel,
 ] as const;

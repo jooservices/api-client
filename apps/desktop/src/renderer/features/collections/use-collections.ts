@@ -38,6 +38,8 @@ const NEW_REQUEST = 'New Request';
 export function useCollections(
   api: CollectionsApi,
   workspaceId: string | undefined,
+  /** Anything that changes when the content behind the same workspace id changed (a saved guest session). */
+  refreshKey?: string,
 ): [CollectionsState, CollectionsActions] {
   const [nodes, setNodes] = useState<readonly NodeView[]>([]);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -48,7 +50,7 @@ export function useCollections(
 
   const reload = useCallback(async (): Promise<void> => {
     setNodes(workspaceId === undefined ? [] : await api.tree(workspaceId));
-  }, [api, workspaceId]);
+  }, [api, workspaceId, refreshKey]);
 
   const show = useCallback(
     async (id: string | undefined): Promise<void> => {

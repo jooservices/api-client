@@ -12,6 +12,9 @@
     "@api-client/crypto": "workspace:*"
   },
   "devDependencies": {
-    "@api-client/testing": "workspace:*"
+    "@api-client/network": "workspace:*",
+    "@api-client/requests": "workspace:*",
+    "@api-client/testing": "workspace:*",
+    "@api-client/workspaces": "workspace:*"
   }
 }

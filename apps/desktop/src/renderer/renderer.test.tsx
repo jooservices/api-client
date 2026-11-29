@@ -118,11 +118,12 @@ describe('start flow', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('Given the guest banner buttons, when Sign in or Create profile is clicked, then nothing changes yet', async () => {
+  it('Given the guest banner buttons, when Sign in is clicked, then the profile list for saving the session opens; Back returns', async () => {
     render(<App bridge={fake({ state: 'guest', profile, abandoned: 0 }).bridge} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create profile' }));
-    expect(screen.getByRole('tab', { name: /Untitled Request/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Save the guest session into a profile' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('tab', { name: /Untitled Request/ })).toBeTruthy();
   });
 
   it('Given a root element, when the entry runs, then the app is mounted into it', async () => {
