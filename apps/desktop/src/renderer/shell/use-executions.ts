@@ -1,4 +1,11 @@
-import { bodyHeaderInfo, resolveHeaders, urlToSend, type HttpRequest } from '@api-client/requests';
+import {
+  bodyHeaderInfo,
+  httpSendOptions,
+  resolveHeaders,
+  settingsOf,
+  urlToSend,
+  type HttpRequest,
+} from '@api-client/requests';
 import { useEffect, useRef, useState } from 'react';
 import type { ExecutionApi } from '../features/request/execution-api.js';
 import { IDLE, type RunState } from '../features/request/run-status.js';
@@ -69,6 +76,7 @@ export function useExecutions(execution?: ExecutionApi, workspaceId?: string): E
       requestOfTab.current.set(tabId, requestId);
       set(tabId, { status: 'sending', requestId });
       const url = urlToSend(request);
+      const settings = settingsOf(request);
       const { entries } = resolveHeaders(request, {
         url,
         token: globalThis.crypto.randomUUID(),
@@ -87,6 +95,8 @@ export function useExecutions(execution?: ExecutionApi, workspaceId?: string): E
           body: request.body,
           generated: { contentType: generated('Content-Type'), contentLength: generated('Content-Length') },
           verifyTls: request.verifyTls,
+          http: httpSendOptions(settings),
+          ...(settings.timeoutMs > 0 ? { timeoutMs: settings.timeoutMs } : {}),
           ...(workspaceId === undefined ? {} : { workspaceId }),
         })
         .then(async (outcome) => {

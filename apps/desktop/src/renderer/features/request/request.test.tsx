@@ -355,6 +355,7 @@ describe('request editor', () => {
     render(<Editor />);
     fireEvent.change(screen.getByRole('textbox', { name: 'Request name' }), { target: { value: 'List users' } });
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request name' }).value).toBe('List users');
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
     const encode = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Encode URL automatically' });
     expect(encode.checked).toBe(true);
     fireEvent.click(encode);

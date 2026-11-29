@@ -287,6 +287,36 @@ describe('sending a body', () => {
     expect(f.sent[0]?.headers).toContainEqual({ name: 'Content-Type', value: 'application/vnd.api+json' });
   });
 
+  it('Given settings changed in the Settings tab, when Send is clicked, then the redirect, cookie and TLS options and the timeout travel with the request', () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/items');
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Maximum number of redirects' }), { target: { value: '3' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Request timeout in ms' }), { target: { value: '2500' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Disable cookie jar' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'TLSv1.3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(f.sent[0]).toMatchObject({
+      timeoutMs: 2500,
+      http: { maxRedirects: 3, useCookieJar: false, followRedirects: true, disabledTlsProtocols: ['TLSv1.3'] },
+    });
+  });
+
+  it('Given no timeout in the settings, when Send is clicked, then the message has no timeout and the default options', () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    url('http://h.test/items');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(f.sent[0]).not.toHaveProperty('timeoutMs');
+    expect(f.sent[0]?.http).toMatchObject({
+      httpVersion: 'auto',
+      maxRedirects: 10,
+      useCookieJar: true,
+      strictParser: true,
+    });
+  });
+
   it('Given a request without a body, when Send is clicked, then no header comes from a body', () => {
     const f = fake();
     render(<MainWindow banner={null} execution={f.api} />);
@@ -323,6 +353,7 @@ describe('response in the window', () => {
     expect(f.sent).toHaveLength(2);
     expect(f.sent[1]).toMatchObject({ verifyTls: false });
     expect(screen.getByText('SSL certificate verification is off for this request.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Verify the SSL certificate' }).checked).toBe(false);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Verify the SSL certificate' }));
     expect(screen.queryByText('SSL certificate verification is off for this request.')).toBeNull();

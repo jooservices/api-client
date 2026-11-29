@@ -8,7 +8,7 @@ export interface Hop {
   readonly body?: Uint8Array;
 }
 
-export const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
 
 const lower = (header: Header): string => header.name.toLowerCase();
 

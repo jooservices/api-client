@@ -79,7 +79,7 @@ export class Exchange {
   private end(event: ExecutionEvent): void {
     if (this.finished) return;
     this.finished = true;
-    if (this.timer !== undefined) clearTimeout(this.timer);
+    clearTimeout(this.timer);
     this.signal.removeEventListener('abort', this.onAbort);
     this.queue.push(event);
     this.queue.close();
@@ -153,8 +153,9 @@ export class Exchange {
       return;
     }
     this.followed += 1;
+    // A cancel destroys the stream, so an end of the body after it cannot start the next request.
     incoming.body.once('end', () => {
-      if (!this.finished) this.send(next);
+      this.send(next);
     });
     incoming.body.once('error', (error: unknown) => {
       this.fail(error);

@@ -5,6 +5,21 @@ import { bodySchema } from './body-schema.js';
 const header = z.object({ name: z.string(), value: z.string() });
 const kind = z.enum(['dns', 'refused', 'timeout', 'tls', 'network', 'invalid']);
 
+/** How the HTTP adapter sends the request: version, redirects, parser, cookies and TLS handshake. */
+const httpOptions = z.object({
+  httpVersion: z.enum(['auto', 'http1', 'http2']),
+  followRedirects: z.boolean(),
+  followOriginalMethod: z.boolean(),
+  followAuthorization: z.boolean(),
+  removeReferer: z.boolean(),
+  strictParser: z.boolean(),
+  useCookieJar: z.boolean(),
+  serverCipherOrder: z.boolean(),
+  maxRedirects: z.number().int().min(0).max(100),
+  disabledTlsProtocols: z.array(z.enum(['TLSv1', 'TLSv1.1', 'TLSv1.2', 'TLSv1.3'])).readonly(),
+  cipherSuites: z.array(z.string().regex(/^[A-Za-z0-9_-]+$/)).readonly(),
+});
+
 const sendInput = z.object({
   requestId: z.string().min(1),
   method: z.string(),
@@ -16,6 +31,7 @@ const sendInput = z.object({
   /** Whether the main process adds the Content-Type and the Content-Length of the body (the user did not set them). */
   generated: z.object({ contentType: z.boolean(), contentLength: z.boolean() }).optional(),
   verifyTls: z.boolean().optional(),
+  http: httpOptions.optional(),
   /** The workspace the request was sent from; the history entry is kept in it. */
   workspaceId: z.string().optional(),
 });

@@ -56,6 +56,11 @@ export type SettingChange = {
   [N in SettingName]: { readonly kind: 'setting'; readonly name: N; readonly value: SettingValues[N] };
 }[SettingName];
 
+/** An edit of one setting; the name and the value are checked against each other by the types of the caller. */
+export function settingChange<N extends SettingName>(name: N, value: SettingValues[N]): SettingChange {
+  return { kind: 'setting', name, value } as SettingChange;
+}
+
 type ContentChange = Extract<
   DraftChange,
   { kind: 'url' | 'params' | 'pathVariables' | 'headers' | 'generatedHeader' | 'body' }
