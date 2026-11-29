@@ -10,3 +10,4 @@ export { TagChip, tagHue, type TagChipProps } from './tags.js';
 export { VirtualList, scrollToReveal, windowRange, type VirtualListProps, type WindowRange } from './virtual-list.js';
 export { Popover, type PopoverProps } from './popover.js';
 export { PREVIEW_POLICY, UntrustedFrame, previewDocument, type UntrustedFrameProps } from './untrusted-frame.js';
+export { TOAST_DURATION_MS, Toast, type ToastProps } from './toast.js';

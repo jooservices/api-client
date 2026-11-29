@@ -37,3 +37,12 @@ export async function menuOf(page: Page, name: string): Promise<ReturnType<Page[
     .press('ContextMenu');
   return page.getByRole('menu', { name: `Actions for ${name}` });
 }
+
+/** Adds a folder to the collection with the inline name field and waits until it is in the tree. */
+export async function addFolder(page: Page, collection: string, name: string): Promise<void> {
+  await (await menuOf(page, collection)).getByRole('menuitem', { name: 'Add folder' }).click();
+  const field = page.getByRole('textbox', { name: 'Name of New Folder' });
+  await field.fill(name);
+  await field.press('Enter');
+  await expect(page.getByRole('treeitem', { name: new RegExp(name) })).toBeVisible();
+}

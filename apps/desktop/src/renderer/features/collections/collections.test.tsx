@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { Invoke } from '@api-client/ipc';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createCollectionsApi,
   type CollectionChange,
@@ -929,6 +929,30 @@ describe('copy, paste, undo and reveal', () => {
     fake.refuse = 'Gone.';
     fireEvent.click(within(await screen.findByRole('status')).getByRole('button', { name: 'Undo' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('Given a delete, when 8 seconds pass without Undo, then the note goes away and the item stays deleted', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fake = populated();
+      render(<Harness api={fake} />);
+      fireEvent.contextMenu(await screen.findByText('Users'));
+      fireEvent.click(
+        within(screen.getByRole('menu', { name: 'Actions for Users' })).getByRole('menuitem', { name: 'Delete' }),
+      );
+      expect((await screen.findByRole('status')).textContent).toContain('Deleted "Users"');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(7000);
+      });
+      expect(screen.queryByRole('status')).not.toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1500);
+      });
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(screen.queryByText('Users')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('Given a refused delete, when deleting, then no undo is offered', async () => {

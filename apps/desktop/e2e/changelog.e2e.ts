@@ -1,19 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { guest, menuOf, newCollection } from './collections-helpers.js';
+import { addFolder, guest, menuOf, newCollection } from './collections-helpers.js';
 import { change, rows } from './database.js';
 import { exit, killAll } from './launch.js';
 
 test.afterEach(killAll);
 
 const changelog = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('region', { name: 'Changelog' });
-
-async function addFolder(page: Page, collection: string, name: string): Promise<void> {
-  await (await menuOf(page, collection)).getByRole('menuitem', { name: 'Add folder' }).click();
-  const field = page.getByRole('textbox', { name: 'Name of New Folder' });
-  await field.fill(name);
-  await field.press('Enter');
-  await expect(page.getByRole('treeitem', { name: new RegExp(name) })).toBeVisible();
-}
 
 async function deleteCollection(page: Page, name: string): Promise<void> {
   await (await menuOf(page, name)).getByRole('menuitem', { name: 'Delete' }).click();
