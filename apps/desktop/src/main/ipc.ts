@@ -1,6 +1,7 @@
 import type { SessionService } from '@api-client/profiles';
 import type { HeaderPresets } from '@api-client/network';
 import type { CustomMethods, History } from '@api-client/requests';
+import { ConsoleService } from '@api-client/scripting';
 import type { WorkspaceService } from '@api-client/workspaces';
 import { Router } from '@api-client/ipc';
 import { sqliteVersion } from '@api-client/storage';
@@ -33,6 +34,7 @@ import { registerNetworkChannels } from './network-ipc.js';
 import type { CollectionServices } from './composition.js';
 import { registerCollectionChannels } from './collections-ipc.js';
 import { registerSavedRequestChannels } from './saved-requests-ipc.js';
+import { createConsoleObserver, registerConsoleChannels } from './console-ipc.js';
 import { registerSaveSessionChannels } from './save-session-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
@@ -104,13 +106,14 @@ export function registerIpc(
   registerNetworkChannels(router, presets, () => profileId(session));
   const profile = (): string => profileId(session);
   const bodies = new ResponseBodies();
-  registerExecution(
-    router,
-    execution.executor,
-    execution.host,
-    bodies,
-    createSendObserver(history, profile, execution.host),
-  );
+  const requestConsole = new ConsoleService();
+  const recordHistory = createSendObserver(history, profile, execution.host);
+  const recordConsole = createConsoleObserver(requestConsole, execution.host);
+  registerExecution(router, execution.executor, execution.host, bodies, async (message, result, input) => {
+    await recordHistory(message, result);
+    await recordConsole(message, result, input);
+  });
+  registerConsoleChannels(router, requestConsole);
   registerHistoryChannels(router, history, profile, bodies, execution.host);
   registerCollectionChannels(router, collections.tree);
   registerSavedRequestChannels(router, collections.saved, () => session.snapshot().profile?.name ?? 'Guest');

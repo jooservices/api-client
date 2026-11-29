@@ -278,6 +278,9 @@ importers:
       '@api-client/requests':
         specifier: workspace:*
         version: link:../../modules/requests
+      '@api-client/scripting':
+        specifier: workspace:*
+        version: link:../../modules/scripting
       '@api-client/storage':
         specifier: workspace:*
         version: link:../../platform/storage
@@ -433,7 +436,11 @@ importers:
 
   modules/runner: {}
 
-  modules/scripting: {}
+  modules/scripting:
+    dependencies:
+      '@api-client/logging':
+        specifier: workspace:*
+        version: link:../../platform/logging
 
   modules/search: {}
 

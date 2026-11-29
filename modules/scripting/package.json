@@ -3,5 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Script sandbox host, pm API bridge, packages, console"
+  "description": "Script sandbox host, pm API bridge, packages, console",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@api-client/logging": "workspace:*"
+  }
 }

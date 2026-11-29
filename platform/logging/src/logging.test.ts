@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { Redactor, createLogger, type Sink } from './index.js';
+import { MASK, Redactor, createLogger, isSecretName, type Sink } from './index.js';
 
 const collect = (): { sink: Sink; lines: Record<string, unknown>[] } => {
   const lines: Record<string, unknown>[] = [];
   return { sink: { write: (line) => lines.push(JSON.parse(line) as Record<string, unknown>) }, lines };
 };
 const now = (): Date => new Date('2026-11-28T10:00:00Z');
+
+describe('isSecretName', () => {
+  it('Given names of headers, parameters and fields, when checked, then the ones that carry secrets are recognised', () => {
+    const secrets = ['Authorization', 'Set-Cookie', 'x-api-key', 'access_token', 'client_secret', 'password'];
+    for (const name of secrets) expect(isSecretName(name)).toBe(true);
+    for (const name of ['Content-Type', 'Accept', 'page', 'q']) expect(isSecretName(name)).toBe(false);
+    expect(MASK).toBe('***');
+  });
+});
 
 describe('Redactor', () => {
   it('Given a registered secret, when text contains it, then every occurrence is masked', () => {
