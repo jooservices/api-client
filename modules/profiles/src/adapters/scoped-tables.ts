@@ -3,11 +3,18 @@
  * them; the contract test reads the real schema and fails when a table with `profile_id` or `workspace_id` is missing
  * here, so a new module cannot forget to say how its content moves.
  */
-export const PROFILE_SCOPED_TABLES = ['workspace', 'header_preset', 'custom_method'] as const;
+export const PROFILE_SCOPED_TABLES = [
+  'workspace',
+  'header_preset',
+  'custom_method',
+  'history_entry',
+  'history_setting',
+] as const;
 
 /** Tables whose rows belong to a workspace; they follow the workspace or are merged into the receiving one. */
 export const WORKSPACE_SCOPED_TABLES = [
   'collection_node',
+  'history_entry',
   'workspace_activity',
   'workspace_document',
   'workspace_element',
