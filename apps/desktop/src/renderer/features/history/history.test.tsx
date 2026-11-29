@@ -104,6 +104,7 @@ function fake(pages: readonly (readonly HistoryEntryView[])[], overrides: Partia
         return Promise.resolve(2);
       },
       compare: () => Promise.resolve(comparison),
+      comparePrevious: () => Promise.resolve({ found: false, reason: 'no-previous' }),
       settings: () => Promise.resolve({ saveResponses: true, maxEntries: 1000, maxAgeDays: 90 }),
       saveSettings: (settings) => Promise.resolve({ ok: true, settings }),
       ...overrides,
@@ -375,6 +376,7 @@ describe('history api', () => {
       'history.delete': { removed: 2 },
       'history.clear': { removed: 3 },
       'history.compare': { found: false },
+      'history.comparePrevious': { found: false, reason: 'no-previous' },
       'history.settings': { saveResponses: true, maxEntries: 5, maxAgeDays: 6 },
       'history.saveSettings': { ok: false, message: 'no' },
     };
@@ -388,6 +390,10 @@ describe('history api', () => {
     expect(await api.remove(['a', 'b'])).toBe(2);
     expect(await api.clear('w')).toBe(3);
     expect(await api.compare('a', 'b')).toBeUndefined();
+    expect(await api.comparePrevious('w', { method: 'GET', url: 'u' }, true)).toEqual({
+      found: false,
+      reason: 'no-previous',
+    });
     expect(await api.settings()).toMatchObject({ maxEntries: 5 });
     expect(await api.saveSettings({ saveResponses: true, maxEntries: 1, maxAgeDays: 1 })).toEqual({
       ok: false,
@@ -399,6 +405,7 @@ describe('history api', () => {
       'history.delete',
       'history.clear',
       'history.compare',
+      'history.comparePrevious',
       'history.settings',
       'history.saveSettings',
     ]);

@@ -90,6 +90,14 @@ export async function discardAndQuit(app: ElectronApplication, page: Page): Prom
   await closed;
 }
 
+/** Starts the app, continues as a guest and waits for the first request tab. */
+export async function launchGuest(): Promise<Launched> {
+  const launched = await launch();
+  await launched.page.getByRole('button', { name: 'Continue as guest' }).click();
+  await launched.page.getByRole('tab', { name: /Untitled Request/ }).waitFor();
+  return launched;
+}
+
 /** Whether the OS keychain works on this machine (a bare Linux session has none without a keyring). */
 export async function keychainAvailable(app: ElectronApplication): Promise<boolean> {
   return app.evaluate(({ safeStorage }) => safeStorage.isAsyncEncryptionAvailable());

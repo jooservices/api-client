@@ -113,4 +113,13 @@ export {
   type StatusClass,
   type HistoryResponse,
 } from './history.js';
+export {
+  VOLATILE_HEADERS,
+  diffPrevious,
+  isVolatileHeader,
+  normaliseBody,
+  type ResponseDiff,
+  type ResponseDiffOptions,
+  type ResponseDiffSummary,
+} from './response-diff.js';
 export { SAVED_REQUEST_VERSION, parseSavedRequest, serializeRequest } from './saved-request.js';

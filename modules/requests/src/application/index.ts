@@ -14,6 +14,8 @@ export {
   type HistoryDependencies,
   type HistoryRepository,
   type HistoryScope,
+  type NoPreviousReason,
   type OpenedEntry,
+  type PreviousComparison,
 } from './history.js';
 export { DraftJournal, JOURNAL_INTERVAL_MS, type JournalTimer } from './draft-journal.js';

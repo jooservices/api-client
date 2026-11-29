@@ -98,7 +98,7 @@ test('Given two entries, when they are selected and compared, then the request a
   await openHistory(page);
   await page.getByLabel(`Select GET ${local.base}/ok`).check();
   await page.getByLabel(`Select GET ${local.base}/missing`).check();
-  await page.getByRole('button', { name: 'Compare' }).click();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Compare history entries' });
   await expect(dialog.getByRole('row', { name: /^URL/ })).toContainText('Different');
   await expect(dialog.getByRole('row', { name: /^Status/ })).toContainText('Different');

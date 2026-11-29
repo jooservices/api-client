@@ -372,4 +372,78 @@ describe('history service on SQLite', () => {
     expect(history.compare('p1', 'h1', 'h2').body).toBeUndefined();
     db.dispose();
   });
+
+  describe('comparing with the previous response', () => {
+    const request = { method: 'GET', url: 'https://api.test/items?page=1' };
+    const ticking = (): (() => Date) => {
+      let minute = 0;
+      return () => new Date(Date.UTC(2026, 10, 29, 10, (minute += 1)));
+    };
+    const withDate = (value: string): HistoryResponse =>
+      response({
+        headers: [
+          { name: 'Date', value },
+          { name: 'X-Version', value: '1' },
+        ],
+      });
+
+    it('Given a request sent twice with its responses saved, when compared, then the previous is on the left and the current on the right', async () => {
+      const { history, db } = await setup(ticking());
+      history.record(here, sent(), done({ response: withDate('Mon') }), bytes('{"a":1,"b":2}'));
+      history.record(here, sent(), done({ response: withDate('Tue') }), bytes('{"b":3,"a":1}'));
+      const result = history.comparePrevious(here, request);
+      expect(result.found).toBe(true);
+      if (!result.found) return;
+      expect([result.left.id, result.right.id]).toEqual(['h1', 'h2']);
+      expect(result.summary).toMatchObject({ removedLines: 1, addedLines: 1, statusChanged: false });
+      expect(result.response.map((row) => row.field)).not.toContain('Response header date');
+      db.dispose();
+    });
+
+    it('Given the option to include volatile headers, when compared, then Date is a difference', async () => {
+      const { history, db } = await setup(ticking());
+      history.record(here, sent(), done({ response: withDate('Mon') }), bytes('x'));
+      history.record(here, sent(), done({ response: withDate('Tue') }), bytes('x'));
+      const result = history.comparePrevious(here, request, { includeVolatile: true });
+      expect(result.found && result.response.find((row) => row.field === 'Response header date')?.same).toBe(false);
+      db.dispose();
+    });
+
+    it('Given three sends, when compared, then the two latest are used and other requests and failed sends are skipped', async () => {
+      const { history, db } = await setup(ticking());
+      history.record(here, sent(), done(), bytes('old'));
+      history.record(here, sent({ url: 'https://api.test/other' }), done(), bytes('other'));
+      history.record(here, sent(), done(), bytes('middle'));
+      history.record(here, sent(), done({ outcome: 'failed', response: undefined }), undefined);
+      history.record(here, sent(), done(), bytes('new'));
+      const result = history.comparePrevious(here, request);
+      expect(result.found && [result.left.id, result.right.id]).toEqual(['h3', 'h5']);
+      db.dispose();
+    });
+
+    it('Given only one response or none, when compared, then there is no previous', async () => {
+      const { history, db } = await setup(ticking());
+      expect(history.comparePrevious(here, request)).toEqual({ found: false, reason: 'no-previous' });
+      history.record(here, sent(), done(), bytes('x'));
+      expect(history.comparePrevious(here, request)).toEqual({ found: false, reason: 'no-previous' });
+      db.dispose();
+    });
+
+    it('Given responses that were not kept because history saving was off, when compared, then there is no previous', async () => {
+      const { history, db } = await setup(ticking());
+      history.saveSettings('p1', { ...DEFAULT_HISTORY_SETTINGS, saveResponses: false });
+      history.record(here, sent(), done(), bytes('x'));
+      history.record(here, sent(), done(), bytes('y'));
+      expect(history.comparePrevious(here, request)).toEqual({ found: false, reason: 'no-previous' });
+      db.dispose();
+    });
+
+    it('Given a previous response without a stored body, when compared, then the reason says the body was not stored', async () => {
+      const { history, db } = await setup(ticking());
+      history.record(here, sent(), done(), undefined);
+      history.record(here, sent(), done(), bytes('y'));
+      expect(history.comparePrevious(here, request)).toEqual({ found: false, reason: 'body-not-stored' });
+      db.dispose();
+    });
+  });
 });

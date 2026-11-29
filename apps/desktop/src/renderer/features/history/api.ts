@@ -2,6 +2,7 @@ import { createClient, type Invoke } from '@api-client/ipc';
 import {
   historyClearChannel,
   historyCompareChannel,
+  historyComparePreviousChannel,
   historyDeleteChannel,
   historyListChannel,
   historyOpenChannel,
@@ -12,6 +13,7 @@ import {
   type HistorySettingsMessage,
   type HistorySummaryMessage,
   type OpenedHistoryMessage,
+  type PreviousComparisonMessage,
 } from '../../../shared/history-channels.js';
 
 export type HistoryEntryView = HistorySummaryMessage;
@@ -19,6 +21,8 @@ export type HistoryFilterView = HistoryFilterMessage;
 export type HistorySettingsView = HistorySettingsMessage;
 export type OpenedHistory = Extract<OpenedHistoryMessage, { found: true }>;
 export type Comparison = Extract<ComparisonMessage, { found: true }>;
+export type PreviousComparison = PreviousComparisonMessage;
+export type FoundPreviousComparison = Extract<PreviousComparisonMessage, { found: true }>;
 type SaveOutcome =
   { readonly ok: true; readonly settings: HistorySettingsView } | { readonly ok: false; readonly message: string };
 
@@ -31,6 +35,12 @@ export interface HistoryApi {
   remove(ids: readonly string[]): Promise<number>;
   clear(workspaceId: string): Promise<number>;
   compare(left: string, right: string): Promise<Comparison | undefined>;
+  /** The latest response of a request against the one before it; volatile headers are ignored unless asked for. */
+  comparePrevious(
+    workspaceId: string,
+    request: { readonly method: string; readonly url: string },
+    includeVolatile: boolean,
+  ): Promise<PreviousComparison>;
   settings(): Promise<HistorySettingsView>;
   saveSettings(settings: HistorySettingsView): Promise<SaveOutcome>;
 }
@@ -49,6 +59,8 @@ export function createHistoryApi(invoke: Invoke): HistoryApi {
       const compared = await call(historyCompareChannel, { left, right });
       return compared.found ? compared : undefined;
     },
+    comparePrevious: (workspaceId, request, includeVolatile) =>
+      call(historyComparePreviousChannel, { workspaceId, ...request, includeVolatile }),
     settings: () => call(historySettingsChannel, {}),
     saveSettings: (settings) => call(historySaveSettingsChannel, settings),
   };

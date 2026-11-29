@@ -4,7 +4,8 @@ import type { Comparison } from './api.js';
 
 type Rows = Comparison['request'];
 
-function Table({ title, rows }: { readonly title: string; readonly rows: Rows }): ReactNode {
+/** The rows of differences (field, left, right, same or different) of a comparison. */
+export function DifferenceTable({ title, rows }: { readonly title: string; readonly rows: Rows }): ReactNode {
   return (
     <section aria-label={title}>
       <h3>{title}</h3>
@@ -56,8 +57,8 @@ export function CompareDialog({
       <p>
         Left: {describe(comparison.left)} · Right: {describe(comparison.right)}
       </p>
-      <Table title="Request differences" rows={comparison.request} />
-      <Table title="Response differences" rows={comparison.response} />
+      <DifferenceTable title="Request differences" rows={comparison.request} />
+      <DifferenceTable title="Response differences" rows={comparison.response} />
       <section aria-label="Body">
         <h3>Body</h3>
         <BodyDiff lines={comparison.body} />

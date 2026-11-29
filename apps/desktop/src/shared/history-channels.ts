@@ -94,6 +94,35 @@ export const historyCompareChannel = defineChannel(
   ]),
 );
 
+/**
+ * Compares the latest response of a request (the method and URL as sent) with the one before it. Volatile headers such
+ * as Date and ETag are ignored unless `includeVolatile` is set; `reason` says why there is nothing to compare.
+ */
+export const historyComparePreviousChannel = defineChannel(
+  'history.comparePrevious',
+  scope.extend({ method: z.string(), url: z.string(), includeVolatile: z.boolean().optional() }),
+  z.discriminatedUnion('found', [
+    z.object({
+      found: z.literal(true),
+      left: summary,
+      right: summary,
+      response: z.array(diffRow),
+      body: z.array(z.object({ kind: z.enum(['same', 'removed', 'added']), text: z.string() })).optional(),
+      summary: z.object({
+        removedLines: z.number().optional(),
+        addedLines: z.number().optional(),
+        previousStatus: z.string(),
+        currentStatus: z.string(),
+        statusChanged: z.boolean(),
+        previousMs: z.number(),
+        currentMs: z.number(),
+        deltaMs: z.number(),
+      }),
+    }),
+    z.object({ found: z.literal(false), reason: z.enum(['no-previous', 'body-not-stored']) }),
+  ]),
+);
+
 export const historySettingsChannel = defineChannel('history.settings', z.object({}), settings);
 
 export const historySaveSettingsChannel = defineChannel(
@@ -111,6 +140,7 @@ export const historyChannels = [
   historyDeleteChannel,
   historyClearChannel,
   historyCompareChannel,
+  historyComparePreviousChannel,
   historySettingsChannel,
   historySaveSettingsChannel,
 ] as const;
@@ -120,3 +150,4 @@ export type HistoryFilterMessage = z.infer<typeof filter>;
 export type HistorySettingsMessage = z.infer<typeof settings>;
 export type OpenedHistoryMessage = z.infer<(typeof historyOpenChannel)['response']>;
 export type ComparisonMessage = z.infer<(typeof historyCompareChannel)['response']>;
+export type PreviousComparisonMessage = z.infer<(typeof historyComparePreviousChannel)['response']>;
