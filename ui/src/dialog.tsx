@@ -30,6 +30,7 @@ export function Dialog({ title, children, onEscape }: DialogProps): ReactNode {
         aria-label={title}
         style={{
           position: 'fixed',
+          overflow: 'auto',
           inset: '20% 25%',
           background: 'var(--color-bg)',
           border: '1px solid var(--color-border)',
