@@ -65,6 +65,12 @@ function collectionPage(tree: CollectionsState, actions: CollectionsActions): Re
       onDescription={(description) => {
         void actions.setDescription(page.node.id, description);
       }}
+      onTags={(tags) => {
+        void actions.setTags(page.node.id, tags);
+      }}
+      onStatus={(status) => {
+        void actions.setStatus(page.node.id, status);
+      }}
       onAddRequest={() => {
         void actions.add(page.node.id, 'request');
       }}

@@ -1,7 +1,17 @@
-import { Menu, MenuButton, VirtualList, methodColor, type MenuItem } from '@api-client/ui';
+import { Menu, MenuButton, TagChip, VirtualList, methodColor, type MenuItem } from '@api-client/ui';
 import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { statusLabel } from '../../../shared/collection-channels.js';
 import type { NodeView } from './api.js';
-import { dropTarget, keyTarget, visibleRows, type DropPosition, type KeyMove, type Row } from './tree-model.js';
+import {
+  allTags,
+  dropTarget,
+  filterByTags,
+  keyTarget,
+  visibleRows,
+  type DropPosition,
+  type KeyMove,
+  type Row,
+} from './tree-model.js';
 import type { CollectionsActions, CollectionsState } from './use-collections.js';
 
 const ROW_HEIGHT = 24;
@@ -82,6 +92,55 @@ function NameCell({
         void actions.rename(node.id, event.currentTarget.value);
       }}
     />
+  );
+}
+
+/** The status and the tags of a collection, shown after its name in the sidebar. */
+function CollectionBadges({ node }: { readonly node: NodeView }): ReactNode {
+  return (
+    <>
+      <span data-status={node.status} style={{ fontSize: 11 }}>
+        {statusLabel(node.status)}
+      </span>
+      {node.tags.map((tag) => (
+        <TagChip key={tag} tag={tag} />
+      ))}
+    </>
+  );
+}
+
+/** The tags of the workspace as toggle buttons: the sidebar shows the collections that have every pressed tag. */
+function TagFilter({
+  tags,
+  selected,
+  actions,
+}: {
+  readonly tags: readonly string[];
+  readonly selected: readonly string[];
+  readonly actions: CollectionsActions;
+}): ReactNode {
+  if (tags.length === 0) return null;
+  const pressed = (tag: string): boolean => selected.some((own) => own.toLowerCase() === tag.toLowerCase());
+  return (
+    <div role="group" aria-label="Filter by tag">
+      {tags.map((tag) => (
+        <button
+          key={tag}
+          type="button"
+          aria-pressed={pressed(tag)}
+          onClick={() => {
+            actions.toggleTagFilter(tag);
+          }}
+        >
+          {tag}
+        </button>
+      ))}
+      {selected.length === 0 ? null : (
+        <button type="button" onClick={actions.clearTagFilter}>
+          Clear filter
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -197,6 +256,7 @@ function TreeRow({
         <span aria-hidden="true">{node.kind === 'collection' ? '▣' : '▤'}</span>
       )}
       <NameCell node={node} renaming={state.renamingId === node.id} actions={actions} />
+      {node.kind === 'collection' ? <CollectionBadges node={node} /> : null}
     </div>
   );
 }
@@ -297,7 +357,7 @@ export interface CollectionsTreeProps {
 
 /** The Collections sidebar: a virtualised tree with drag and drop, keyboard moves, sorting and a context menu. */
 export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTreeProps): ReactNode {
-  const rows = visibleRows(state.nodes, state.expanded);
+  const rows = visibleRows(filterByTags(state.nodes, state.tagFilter), state.expanded);
   const dragging = useRef<NodeView | undefined>(undefined);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
   const [menuNode, setMenuNode] = useState<NodeView | undefined>(undefined);
@@ -339,6 +399,7 @@ export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTr
           Sort
         </MenuButton>
       </div>
+      <TagFilter tags={allTags(state.nodes)} selected={state.tagFilter} actions={actions} />
       {state.message === '' ? null : <p role="alert">{state.message}</p>}
       <UndoBar undo={state.undo} onUndo={(token) => void actions.undoDelete(token)} />
       {rows.length === 0 ? (

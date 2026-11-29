@@ -8,7 +8,10 @@ export type WorkspaceErrorCode =
   | 'SAME_WORKSPACE'
   | 'INVALID_PARENT'
   | 'CYCLE'
-  | 'INVALID_EXAMPLE';
+  | 'INVALID_EXAMPLE'
+  | 'INVALID_TAG'
+  | 'INVALID_STATUS'
+  | 'INVALID_KIND';
 
 /** A refused workspace operation with a stable code the user interface can map to a message. */
 export class WorkspaceError extends Error {

@@ -1,6 +1,18 @@
 import { defineChannel } from '@api-client/ipc';
 import { z } from 'zod';
 
+/** The statuses a collection can have, with the label shown for each; the workspaces module accepts the same values. */
+export const COLLECTION_STATUS_OPTIONS = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'in-review', label: 'In review' },
+  { value: 'stable', label: 'Stable' },
+  { value: 'deprecated', label: 'Deprecated' },
+] as const;
+
+/** The label of a status; an unknown value is shown as it is. */
+export const statusLabel = (status: string): string =>
+  COLLECTION_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
+
 export const nodeSchema = z.object({
   id: z.string(),
   workspaceId: z.string(),
@@ -36,6 +48,8 @@ const change = z.discriminatedUnion('action', [
   z.object({ action: z.literal('addRequest'), parentId: z.string(), name: z.string(), method: z.string().optional() }),
   z.object({ action: z.literal('rename'), id: z.string(), name: z.string() }),
   z.object({ action: z.literal('description'), id: z.string(), description: z.string() }),
+  z.object({ action: z.literal('tags'), id: z.string(), tags: z.array(z.string()) }),
+  z.object({ action: z.literal('status'), id: z.string(), status: z.string() }),
   z.object({ action: z.literal('delete'), id: z.string() }),
   z.object({ action: z.literal('duplicate'), id: z.string() }),
   z.object({ action: z.literal('move'), id: z.string(), parentId: z.string().optional(), index: z.number() }),

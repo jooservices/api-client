@@ -61,4 +61,26 @@ describe('collections in the window', () => {
       expect(calls.some((c) => c.startsWith('collections.change {"action":"addRequest","parentId":"c1"'))).toBe(true);
     });
   });
+
+  it('Given a collection page, when a tag is added and the status is changed, then both changes are sent for that collection', async () => {
+    const { bridge: b, calls } = bridge();
+    render(<App bridge={b} />);
+    const panel = await screen.findByRole('tabpanel', { name: 'Collections' });
+    fireEvent.click(await within(panel).findByText('Orders'));
+    const page = await screen.findByRole('region', { name: 'Collection Orders' });
+    const field = within(page).getByRole('textbox', { name: 'Add tag' });
+    fireEvent.change(field, { target: { value: 'payments' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => {
+      expect(calls.some((c) => c.startsWith('collections.change {"action":"tags","id":"c1","tags":["payments"]'))).toBe(
+        true,
+      );
+    });
+    fireEvent.change(within(page).getByRole('combobox', { name: 'Status' }), { target: { value: 'stable' } });
+    await waitFor(() => {
+      expect(calls.some((c) => c.startsWith('collections.change {"action":"status","id":"c1","status":"stable"'))).toBe(
+        true,
+      );
+    });
+  });
 });

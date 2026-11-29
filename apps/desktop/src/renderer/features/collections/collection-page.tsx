@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
+import { COLLECTION_STATUS_OPTIONS } from '../../../shared/collection-channels.js';
 import type { OverviewView } from './api.js';
+import { TagsEditor } from './tags-editor.js';
 
 const COLLECTION_TABS = ['Overview', 'Authorization', 'Scripts', 'Variables', 'Runs', 'Settings'] as const;
 const FOLDER_TABS = ['Overview', 'Authorization', 'Scripts'] as const;
@@ -17,10 +19,14 @@ const formatTime = (iso: string): string => iso.replace('T', ' ').slice(0, 19);
 function Overview({
   overview,
   onDescription,
+  onTags,
+  onStatus,
   onAddRequest,
 }: {
   readonly overview: OverviewView;
   readonly onDescription: (description: string) => void;
+  readonly onTags: (tags: readonly string[]) => void;
+  readonly onStatus: (status: string) => void;
   readonly onAddRequest: () => void;
 }): ReactNode {
   const { node } = overview;
@@ -59,11 +65,27 @@ function Overview({
         <dd>{overview.requestCount}</dd>
         <dt>ID</dt>
         <dd>{node.id}</dd>
-        <dt>Tags</dt>
-        <dd>{node.tags.length === 0 ? 'No tags' : node.tags.join(', ')}</dd>
-        <dt>Status</dt>
-        <dd>{node.status}</dd>
       </dl>
+      {node.kind === 'collection' ? (
+        <>
+          <TagsEditor tags={node.tags} onChange={onTags} />
+          <label>
+            Status
+            <select
+              value={node.status}
+              onChange={(event) => {
+                onStatus(event.target.value);
+              }}
+            >
+              {COLLECTION_STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      ) : null}
       <h3>Recent runs</h3>
       {overview.recentRuns.length === 0 ? <p>No runs yet.</p> : <p>{overview.recentRuns.join(', ')}</p>}
     </div>
@@ -73,11 +95,20 @@ function Overview({
 export interface CollectionPageProps {
   readonly overview: OverviewView;
   readonly onDescription: (description: string) => void;
+  /** Tags and status can be set on a collection only. */
+  readonly onTags: (tags: readonly string[]) => void;
+  readonly onStatus: (status: string) => void;
   readonly onAddRequest: () => void;
 }
 
 /** The page of a collection or a folder: its tabs; tabs of later features show an empty state until then. */
-export function CollectionPage({ overview, onDescription, onAddRequest }: CollectionPageProps): ReactNode {
+export function CollectionPage({
+  overview,
+  onDescription,
+  onTags,
+  onStatus,
+  onAddRequest,
+}: CollectionPageProps): ReactNode {
   const tabs = overview.node.kind === 'collection' ? COLLECTION_TABS : FOLDER_TABS;
   const [chosen, setChosen] = useState<string>('Overview');
   const active = chosen;
@@ -105,6 +136,8 @@ export function CollectionPage({ overview, onDescription, onAddRequest }: Collec
             key={overview.node.id}
             overview={overview}
             onDescription={onDescription}
+            onTags={onTags}
+            onStatus={onStatus}
             onAddRequest={onAddRequest}
           />
         ) : (

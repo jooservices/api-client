@@ -27,29 +27,36 @@ function scopeOf(change: Change): TrackScope {
   return { nodeIds: touched(change), ...(change.action === 'sort' ? { workspaceId: change.workspaceId } : {}) };
 }
 
+type Handlers = {
+  [A in Change['action']]: (tree: CollectionService, change: Extract<Change, { action: A }>) => { id: string };
+};
+
+/** One handler per change: each answers with the id of the node it concerns (the new node for additions). */
+const HANDLERS: Handlers = {
+  addFolder: (tree, change) => ({ id: tree.addFolder(change.parentId, change.name).id }),
+  addRequest: (tree, change) => ({ id: tree.addRequest(change.parentId, change.name, change.method).id }),
+  rename: (tree, change) => ({ id: tree.rename(change.id, change.name).id }),
+  description: (tree, change) => ({ id: tree.setDescription(change.id, change.description).id }),
+  tags: (tree, change) => ({ id: tree.setTags(change.id, change.tags).id }),
+  status: (tree, change) => ({ id: tree.setStatus(change.id, change.status).id }),
+  delete: (tree, change) => {
+    tree.remove(change.id);
+    return { id: change.id };
+  },
+  duplicate: (tree, change) => ({ id: tree.duplicate(change.id).id }),
+  move: (tree, change) => {
+    tree.move(change.id, change.parentId, change.index);
+    return { id: change.id };
+  },
+  sort: (tree, change) => {
+    tree.sortChildren(change.workspaceId, change.parentId, change.by);
+    return { id: change.parentId ?? change.workspaceId };
+  },
+};
+
 function apply(services: CollectionDeps, change: Change): { id: string } {
-  const { tree } = services;
-  switch (change.action) {
-    case 'addFolder':
-      return { id: tree.addFolder(change.parentId, change.name).id };
-    case 'addRequest':
-      return { id: tree.addRequest(change.parentId, change.name, change.method).id };
-    case 'rename':
-      return { id: tree.rename(change.id, change.name).id };
-    case 'description':
-      return { id: tree.setDescription(change.id, change.description).id };
-    case 'delete':
-      tree.remove(change.id);
-      return { id: change.id };
-    case 'duplicate':
-      return { id: tree.duplicate(change.id).id };
-    case 'move':
-      tree.move(change.id, change.parentId, change.index);
-      return { id: change.id };
-    case 'sort':
-      tree.sortChildren(change.workspaceId, change.parentId, change.by);
-      return { id: change.parentId ?? change.workspaceId };
-  }
+  const handler = HANDLERS[change.action] as (tree: CollectionService, change: Change) => { id: string };
+  return handler(services.tree, change);
 }
 
 /**

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeView } from './api.js';
-import { childrenIndex, dropTarget, expandableIds, keyTarget, visibleRows } from './tree-model.js';
+import {
+  allTags,
+  childrenIndex,
+  dropTarget,
+  expandableIds,
+  filterByTags,
+  keyTarget,
+  visibleRows,
+} from './tree-model.js';
 
 const node = (id: string, parentId: string | undefined, kind: NodeView['kind'], position: number): NodeView => ({
   id,
@@ -92,5 +100,39 @@ describe('tree model', () => {
     const rows = visibleRows(many, new Set(['big']));
     expect(rows).toHaveLength(1001);
     expect(performance.now() - started).toBeLessThan(100);
+  });
+});
+
+describe('tags in the tree', () => {
+  const tagged = (id: string, tags: string[], parentId?: string, kind: NodeView['kind'] = 'collection'): NodeView => ({
+    ...node(id, parentId, kind, 0),
+    tags,
+  });
+  const NODES_WITH_TAGS: NodeView[] = [
+    tagged('c1', ['Payments', 'ops']),
+    tagged('c2', ['payments']),
+    tagged('c3', ['Ops', 'beta']),
+    tagged('c4', []),
+    tagged('f1', ['ignored'], 'c1', 'folder'),
+    tagged('r1', [], 'f1', 'request'),
+    tagged('r2', [], 'c4', 'request'),
+  ];
+
+  it('Given collections with tags, when the tags are listed, then each appears once, ignoring case, in alphabetical order, from collections only', () => {
+    expect(allTags(NODES_WITH_TAGS)).toEqual(['beta', 'ops', 'Payments']);
+    expect(allTags([])).toEqual([]);
+  });
+
+  it('Given no selected tag, when filtered, then every node stays', () => {
+    expect(filterByTags(NODES_WITH_TAGS, [])).toBe(NODES_WITH_TAGS);
+  });
+
+  it('Given one selected tag, when filtered, then the collections that have it stay with everything below them, ignoring case', () => {
+    expect(filterByTags(NODES_WITH_TAGS, ['PAYMENTS']).map((n) => n.id)).toEqual(['c1', 'c2', 'f1', 'r1']);
+  });
+
+  it('Given several selected tags, when filtered, then only collections with all of them stay; an unknown tag leaves nothing', () => {
+    expect(filterByTags(NODES_WITH_TAGS, ['payments', 'ops']).map((n) => n.id)).toEqual(['c1', 'f1', 'r1']);
+    expect(filterByTags(NODES_WITH_TAGS, ['nope'])).toEqual([]);
   });
 });

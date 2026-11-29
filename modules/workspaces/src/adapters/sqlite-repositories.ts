@@ -333,8 +333,19 @@ export class SqliteNodeRepository implements NodeRepository {
 
   public update(node: TreeNode): void {
     this.connection
-      .prepare('UPDATE collection_node SET name = ?, description = ?, method = ?, modified_at = ? WHERE id = ?')
-      .run(node.name, node.description, node.method ?? null, node.modifiedAt, node.id);
+      .prepare(
+        `UPDATE collection_node SET name = ?, description = ?, tags = ?, status = ?, method = ?, modified_at = ?
+         WHERE id = ?`,
+      )
+      .run(
+        node.name,
+        node.description,
+        JSON.stringify(node.tags),
+        node.status,
+        node.method ?? null,
+        node.modifiedAt,
+        node.id,
+      );
   }
 
   public delete(id: string): void {
