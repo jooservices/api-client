@@ -86,9 +86,11 @@ test('Given a collection with a description, when its Overview is read, then it 
   await description.fill('The order API');
   await description.blur();
   const details = page.getByRole('region', { name: 'Collection Orders' }).getByLabel('Details');
-  for (const label of ['Created', 'Modified', 'Requests', 'ID', 'Tags', 'Status']) {
+  for (const label of ['Created', 'Modified', 'Requests', 'ID']) {
     await expect(details).toContainText(label);
   }
+  await expect(page.getByRole('group', { name: 'Tags' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Status' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Recent runs' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'View complete documentation' })).toBeDisabled();
   await exit(app);

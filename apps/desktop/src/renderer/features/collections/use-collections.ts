@@ -15,6 +15,8 @@ export interface CollectionsState {
   readonly clipboard: readonly string[];
   /** The last delete, which can still be undone. */
   readonly undo: { readonly token: string; readonly name: string } | undefined;
+  /** The tags the sidebar filters by; empty shows every collection. */
+  readonly tagFilter: readonly string[];
 }
 
 export interface CollectionsActions {
@@ -42,6 +44,11 @@ export interface CollectionsActions {
   readonly move: (id: string, target: Target) => Promise<void>;
   readonly sort: (parentId: string | undefined, by: 'name' | 'method') => Promise<void>;
   readonly setDescription: (id: string, description: string) => Promise<void>;
+  readonly setTags: (id: string, tags: readonly string[]) => Promise<void>;
+  readonly setStatus: (id: string, status: string) => Promise<void>;
+  /** Adds the tag to the sidebar filter, or removes it when it is already there. */
+  readonly toggleTagFilter: (tag: string) => void;
+  readonly clearTagFilter: () => void;
 }
 
 const NEW_COLLECTION = 'New Collection';
@@ -63,6 +70,7 @@ export function useCollections(
   const [message, setMessage] = useState('');
   const [clipboard, setClipboard] = useState<readonly string[]>([]);
   const [undo, setUndo] = useState<CollectionsState['undo']>(undefined);
+  const [tagFilter, setTagFilter] = useState<readonly string[]>([]);
 
   const reload = useCallback(async (): Promise<void> => {
     setNodes(workspaceId === undefined ? [] : await api.tree(workspaceId));
@@ -243,8 +251,24 @@ export function useCollections(
       setDescription: async (id, description) => {
         await change({ action: 'description', id, description });
       },
+      setTags: async (id, tags) => {
+        await change({ action: 'tags', id, tags: [...tags] });
+      },
+      setStatus: async (id, status) => {
+        await change({ action: 'status', id, status });
+      },
+      toggleTagFilter: (tag) => {
+        setTagFilter((current) =>
+          current.some((own) => own.toLowerCase() === tag.toLowerCase())
+            ? current.filter((own) => own.toLowerCase() !== tag.toLowerCase())
+            : [...current, tag],
+        );
+      },
+      clearTagFilter: () => {
+        setTagFilter([]);
+      },
     }),
     [api, change, clipboard, nodes, refreshOpen, reload, run, selectedId, show, workspaceId],
   );
-  return [{ nodes, expanded, selectedId, renamingId, overview, message, clipboard, undo }, actions];
+  return [{ nodes, expanded, selectedId, renamingId, overview, message, clipboard, undo, tagFilter }, actions];
 }

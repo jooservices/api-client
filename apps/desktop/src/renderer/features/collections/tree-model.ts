@@ -47,6 +47,40 @@ export function visibleRows(nodes: readonly NodeView[], expanded: ReadonlySet<st
   return rows;
 }
 
+/** Every tag used by a collection, without duplicates (ignoring case) and in alphabetical order. */
+export function allTags(nodes: readonly NodeView[]): string[] {
+  const byKey = new Map<string, string>();
+  for (const node of nodes) {
+    if (node.kind !== 'collection') continue;
+    for (const tag of node.tags) if (!byKey.has(tag.toLowerCase())) byKey.set(tag.toLowerCase(), tag);
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+}
+
+/**
+ * The nodes left when the sidebar filters by tag: the collections that have every selected tag (ignoring case) with
+ * everything below them. With no tag selected the nodes are returned as they are.
+ */
+export function filterByTags(nodes: readonly NodeView[], selected: readonly string[]): readonly NodeView[] {
+  if (selected.length === 0) return nodes;
+  const wanted = selected.map((tag) => tag.toLowerCase());
+  const keep = new Set(
+    nodes
+      .filter((node) => node.parentId === undefined)
+      .filter((node) => wanted.every((tag) => node.tags.some((own) => own.toLowerCase() === tag)))
+      .map((node) => node.id),
+  );
+  const index = childrenIndex(nodes);
+  const walk = (id: string): void => {
+    for (const child of levelOf(index, id)) {
+      keep.add(child.id);
+      walk(child.id);
+    }
+  };
+  for (const id of [...keep]) walk(id);
+  return nodes.filter((node) => keep.has(node.id));
+}
+
 /** The ids of every node that has children, for "expand all". */
 export function expandableIds(nodes: readonly NodeView[]): string[] {
   const parents = new Set<string>();

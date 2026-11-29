@@ -1,4 +1,6 @@
+import { COLLECTION_STATUSES } from '@api-client/workspaces';
 import { describe, expect, it } from 'vitest';
+import { COLLECTION_STATUS_OPTIONS, statusLabel } from '../shared/collection-channels.js';
 import { collectionHarness, type CollectionHarness } from './collections-harness.js';
 import { registerCollectionChannels } from './collections-ipc.js';
 
@@ -49,6 +51,46 @@ describe('collection channels', () => {
       ok: true,
       value: { requestCount: 2, folderCount: 1, node: { description: 'About' } },
     });
+  });
+
+  it('Given a collection, when its tags and status are changed, then the overview shows them and the changelog records both', async () => {
+    const h = await harness();
+    const collection = idOf(await h.call('collections.create', { workspaceId: h.workspaceId, name: 'C' }));
+    await h.call('collections.change', { action: 'tags', id: collection, tags: [' Payments ', 'ops', 'payments'] });
+    expect(await h.call('collections.change', { action: 'status', id: collection, status: 'stable' })).toMatchObject({
+      ok: true,
+      value: { id: collection },
+    });
+    expect(await h.call('collections.overview', { id: collection })).toMatchObject({
+      ok: true,
+      value: { node: { tags: ['Payments', 'ops'], status: 'stable' } },
+    });
+    const fields = h.services.changelog.history(collection).flatMap((entry) => entry.changes);
+    expect(JSON.stringify(fields)).toContain('stable');
+    expect(JSON.stringify(fields)).toContain('Payments');
+  });
+
+  it('Given the statuses of the interface, when compared with the module, then the same values and labels exist', () => {
+    expect(COLLECTION_STATUS_OPTIONS.map((option) => option.value)).toEqual([...COLLECTION_STATUSES]);
+    expect(statusLabel('in-review')).toBe('In review');
+    expect(statusLabel('unknown')).toBe('unknown');
+  });
+
+  it('Given tags or a status that are not valid, when they are changed, then the answer carries the code', async () => {
+    const h = await harness();
+    const collection = idOf(await h.call('collections.create', { workspaceId: h.workspaceId, name: 'C' }));
+    const folder = idOf(await h.call('collections.change', { action: 'addFolder', parentId: collection, name: 'F' }));
+    expect(await h.call('collections.change', { action: 'status', id: collection, status: 'done' })).toMatchObject({
+      ok: false,
+      code: 'INVALID_STATUS',
+    });
+    expect(await h.call('collections.change', { action: 'tags', id: folder, tags: ['a'] })).toMatchObject({
+      ok: false,
+      code: 'INVALID_KIND',
+    });
+    expect(
+      await h.call('collections.change', { action: 'tags', id: collection, tags: ['x'.repeat(31)] }),
+    ).toMatchObject({ ok: false, code: 'INVALID_TAG' });
   });
 
   it('Given refused operations, when they are asked, then the answer carries the code instead of failing', async () => {

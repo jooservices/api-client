@@ -61,13 +61,20 @@ class Fake implements CollectionsApi {
     if (change.action === 'addRequest') {
       return this.done(this.seed('request', change.name, change.parentId, change.method).id);
     }
-    if (change.action === 'rename') this.edit(change.id, { name: change.name });
-    if (change.action === 'description') this.edit(change.id, { description: change.description });
     if (change.action === 'delete')
       this.nodes = this.nodes.filter((node) => node.id !== change.id && node.parentId !== change.id);
     if (change.action === 'duplicate') return this.done(this.seed('collection', 'copy').id);
     if (change.action === 'move') this.edit(change.id, { parentId: change.parentId, position: change.index });
+    this.editFields(change);
     return this.done('id' in change ? change.id : 'x');
+  }
+
+  /** The changes that only replace a field of a node. */
+  private editFields(change: CollectionChange): void {
+    if (change.action === 'rename') this.edit(change.id, { name: change.name });
+    if (change.action === 'description') this.edit(change.id, { description: change.description });
+    if (change.action === 'tags') this.edit(change.id, { tags: change.tags });
+    if (change.action === 'status') this.edit(change.id, { status: change.status });
   }
 
   public copy(ids: readonly string[], targetParentId: string, asCopy: boolean): Promise<Outcome<{ ids: string[] }>> {
@@ -139,6 +146,12 @@ function Harness({
           overview={page}
           onDescription={(text) => {
             void actions.setDescription(page.node.id, text);
+          }}
+          onTags={(tags) => {
+            void actions.setTags(page.node.id, tags);
+          }}
+          onStatus={(status) => {
+            void actions.setStatus(page.node.id, status);
           }}
           onAddRequest={() => {
             void actions.add(page.node.id, 'request');
@@ -544,8 +557,8 @@ describe('collection page', () => {
     const details = await screen.findByLabelText('Details');
     expect(details.textContent).toContain('2026-11-28 10:00:00');
     expect(details.textContent).toContain('n1');
-    expect(details.textContent).toContain('No tags');
-    expect(details.textContent).toContain('draft');
+    expect(screen.getByRole('group', { name: 'Tags' }).textContent).toContain('No tags');
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' }).value).toBe('draft');
     expect(screen.getByText('No runs yet.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'View complete documentation' }).hasAttribute('disabled')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Add a request' })).toBeNull();
@@ -648,7 +661,7 @@ describe('refusals and page content', () => {
         position: 0,
         description: 'D',
         tags: ['api', 'v2'],
-        status: 'active',
+        status: 'stable',
         createdAt: '2026-11-28T10:00:00.000Z',
         modifiedAt: '2026-11-28T11:00:00.000Z',
       },
@@ -656,8 +669,18 @@ describe('refusals and page content', () => {
       folderCount: 1,
       recentRuns: ['run 1', 'run 2'],
     };
-    render(<CollectionPage overview={overview} onDescription={() => undefined} onAddRequest={() => undefined} />);
-    expect(screen.getByLabelText('Details').textContent).toContain('api, v2');
+    render(
+      <CollectionPage
+        overview={overview}
+        onDescription={() => undefined}
+        onTags={() => undefined}
+        onStatus={() => undefined}
+        onAddRequest={() => undefined}
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Tags' });
+    expect(within(group).getByText('api')).toBeTruthy();
+    expect(within(group).getByText('v2')).toBeTruthy();
     expect(screen.getByLabelText('Details').textContent).toContain('2026-11-28 11:00:00');
     expect(screen.getByText('run 1, run 2')).toBeTruthy();
   });
@@ -676,6 +699,118 @@ describe('refusals and page content', () => {
     await waitFor(() => {
       expect(lastCall(fake)).toMatchObject({ action: 'move', id: 'n5', parentId: 'n3' });
     });
+  });
+});
+
+describe('tags and status', () => {
+  afterEach(cleanup);
+
+  const tagCalls = (fake: Fake): unknown[] =>
+    fake.calls.map((call) => JSON.parse(call) as { action?: string }).filter((call) => call.action === 'tags');
+
+  it('Given a collection, when a tag is typed and Enter or a comma is pressed, then the tag is added; an empty field adds nothing', async () => {
+    const fake = populated();
+    render(<Harness api={fake} />);
+    fireEvent.click(await screen.findByText('Orders'));
+    const field = await screen.findByRole('textbox', { name: 'Add tag' });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.keyDown(field, { key: 'a' });
+    expect(tagCalls(fake)).toEqual([]);
+    fireEvent.change(field, { target: { value: ' payments ' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => {
+      expect(lastCall(fake)).toEqual({ action: 'tags', id: 'n1', tags: ['payments'] });
+    });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Add tag' }), { target: { value: 'ops' } });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Add tag' }), { key: ',' });
+    await waitFor(() => {
+      expect(lastCall(fake)).toEqual({ action: 'tags', id: 'n1', tags: ['payments', 'ops'] });
+    });
+  });
+
+  it('Given a typed tag, when the field is left, then the tag is added', async () => {
+    const fake = populated();
+    render(<Harness api={fake} />);
+    fireEvent.click(await screen.findByText('Orders'));
+    const field = await screen.findByRole('textbox', { name: 'Add tag' });
+    fireEvent.change(field, { target: { value: 'beta' } });
+    fireEvent.blur(field);
+    await waitFor(() => {
+      expect(lastCall(fake)).toEqual({ action: 'tags', id: 'n1', tags: ['beta'] });
+    });
+  });
+
+  it('Given a collection with tags, when a remove button is clicked, then that tag is removed and the others stay', async () => {
+    const fake = populated();
+    fake.nodes = fake.nodes.map((n) => (n.id === 'n1' ? { ...n, tags: ['a', 'b'] } : n));
+    render(<Harness api={fake} />);
+    fireEvent.click(await screen.findByText('Orders'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove tag a' }));
+    await waitFor(() => {
+      expect(lastCall(fake)).toEqual({ action: 'tags', id: 'n1', tags: ['b'] });
+    });
+  });
+
+  it('Given the status list, when another status is chosen, then it is saved and shown in the sidebar row', async () => {
+    const fake = populated();
+    render(<Harness api={fake} />);
+    fireEvent.click(await screen.findByText('Orders'));
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Status' }), { target: { value: 'in-review' } });
+    await waitFor(() => {
+      expect(lastCall(fake)).toEqual({ action: 'status', id: 'n1', status: 'in-review' });
+    });
+    await waitFor(() => {
+      expect(within(rowOf('Orders')).getByText('In review')).toBeTruthy();
+    });
+    expect(within(rowOf('Users')).getByText('Draft')).toBeTruthy();
+  });
+
+  it('Given a folder, when its page is shown, then it has no tags or status to edit', async () => {
+    render(<Harness api={populated()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
+    fireEvent.click(await waitFor(() => rowOf('Admin')));
+    await screen.findByRole('region', { name: 'Folder Admin' });
+    expect(screen.queryByRole('group', { name: 'Tags' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Status' })).toBeNull();
+    expect(within(rowOf('Admin')).queryByText('Draft')).toBeNull();
+  });
+
+  it('Given tagged collections, when a tag is pressed in the filter, then only the collections with it stay with their children', async () => {
+    const fake = populated();
+    fake.nodes = fake.nodes.map((n) =>
+      n.id === 'n1' ? { ...n, tags: ['Payments'] } : n.id === 'n2' ? { ...n, tags: ['ops'] } : n,
+    );
+    render(<Harness api={fake} />);
+    const filter = await screen.findByRole('group', { name: 'Filter by tag' });
+    expect(
+      within(filter)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['ops', 'Payments']);
+    fireEvent.click(within(filter).getByRole('button', { name: 'Payments' }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('treeitem')).toHaveLength(1);
+    });
+    expect(within(rowOf('Orders')).getByText('Payments')).toBeTruthy();
+    expect(within(filter).getByRole('button', { name: 'Payments' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(filter).getByRole('button', { name: 'ops' }));
+    await waitFor(() => {
+      expect(screen.queryAllByRole('treeitem')).toHaveLength(0);
+    });
+    fireEvent.click(within(filter).getByRole('button', { name: 'Payments' }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('treeitem')).toHaveLength(1);
+    });
+    fireEvent.click(within(filter).getByRole('button', { name: 'Clear filter' }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('treeitem')).toHaveLength(2);
+    });
+  });
+
+  it('Given no tags anywhere, when the sidebar is shown, then there is no filter', async () => {
+    render(<Harness api={populated()} />);
+    await screen.findByText('Orders');
+    expect(screen.queryByRole('group', { name: 'Filter by tag' })).toBeNull();
   });
 });
 

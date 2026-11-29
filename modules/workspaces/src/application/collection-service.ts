@@ -185,7 +185,8 @@ export class CollectionService {
 
   private requireCollection(id: string): TreeNode {
     const node = this.require(id);
-    if (node.kind !== 'collection') throw new WorkspaceError('INVALID_KIND', 'Only a collection has tags and a status.');
+    if (node.kind !== 'collection')
+      throw new WorkspaceError('INVALID_KIND', 'Only a collection has tags and a status.');
     return node;
   }
 
