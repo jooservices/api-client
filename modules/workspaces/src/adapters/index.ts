@@ -12,6 +12,7 @@ export {
   SqliteElementRepository,
   SqliteExampleRepository,
   SqliteNodeRepository,
+  SqliteRecentElements,
   SqliteRequestContentRepository,
   SqliteWorkspaceRepository,
 } from './sqlite-repositories.js';

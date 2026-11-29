@@ -39,6 +39,7 @@ export {
   type SortBy,
   type TreeNode,
 } from './tree.js';
+export { HOME_ELEMENT_LIMIT, HOME_RUN_LIMIT, type AttentionItem, type RecentElement, type RunSummary } from './home.js';
 export {
   BODY_FORMATS,
   cleanExample,

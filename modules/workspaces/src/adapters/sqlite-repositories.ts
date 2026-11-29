@@ -5,12 +5,14 @@ import type {
   ElementRepository,
   ExampleRepository,
   NodeRepository,
+  RecentElements,
   RequestContentRepository,
   StoredRequest,
   WorkspaceRepository,
 } from '../application/index.js';
 import type {
   Activity,
+  RecentElement,
   BodyFormat,
   ElementKind,
   Example,
@@ -504,5 +506,41 @@ export class SqliteExampleRepository implements ExampleRepository {
 
   public delete(id: string): void {
     this.connection.prepare('DELETE FROM request_example WHERE id = ?').run(id);
+  }
+}
+
+interface RecentRow {
+  id: string;
+  name: string;
+  kind: 'collection' | 'request';
+  method: string | null;
+  workspace_id: string;
+  workspace_name: string;
+  modified_at: string;
+}
+
+/** The elements that changed last, found through the index on the modification time. */
+export class SqliteRecentElements implements RecentElements {
+  public constructor(private readonly connection: Connection) {}
+
+  public recent(profileId: string, limit: number): RecentElement[] {
+    return (
+      this.connection
+        .prepare(
+          `SELECT n.id, n.name, n.kind, n.method, n.workspace_id, w.name AS workspace_name, n.modified_at
+           FROM collection_node n INDEXED BY collection_node_recent JOIN workspace w ON w.id = n.workspace_id
+           WHERE w.profile_id = ? AND n.kind IN ('collection', 'request')
+           ORDER BY n.modified_at DESC, n.id DESC LIMIT ?`,
+        )
+        .all(profileId, limit) as RecentRow[]
+    ).map((row) => ({
+      id: row.id,
+      name: row.name,
+      kind: row.kind,
+      method: row.method ?? undefined,
+      workspaceId: row.workspace_id,
+      workspaceName: row.workspace_name,
+      modifiedAt: row.modified_at,
+    }));
   }
 }
