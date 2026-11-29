@@ -414,6 +414,9 @@ importers:
         specifier: workspace:*
         version: link:../execution
     devDependencies:
+      '@api-client/network':
+        specifier: workspace:*
+        version: link:../network
       '@api-client/requests':
         specifier: workspace:*
         version: link:../requests

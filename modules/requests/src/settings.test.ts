@@ -98,7 +98,7 @@ describe('what is sent and what is shown', () => {
       followOriginalMethod: false,
       followAuthorization: false,
       removeReferer: false,
-      strictParser: false,
+      strictParser: true,
       useCookieJar: false,
       serverCipherOrder: false,
       maxRedirects: 2,

@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@api-client/requests": "workspace:*",
-    "@api-client/testing": "workspace:*"
+    "@api-client/testing": "workspace:*",
+    "@api-client/network": "workspace:*"
   }
 }

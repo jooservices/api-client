@@ -37,7 +37,7 @@ export const DEFAULT_REQUEST_SETTINGS: SettingValues = {
   followOriginalMethod: false,
   followAuthorization: false,
   removeReferer: false,
-  strictParser: false,
+  strictParser: true,
   encodeUrl: true,
   disableCookieJar: false,
   serverCipherOrder: false,

@@ -1,4 +1,4 @@
-import { ExecutionError, type ExecutionContext, type Header } from '../domain/index.js';
+import { ExecutionError, type ExecutionContext, type Header, type HttpOptions } from '../domain/index.js';
 
 export const STAGE_ORDER = ['snapshot', 'scope', 'value', 'policy', 'execute', 'record', 'present'] as const;
 export type StageName = (typeof STAGE_ORDER)[number];
@@ -13,6 +13,7 @@ export interface SendInput {
   /** The request body as bytes; the caller supplies Content-Type and Content-Length as headers. */
   readonly body?: Uint8Array;
   readonly verifyTls?: boolean;
+  readonly http?: Partial<HttpOptions>;
 }
 
 export interface PrepareStage {
@@ -34,6 +35,7 @@ export function snapshotOf(input: SendInput): ExecutionContext {
     timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     ...(input.body === undefined ? {} : { body: input.body }),
     ...(input.verifyTls === undefined ? {} : { verifyTls: input.verifyTls }),
+    ...(input.http === undefined ? {} : { http: input.http }),
   };
 }
 

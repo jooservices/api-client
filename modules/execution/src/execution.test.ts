@@ -73,6 +73,10 @@ describe('pipeline', () => {
     headers[0] = { name: 'a', value: '2' };
     expect(context).toMatchObject({ protocol: 'http', timeoutMs: 0, headers: [{ name: 'a', value: '1' }] });
     expect(snapshotOf({ requestId: 'r', method: 'GET', url: 'u' })).not.toHaveProperty('verifyTls');
+    expect(snapshotOf({ requestId: 'r', method: 'GET', url: 'u' })).not.toHaveProperty('http');
+    expect(snapshotOf({ requestId: 'r', method: 'GET', url: 'u', http: { maxRedirects: 2 } })).toMatchObject({
+      http: { maxRedirects: 2 },
+    });
     expect(snapshotOf({ requestId: 'r', method: 'GET', url: 'u', verifyTls: false })).toMatchObject({
       verifyTls: false,
     });

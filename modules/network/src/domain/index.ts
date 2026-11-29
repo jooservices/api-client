@@ -6,6 +6,7 @@ export {
   type PresetHeader,
   type PresetProblem,
 } from './header-preset.js';
+export { MemoryCookieJar } from './cookie-jar.js';
 export {
   cookiesOfResponse,
   defaultCookiePath,
