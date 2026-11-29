@@ -19,6 +19,7 @@ export const WORKSPACE_SCOPED_TABLES = [
   'workspace_activity',
   'workspace_document',
   'trash_item',
+  'scope_variable',
   'workspace_element',
 ] as const;
 

@@ -131,4 +131,16 @@ CREATE INDEX trash_item_workspace ON trash_item (workspace_id, deleted_at);`,
     name: 'collection_node_recent',
     sql: 'CREATE INDEX collection_node_recent ON collection_node (modified_at, id);',
   },
+  {
+    version: 207,
+    name: 'scope_variable',
+    sql: `CREATE TABLE scope_variable (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspace (id) ON DELETE CASCADE,
+  scope TEXT NOT NULL CHECK (scope IN ('global', 'collection')),
+  owner_id TEXT NOT NULL,
+  variables TEXT NOT NULL
+);
+CREATE INDEX scope_variable_owner ON scope_variable (workspace_id, scope, owner_id);`,
+  },
 ];
