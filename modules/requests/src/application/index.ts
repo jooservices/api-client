@@ -6,3 +6,13 @@ export {
   updateRequestDraft,
   type DraftChange,
 } from './requests.js';
+export {
+  History,
+  HistoryEntryNotFoundError,
+  type Comparison,
+  type FinishedSend,
+  type HistoryDependencies,
+  type HistoryRepository,
+  type HistoryScope,
+  type OpenedEntry,
+} from './history.js';
