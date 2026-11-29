@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import type { Invoke } from '@api-client/ipc';
 import { newHttpRequest } from '@api-client/requests';
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ExecutionResultMessage, SendInputMessage } from '../../shared/execution-channels.js';
 import { createExecutionApi, type ExecutionApi, type ProgressEvent } from '../features/request/execution-api.js';
 import { describeRun } from '../features/request/run-status.js';
+import type { ConsoleApi } from '../features/console/api.js';
 import { MainWindow } from './main-window.js';
 import { unavailableExecution, useExecutions } from './use-executions.js';
 
@@ -325,6 +326,26 @@ describe('response in the window', () => {
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Verify the SSL certificate' }).checked).toBe(false);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Verify the SSL certificate' }));
     expect(screen.queryByText('SSL certificate verification is off for this request.')).toBeNull();
+  });
+
+  it('Given a certificate error and a console, when the Console button of the error is chosen, then the console opens', async () => {
+    const f = fake();
+    const requestConsole: ConsoleApi = {
+      list: () => Promise.resolve({ views: [], dropped: 0 }),
+      raw: () => Promise.resolve(undefined),
+      clear: () => Promise.resolve(),
+    };
+    render(<MainWindow banner={null} execution={f.api} requestConsole={requestConsole} />);
+    url('https://self-signed.test/');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    f.finish(0, {
+      requestId: 'x',
+      outcome: 'failed',
+      error: { kind: 'tls', message: 'x', code: 'DEPTH_ZERO_SELF_SIGNED_CERT' },
+    });
+    expect(screen.queryByRole('region', { name: 'Console' })).toBeNull();
+    fireEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Console' }));
+    expect(await screen.findByRole('region', { name: 'Console' })).toBeTruthy();
   });
 
   it('Given a link in a response body, when it is clicked, then it opens as a new GET request in a new tab', async () => {

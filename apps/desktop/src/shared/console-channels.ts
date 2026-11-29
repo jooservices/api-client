@@ -9,7 +9,7 @@ const entry = z.object({
   id: z.string(),
   at: z.string(),
   level: z.enum(['info', 'warn', 'error']),
-  kind: z.literal('network'),
+  kind: z.enum(['network', 'log']),
   method: z.string(),
   url: z.string(),
   outcome: z.enum(['completed', 'failed', 'cancelled']),
@@ -31,7 +31,7 @@ const entry = z.object({
 });
 
 /** An entry of the console as it is shown: masked unless the user asked for the raw values. */
-export const consoleViewSchema = z.object({ entry, rawRequest: z.string(), masked: z.boolean() });
+const consoleViewSchema = z.object({ entry, rawRequest: z.string(), masked: z.boolean() });
 
 export type ConsoleViewMessage = z.infer<typeof consoleViewSchema>;
 

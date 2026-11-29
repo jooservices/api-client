@@ -141,6 +141,15 @@ describe('masking', () => {
     expect(maskBody(plain, [])).toBe(plain);
   });
 
+  it('Given JSON and form bodies without secrets, when masked, then their text is not changed at all', () => {
+    const json = { text: '{"a":1,"b":[1,2]}', sizeBytes: 1, omitted: 'none' } as const;
+    expect(maskBody(json, [{ name: 'Content-Type', value: 'application/json' }])?.text).toBe(json.text);
+    const form = { text: 'a=1&b=%20x', sizeBytes: 1, omitted: 'none' } as const;
+    expect(maskBody(form, [{ name: 'Content-Type', value: 'application/x-www-form-urlencoded' }])?.text).toBe(
+      form.text,
+    );
+  });
+
   it('Given no body or an omitted body, when masked, then it is returned as it is', () => {
     expect(maskBody(undefined, [])).toBeUndefined();
     const omitted = { text: '', sizeBytes: 9, omitted: 'binary' } as const;

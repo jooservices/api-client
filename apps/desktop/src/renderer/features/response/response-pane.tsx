@@ -19,6 +19,8 @@ interface ResponsePaneProps {
   readonly requestUrl: string;
   /** Empties the response pane of the tab. */
   readonly onClear: () => void;
+  /** Opens the console; without it the Console button of a certificate error stays disabled. */
+  readonly onOpenConsole?: (() => void) | undefined;
 }
 
 function Content({
@@ -30,6 +32,7 @@ function Content({
   onOpenLink,
   requestUrl,
   onClear,
+  onOpenConsole,
 }: ResponsePaneProps): ReactNode {
   if (run.status === 'idle') return <p aria-live="polite">Enter the URL and click Send to get a response</p>;
   if (run.status === 'sending')
@@ -53,7 +56,14 @@ function Content({
     );
   }
   const error = outcome.error ?? { kind: 'network' as const, message: '' };
-  return <ErrorPanel error={error} verifyTls={verifyTls} onDisableVerification={onDisableVerification} />;
+  return (
+    <ErrorPanel
+      error={error}
+      verifyTls={verifyTls}
+      onDisableVerification={onDisableVerification}
+      onOpenConsole={onOpenConsole}
+    />
+  );
 }
 
 export interface ResponseLayoutProps extends ResponsePaneProps {

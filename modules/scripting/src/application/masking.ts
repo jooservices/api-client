@@ -35,7 +35,9 @@ const contentTypeOf = (headers: readonly Header[]): string =>
 
 function maskJson(text: string): string {
   try {
-    return JSON.stringify(redactor.value(JSON.parse(text)), null, 2);
+    const parsed: unknown = JSON.parse(text);
+    const masked = JSON.stringify(redactor.value(parsed), null, 2);
+    return masked === JSON.stringify(parsed, null, 2) ? text : masked;
   } catch {
     return text;
   }
@@ -43,15 +45,15 @@ function maskJson(text: string): string {
 
 function maskForm(text: string): string {
   const params = new URLSearchParams(text);
-  for (const [name] of [...params]) {
-    if (isSecretName(name)) params.set(name, MASK);
-  }
+  const secrets = [...params.keys()].filter(isSecretName);
+  if (secrets.length === 0) return text;
+  for (const name of secrets) params.set(name, MASK);
   return params.toString();
 }
 
 /** The fields of a JSON or form body that carry secrets are replaced by the mask; other bodies are shown as they are. */
 export function maskBody(body: BodyPreview | undefined, headers: readonly Header[]): BodyPreview | undefined {
-  if (body === undefined || body.omitted !== 'none') return body;
+  if (body?.omitted !== 'none') return body;
   const type = contentTypeOf(headers);
   if (type.includes('json')) return { ...body, text: maskJson(body.text) };
   if (type.includes('x-www-form-urlencoded')) return { ...body, text: maskForm(body.text) };

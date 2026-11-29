@@ -26,7 +26,8 @@ export interface ConsoleEntry {
   readonly id: string;
   readonly at: string;
   readonly level: ConsoleLevel;
-  readonly kind: 'network';
+  /** `network` for a request; `log` is the kind of the script output that arrives with the scripting story. */
+  readonly kind: 'network' | 'log';
   readonly method: string;
   readonly url: string;
   readonly outcome: 'completed' | 'failed' | 'cancelled';
