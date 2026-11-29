@@ -1,6 +1,17 @@
 import { assign, fromPromise, setup, type DoneActorEvent } from 'xstate';
 import type { CreateInput, CreateResult, ProfileSummary, ProfilesApi } from '../profiles/api.js';
-import type { ResetOutcome, SessionApi, SessionSnapshot, SignInOutcome, SignInRefusal } from './api.js';
+import type {
+  NewProfileSaveOutcome,
+  ResetOutcome,
+  SaveChoices,
+  SaveOutcome,
+  SaveOverview,
+  SavePreparation,
+  SessionApi,
+  SessionSnapshot,
+  SignInOutcome,
+  SignInRefusal,
+} from './api.js';
 
 interface SessionContext {
   readonly snapshot: SessionSnapshot;
@@ -12,6 +23,10 @@ interface SessionContext {
   readonly signingIn: string;
   readonly signInFailure: SignInRefusal | undefined;
   readonly resetFailure: Exclude<ResetOutcome, { ok: true }> | undefined;
+  /** What a guest would save into the profile whose password was typed. */
+  readonly overview: SaveOverview;
+  /** Why saving the guest session failed; empty when it did not. */
+  readonly saveFailure: string;
 }
 
 export type SessionMachineEvent =
@@ -33,7 +48,17 @@ export type SessionMachineEvent =
   | { type: 'LOCK' }
   | { type: 'UNLOCK'; password: string }
   | { type: 'SIGN_OUT'; layout?: string }
+  | { type: 'SAVE_CREATE' }
+  | { type: 'SAVE_SIGN_IN' }
+  | { type: 'SAVE'; choices: SaveChoices }
   | { type: 'SNAPSHOT'; snapshot: SessionSnapshot };
+
+/** The overview before a guest has proven the password of the profile to save into. */
+const NO_OVERVIEW: SaveOverview = {
+  summary: { workspaces: 0, collections: 0, folders: 0, requests: 0, documents: 0, elements: 0, headerPresets: 0 },
+  workspaces: [],
+  newWorkspaceName: '',
+};
 
 interface Loaded {
   readonly snapshot: SessionSnapshot;
@@ -56,6 +81,10 @@ const resetEventOf = (event: unknown): EventOf<'RESET'> => event as EventOf<'RES
 const unlockOf = (event: unknown): EventOf<'UNLOCK'> => event as EventOf<'UNLOCK'>;
 const signOutOf = (event: unknown): EventOf<'SIGN_OUT'> => event as EventOf<'SIGN_OUT'>;
 const snapshotEventOf = (event: unknown): EventOf<'SNAPSHOT'> => event as EventOf<'SNAPSHOT'>;
+const preparedOf = (event: unknown): SavePreparation => (event as DoneActorEvent<SavePreparation>).output;
+const savedOf = (event: unknown): SaveOutcome => (event as DoneActorEvent<SaveOutcome>).output;
+const newSavedOf = (event: unknown): NewProfileSaveOutcome => (event as DoneActorEvent<NewProfileSaveOutcome>).output;
+const choicesOf = (event: unknown): SaveChoices => (event as EventOf<'SAVE'>).choices;
 
 /**
  * The start flow of a window: load the session and the profiles, offer the start screen, the profile creation, the
@@ -78,6 +107,12 @@ export function createSessionMachine(api: SessionApi, profiles: ProfilesApi) {
       reset: fromPromise(({ input }: { input: { profileId: string; recoveryKey: string; newPassword: string } }) =>
         api.resetPassword(input.profileId, input.recoveryKey, input.newPassword),
       ),
+      saveIntoNew: fromPromise(({ input }: { input: CreateInput }) => api.saveIntoNewProfile(input)),
+      prepareSave: fromPromise(({ input }: { input: { profileId: string; password: string } }) =>
+        api.prepareSave(input.profileId, input.password),
+      ),
+      saveIntoProfile: fromPromise(({ input }: { input: SaveChoices }) => api.saveIntoProfile(input)),
+      cancelSave: fromPromise(() => api.cancelSave()),
       lock: fromPromise(() => api.lock()),
       unlock: fromPromise(({ input }: { input: { password: string } }) => api.unlock(input.password)),
       signOut: fromPromise(async ({ input }: { input: { layout: string | undefined } }) => {
@@ -114,6 +149,31 @@ export function createSessionMachine(api: SessionApi, profiles: ProfilesApi) {
       }),
       keepResetFailure: assign({ resetFailure: ({ event }) => resetOf(event) as Exclude<ResetOutcome, { ok: true }> }),
       keepSnapshot: assign({ snapshot: ({ event }) => snapshotEventOf(event).snapshot }),
+      keepOverview: assign({
+        overview: ({ event }) => (preparedOf(event) as Extract<SavePreparation, { ok: true }>).overview,
+        signInFailure: undefined,
+        saveFailure: '',
+      }),
+      keepNewSaved: assign({
+        snapshot: ({ event }) =>
+          (newSavedOf(event) as Extract<NewProfileSaveOutcome, { recoveryKey: string }>).snapshot,
+        recoveryKey: ({ event }) =>
+          (newSavedOf(event) as Extract<NewProfileSaveOutcome, { recoveryKey: string }>).recoveryKey,
+        errors: {},
+        saveFailure: '',
+      }),
+      keepNewSaveErrors: assign({
+        errors: ({ event }) => (newSavedOf(event) as Extract<NewProfileSaveOutcome, { errors: object }>).errors,
+        saveFailure: '',
+      }),
+      keepSaveFailure: assign({
+        saveFailure: ({ event }) => (savedOf(event) as Extract<SaveOutcome, { ok: false }>).moveFailed,
+      }),
+      keepSaved: assign({
+        snapshot: ({ event }) => (savedOf(event) as Extract<SaveOutcome, { ok: true }>).snapshot,
+        overview: NO_OVERVIEW,
+        saveFailure: '',
+      }),
     },
     guards: {
       isOpen: ({ event }) => ['guest', 'signedIn'].includes(loadedOf(event).snapshot.state),
@@ -121,6 +181,10 @@ export function createSessionMachine(api: SessionApi, profiles: ProfilesApi) {
       created: ({ event }) => resultOf(event).ok,
       signedIn: ({ event }) => outcomeOf(event).ok,
       resetDone: ({ event }) => resetOf(event).ok,
+      prepared: ({ event }) => preparedOf(event).ok,
+      savedOk: ({ event }) => savedOf(event).ok,
+      newSaved: ({ event }) => 'recoveryKey' in newSavedOf(event),
+      newMoveFailed: ({ event }) => 'moveFailed' in newSavedOf(event),
     },
   }).createMachine({
     id: 'session',
@@ -133,6 +197,8 @@ export function createSessionMachine(api: SessionApi, profiles: ProfilesApi) {
       signingIn: '',
       signInFailure: undefined,
       resetFailure: undefined,
+      overview: NO_OVERVIEW,
+      saveFailure: '',
     },
     initial: 'loading',
     states: {
@@ -226,8 +292,80 @@ export function createSessionMachine(api: SessionApi, profiles: ProfilesApi) {
           SNAPSHOT: { actions: 'keepSnapshot' },
         },
         states: {
-          open: { on: { CLOSE_REQUESTED: 'closing', LOCK: 'locking', SIGN_OUT: '#session.signingOut' } },
-          closing: { on: { CANCEL: 'open', DISCARD: '#session.discarding' } },
+          open: {
+            on: {
+              CLOSE_REQUESTED: 'closing',
+              LOCK: 'locking',
+              SIGN_OUT: '#session.signingOut',
+              SAVE_CREATE: 'saveCreate',
+              SAVE_SIGN_IN: 'saveSignIn',
+            },
+          },
+          closing: {
+            on: {
+              CANCEL: 'open',
+              DISCARD: '#session.discarding',
+              SAVE_CREATE: 'saveCreate',
+              SAVE_SIGN_IN: 'saveSignIn',
+            },
+          },
+          saveCreate: {
+            initial: 'editing',
+            states: {
+              editing: { on: { SUBMIT: 'submitting', BACK: '#session.workbench.open' } },
+              submitting: {
+                invoke: {
+                  src: 'saveIntoNew',
+                  input: ({ event }) => (event as EventOf<'SUBMIT'>).input,
+                  onDone: [
+                    { guard: 'newSaved', target: 'recoveryKey', actions: 'keepNewSaved' },
+                    { guard: 'newMoveFailed', target: 'editing', actions: 'keepSaveFailure' },
+                    { target: 'editing', actions: 'keepNewSaveErrors' },
+                  ],
+                  onError: '#session.failed',
+                },
+              },
+              recoveryKey: { on: { KEY_SAVED: { target: '#session.workbench.open', actions: 'forgetKey' } } },
+            },
+          },
+          saveSignIn: {
+            initial: 'choosing',
+            states: {
+              choosing: {
+                on: { SIGN_IN: { target: 'password', actions: 'chooseProfile' }, BACK: '#session.workbench.open' },
+              },
+              password: { on: { ATTEMPT: 'preparing', BACK: 'choosing' } },
+              preparing: {
+                invoke: {
+                  src: 'prepareSave',
+                  input: ({ context, event }) => ({
+                    profileId: context.signingIn,
+                    password: attemptOf(event).password,
+                  }),
+                  onDone: [
+                    { guard: 'prepared', target: 'review', actions: 'keepOverview' },
+                    { target: 'password', actions: 'keepSignInFailure' },
+                  ],
+                  onError: '#session.failed',
+                },
+              },
+              review: { on: { SAVE: 'saving', BACK: 'cancelling' } },
+              cancelling: {
+                invoke: { src: 'cancelSave', onDone: '#session.workbench.open', onError: '#session.failed' },
+              },
+              saving: {
+                invoke: {
+                  src: 'saveIntoProfile',
+                  input: ({ event }) => choicesOf(event),
+                  onDone: [
+                    { guard: 'savedOk', target: '#session.workbench.open', actions: 'keepSaved' },
+                    { target: 'review', actions: 'keepSaveFailure' },
+                  ],
+                  onError: '#session.failed',
+                },
+              },
+            },
+          },
           locking: {
             invoke: { src: 'lock', onDone: { target: 'locked', actions: 'keep' }, onError: '#session.failed' },
           },

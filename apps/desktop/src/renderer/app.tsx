@@ -58,6 +58,7 @@ export function App({
       engine={engine}
       presets={presets}
       collections={collections}
+      profiles={profiles}
     />
   );
 }

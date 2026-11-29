@@ -14,7 +14,9 @@ import type { CollectionsApi } from '../collections/api.js';
 import { CollectionPage } from '../collections/collection-page.js';
 import { CollectionsTree } from '../collections/collections-tree.js';
 import { useCollections, type CollectionsActions, type CollectionsState } from '../collections/use-collections.js';
+import type { ProfilesApi } from '../profiles/api.js';
 import { LockScreen } from '../profiles/sign-in-screens.js';
+import { SaveOverlay, isSaving } from './save-flow.js';
 import type { WorkspacesApi } from '../workspaces/api.js';
 import { WorkspacesPane } from '../workspaces/workspaces-pane.js';
 import { CloseDialog } from './screens.js';
@@ -33,8 +35,12 @@ function SessionBanner({
   if (state.context.bannerCollapsed) return null;
   return (
     <GuestBanner
-      onSignIn={() => undefined}
-      onCreateProfile={() => undefined}
+      onSignIn={() => {
+        send({ type: 'SAVE_SIGN_IN' });
+      }}
+      onCreateProfile={() => {
+        send({ type: 'SAVE_CREATE' });
+      }}
       onCollapse={() => {
         send({ type: 'COLLAPSE_BANNER' });
       }}
@@ -83,7 +89,9 @@ export function Workbench({
   engine,
   presets,
   collections,
+  profiles,
 }: Machine & {
+  readonly profiles: ProfilesApi;
   readonly session: SessionApi;
   readonly methods: MethodsApi;
   readonly workspaces: WorkspacesApi;
@@ -98,7 +106,7 @@ export function Workbench({
   const locked = isLocked(state);
   const [remembered] = useState<Layout | undefined>(() => (signedIn ? parseLayout(snapshot.layout) : undefined));
   const [workspaceId, setWorkspaceId] = useState<string | undefined>(undefined);
-  const [tree, actions] = useCollections(collections, workspaceId);
+  const [tree, actions] = useCollections(collections, workspaceId, profile?.id);
   const saveLayout = useCallback(
     (layout: string): void => {
       void session.saveLayout(layout);
@@ -113,33 +121,41 @@ export function Workbench({
   const account = useAccount({ signedIn, snapshot, session, send, workspaceId, lock });
   return (
     <>
-      <MainWindow
-        methods={methods}
-        execution={execution}
-        engine={engine}
-        presets={presets}
-        banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
-        sessionLabel={sessionLabel(snapshot)}
-        initialLayout={remembered}
-        onLayoutChange={rememberTabs}
-        account={account.menu}
-        workspaces={
-          <WorkspacesPane api={workspaces} onSelectedChange={setWorkspaceId} initialId={remembered?.workspaceId} />
-        }
-        collections={(open) => (
-          <CollectionsTree
-            state={tree}
-            actions={actions}
-            onOpenRequest={(node) => {
-              open({ elementId: node.id, title: node.name, method: String(node.method) });
-            }}
-          />
-        )}
-        collectionPage={collectionPage(tree, actions)}
-        onCreateCollection={() => {
-          void actions.createCollection();
-        }}
-      />
+      <SaveOverlay state={state} send={send} profiles={profiles} session={session} />
+      <div hidden={isSaving(state)}>
+        <MainWindow
+          methods={methods}
+          execution={execution}
+          engine={engine}
+          presets={presets}
+          banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
+          sessionLabel={sessionLabel(snapshot)}
+          initialLayout={remembered}
+          onLayoutChange={rememberTabs}
+          account={account.menu}
+          workspaces={
+            <WorkspacesPane
+              key={profile?.id}
+              api={workspaces}
+              onSelectedChange={setWorkspaceId}
+              initialId={remembered?.workspaceId}
+            />
+          }
+          collections={(open) => (
+            <CollectionsTree
+              state={tree}
+              actions={actions}
+              onOpenRequest={(node) => {
+                open({ elementId: node.id, title: node.name, method: String(node.method) });
+              }}
+            />
+          )}
+          collectionPage={collectionPage(tree, actions)}
+          onCreateCollection={() => {
+            void actions.createCollection();
+          }}
+        />
+      </div>
       {locked && profile !== undefined ? (
         <LockScreen
           profile={profile}
@@ -159,6 +175,12 @@ export function Workbench({
           }}
           onDiscard={() => {
             send({ type: 'DISCARD' });
+          }}
+          onSignIn={() => {
+            send({ type: 'SAVE_SIGN_IN' });
+          }}
+          onCreateProfile={() => {
+            send({ type: 'SAVE_CREATE' });
           }}
         />
       ) : null}
