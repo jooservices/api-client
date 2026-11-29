@@ -36,7 +36,11 @@ export const unavailableExecution: ExecutionApi = {
 };
 
 /** The run of each tab: several tabs can have a request in flight at the same time. */
-export function useExecutions(execution?: ExecutionApi, workspaceId?: string): Executions {
+export function useExecutions(
+  execution?: ExecutionApi,
+  workspaceId?: string,
+  elementOf?: (tabId: string) => string | undefined,
+): Executions {
   const api = execution ?? unavailableExecution;
   const [runs, setRuns] = useState<Readonly<Record<string, RunState>>>({});
   const tabOfRequest = useRef(new Map<string, string>());
@@ -68,6 +72,7 @@ export function useExecutions(execution?: ExecutionApi, workspaceId?: string): E
       tabOfRequest.current.set(requestId, tabId);
       requestOfTab.current.set(tabId, requestId);
       set(tabId, { status: 'sending', requestId });
+      const elementId = elementOf?.(tabId);
       const url = urlToSend(request);
       const { entries } = resolveHeaders(request, {
         url,
@@ -88,6 +93,7 @@ export function useExecutions(execution?: ExecutionApi, workspaceId?: string): E
           generated: { contentType: generated('Content-Type'), contentLength: generated('Content-Length') },
           verifyTls: request.verifyTls,
           ...(workspaceId === undefined ? {} : { workspaceId }),
+          ...(elementId === undefined ? {} : { elementId }),
         })
         .then(async (outcome) => {
           tabOfRequest.current.delete(requestId);

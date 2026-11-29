@@ -167,7 +167,8 @@ describe('sending with variables', () => {
       createMessageResolver(h.services.variableServices),
     );
     await router.handle('execution.send', 'app://bundle/', { ...message, ...where });
-    return { input: seen as SendInput, notes: seenNotes as SendNotes };
+    if (seen === undefined || seenNotes === undefined) throw new Error('The request was not sent.');
+    return { input: seen, notes: seenNotes };
   }
 
   it('Given {{name}} in the URL, headers and a raw body, when sent, then each is substituted from the active scopes and a missing name is reported', async () => {
@@ -200,5 +201,41 @@ describe('sending with variables', () => {
       body: { schemaVersion: 1, mode: 'binary', path: '{{file}}' },
     });
     expect(new TextDecoder().decode(input.body)).toBe('file:/tmp/a.bin');
+  });
+});
+
+describe('sending without a variables service', () => {
+  it('Given no resolver, when a request with {{name}} is sent, then it goes as written and nothing is reported', async () => {
+    let seenUrl = '';
+    let seenNotes: SendNotes | undefined;
+    const executor = {
+      send: (input: SendInput) => {
+        seenUrl = input.url;
+        return Promise.resolve({ requestId: input.requestId, outcome: 'cancelled' as const });
+      },
+      cancel: () => false,
+    } as unknown as ExecutorClient;
+    const host: ExecutionHost = {
+      readFile: () => Promise.resolve(new Uint8Array()),
+      boundary: () => 'b',
+      emit: () => undefined,
+      chooseSavePath: () => Promise.resolve(undefined),
+      copyFile: () => Promise.resolve(),
+      chooseFiles: () => Promise.resolve([]),
+      writeBodyFile: () => Promise.resolve('/tmp/x'),
+    };
+    const router = new Router({ isTrustedSender: () => true, onRejected: vi.fn() });
+    registerExecution(router, executor, host, new ResponseBodies(), (_m, _r, _i, notes) => {
+      seenNotes = notes;
+      return Promise.resolve();
+    });
+    await router.handle('execution.send', 'app://bundle/', {
+      requestId: 'r1',
+      method: 'GET',
+      url: 'https://{{host}}/x',
+      headers: [],
+    });
+    expect(seenUrl).toBe('https://{{host}}/x');
+    expect(seenNotes?.report).toEqual({ undefinedNames: [], cycles: [] });
   });
 });

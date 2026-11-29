@@ -51,17 +51,12 @@ export function resolveText(text: string, chain: ScopeChain): Resolved<string> {
   return { value: substitute(text, chain, collector, []), report: collector.report() };
 }
 
-type Json = string | number | boolean | null | undefined | readonly Json[] | { readonly [key: string]: Json };
-
-function walk(value: Json, chain: ScopeChain, collector: Collector): Json {
+function walk(value: unknown, chain: ScopeChain, collector: Collector): unknown {
   if (typeof value === 'string') return value.includes('{{') ? substitute(value, chain, collector, []) : value;
-  if (Array.isArray(value)) return (value as readonly Json[]).map((item) => walk(item, chain, collector));
+  if (Array.isArray(value)) return (value as unknown[]).map((item) => walk(item, chain, collector));
   if (typeof value === 'object' && value !== null) {
     return Object.fromEntries(
-      Object.entries(value as { readonly [key: string]: Json }).map(([key, item]) => [
-        key,
-        walk(item, chain, collector),
-      ]),
+      Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, walk(item, chain, collector)]),
     );
   }
   return value;
@@ -70,5 +65,5 @@ function walk(value: Json, chain: ScopeChain, collector: Collector): Json {
 /** Resolves every string anywhere in a structure of plain data (URL, headers, body, file paths, settings). */
 export function resolveTree<T>(tree: T, chain: ScopeChain): Resolved<T> {
   const collector = new Collector();
-  return { value: walk(tree as Json, chain, collector) as T, report: collector.report() };
+  return { value: walk(tree, chain, collector) as T, report: collector.report() };
 }

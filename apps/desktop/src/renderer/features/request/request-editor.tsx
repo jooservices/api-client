@@ -12,6 +12,9 @@ import type { PresetsApi } from './presets-api.js';
 import { MethodSelector } from './method-selector.js';
 import { describeRun, IDLE, type RunState } from './run-status.js';
 import { UrlBar } from './url-bar.js';
+import type { VariablesApi, Where } from '../variables/api.js';
+import { UndefinedVariables } from '../variables/undefined-variables.js';
+import { variableTexts } from '../variables/texts.js';
 
 export interface RequestEditorProps {
   readonly request: HttpRequest;
@@ -26,6 +29,16 @@ export interface RequestEditorProps {
   readonly presets?: PresetsApi | undefined;
   /** Asks the user for files (Body tab). */
   readonly chooseFiles?: ((multiple: boolean) => Promise<readonly string[]>) | undefined;
+  /** The variables of the workspace: names without a value are flagged under the URL and can be created from there. */
+  readonly variables?: VariablesNotice | undefined;
+}
+
+/** What the notice of undefined variables needs. */
+interface VariablesNotice {
+  readonly api: VariablesApi;
+  readonly where: Where;
+  readonly refreshKey: number;
+  readonly onCreate: (name: string) => void;
 }
 
 const LABELS: Readonly<Record<ProtocolType, string>> = {
@@ -55,6 +68,7 @@ export function RequestEditor({
   onCancel,
   presets,
   chooseFiles,
+  variables,
 }: RequestEditorProps): ReactNode {
   const edit = (change: DraftChange): void => {
     onChange(updateRequestDraft(request, change));
@@ -129,6 +143,7 @@ export function RequestEditor({
               </>
             )}
           </div>
+          {variables === undefined ? null : <UndefinedVariables {...variables} texts={variableTexts(request)} />}
           <p role="status">{describeRun(run)}</p>
           <label>
             <input

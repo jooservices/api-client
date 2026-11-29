@@ -39,6 +39,29 @@ export function previewOf(bytes: Uint8Array | undefined, sizeBytes = bytes?.leng
   }
 }
 
+type Response = NonNullable<ResultRecord['response']>;
+
+/** The part of an entry that comes from the response (everything is empty for a request without one). */
+function responsePart(
+  response: ResultRecord['response'],
+  body: Uint8Array | undefined,
+): Pick<ConsoleEntry, 'statusCode' | 'statusMessage' | 'totalMs' | 'network' | 'responseHeaders' | 'responseBody'> {
+  const found: Response | undefined = response;
+  return {
+    statusCode: found?.statusCode,
+    statusMessage: found?.statusMessage,
+    totalMs: found?.totalMs,
+    network: { ...found?.network, httpVersion: found?.httpVersion },
+    responseHeaders: found?.headers ?? [],
+    responseBody: found === undefined ? undefined : previewOf(body, found.sizeBytes),
+  };
+}
+
+/** Warnings make an otherwise fine request a warning; failures and errors stay what they are. */
+function levelWith(level: ConsoleEntry['level'], warnings: readonly string[]): ConsoleEntry['level'] {
+  return level === 'info' && warnings.length > 0 ? 'warn' : level;
+}
+
 /** The console entry of a finished request. `responseBody` is undefined when it was not read. */
 export function entryOf(
   id: string,
@@ -48,25 +71,18 @@ export function entryOf(
   responseBody: Uint8Array | undefined,
   warnings: readonly string[] = [],
 ): ConsoleEntry {
-  const response = result.response;
-  const level = levelOf(result.outcome, response?.statusCode);
   return {
     id,
     at: at.toISOString(),
-    level: level === 'info' && warnings.length > 0 ? 'warn' : level,
+    level: levelWith(levelOf(result.outcome, result.response?.statusCode), warnings),
     kind: 'network',
     method: sent.method,
     url: sent.url,
     outcome: result.outcome,
-    statusCode: response?.statusCode,
-    statusMessage: response?.statusMessage,
-    totalMs: response?.totalMs,
     errorMessage: result.errorMessage,
-    network: { ...response?.network, httpVersion: response?.httpVersion },
     requestHeaders: sent.headers,
     requestBody: previewOf(sent.body),
-    responseHeaders: response?.headers ?? [],
-    responseBody: response === undefined ? undefined : previewOf(responseBody, response.sizeBytes),
+    ...responsePart(result.response, responseBody),
     ...(warnings.length === 0 ? {} : { warnings }),
   };
 }

@@ -23,7 +23,7 @@ interface Where {
 }
 
 /** The scopes of a request that was sent from the given workspace and saved request. */
-export function contextOf(services: VariableServices, where: Where): ScopeContext {
+function contextOf(services: VariableServices, where: Where): ScopeContext {
   return {
     workspaceId: where.workspaceId,
     collectionId: where.elementId === undefined ? undefined : services.collectionOf(where.elementId),

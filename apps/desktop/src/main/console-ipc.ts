@@ -6,7 +6,7 @@ import { consoleClearChannel, consoleListChannel, consoleRawChannel } from '../s
 import type { InputSendObserver, ExecutionHost } from './execution-ipc.js';
 
 /** What the user should know about the values of a send: names without a value and names that refer to themselves. */
-export function warningsOf(report: Report): string[] {
+function warningsOf(report: Report): string[] {
   return [
     ...report.undefinedNames.map((name) => `Undefined variable {{${name}}}: it was sent as written.`),
     ...report.cycles.map((name) => `Variable {{${name}}} refers to itself: it was sent as written.`),

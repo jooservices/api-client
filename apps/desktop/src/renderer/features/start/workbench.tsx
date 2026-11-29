@@ -12,6 +12,7 @@ import type { ChangelogApi } from '../changelog/api.js';
 import type { HomeApi } from '../home/api.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
 import type { PresetsApi } from '../request/presets-api.js';
+import type { VariablesApi } from '../variables/api.js';
 import { MainWindow } from '../../shell/main-window.js';
 import { parseLayout, type Layout } from '../../shell/layout.js';
 import { useIdleLock } from '../../shell/use-idle-lock.js';
@@ -134,6 +135,7 @@ export function Workbench({
   execution,
   engine,
   presets,
+  variables,
   collections,
   saved,
   profiles,
@@ -154,6 +156,8 @@ export function Workbench({
   readonly execution: ExecutionApi;
   readonly engine: Engine;
   readonly presets: PresetsApi;
+  /** The variables of the open workspace; without it undefined variables are not flagged. */
+  readonly variables?: VariablesApi | undefined;
   readonly collections: CollectionsApi;
   readonly history: HistoryApi;
   readonly saved: SavedApi;
@@ -197,6 +201,7 @@ export function Workbench({
           execution={execution}
           engine={engine}
           presets={presets}
+          variables={variables}
           history={history}
           requestConsole={requestConsole}
           examples={examples}

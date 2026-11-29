@@ -13,6 +13,7 @@ import { formatBytes } from './stats.js';
 import { DEFAULT_MAX_BODY_BYTES, useBody, type BodyApi } from './use-body.js';
 import { ViewerToolbar, type ViewName } from './viewer-toolbar.js';
 import { filterXml } from './xpath.js';
+import { useSelectedText } from './use-selected-text.js';
 
 export interface BodyPanelProps {
   readonly api: BodyApi;
@@ -21,6 +22,8 @@ export interface BodyPanelProps {
   readonly engine: Engine;
   /** A link of the body was clicked: it opens as a new GET request. */
   readonly onOpenLink: (url: string) => void;
+  /** Set as variable for the text selected in the body; without it the button is not offered. */
+  readonly onSetAsVariable?: ((text: string) => void) | undefined;
 }
 
 function TooLarge(props: {
@@ -161,6 +164,29 @@ function TextView(props: TextViewProps): ReactNode {
   );
 }
 
+/** The button that makes the selected text of the body a variable; it needs a selection. */
+function SetAsVariable({
+  onSet,
+  visible,
+}: {
+  readonly onSet: ((text: string) => void) | undefined;
+  readonly visible: boolean;
+}): ReactNode {
+  const selected = useSelectedText();
+  if (onSet === undefined || !visible) return null;
+  return (
+    <button
+      type="button"
+      disabled={selected === ''}
+      onClick={() => {
+        onSet(selected);
+      }}
+    >
+      Set as variable
+    </button>
+  );
+}
+
 function LoadedBody({
   bytes,
   ...props
@@ -201,6 +227,7 @@ function LoadedBody({
         }}
         onSave={props.onSave}
       />
+      <SetAsVariable onSet={props.onSetAsVariable} visible={view !== 'tree' && view !== 'preview'} />
       {view === 'tree' ? (
         <ResponseTree text={raw} />
       ) : view === 'preview' ? (
@@ -223,7 +250,14 @@ function LoadedBody({
 }
 
 /** The body of a response: views, format, filter, search, encoding, copy and save, or the large-response choices. */
-export function BodyPanel({ api, requestId, response, engine, onOpenLink }: BodyPanelProps): ReactNode {
+export function BodyPanel({
+  api,
+  requestId,
+  response,
+  engine,
+  onOpenLink,
+  onSetAsVariable,
+}: BodyPanelProps): ReactNode {
   const [limit, setLimit] = useState(DEFAULT_MAX_BODY_BYTES);
   const [dismissed, setDismissed] = useState(false);
   const body = useBody(api, requestId, limit);
@@ -247,5 +281,14 @@ export function BodyPanel({ api, requestId, response, engine, onOpenLink }: Body
       />
     );
   }
-  return <LoadedBody bytes={body.bytes} response={response} engine={engine} onOpenLink={onOpenLink} onSave={save} />;
+  return (
+    <LoadedBody
+      bytes={body.bytes}
+      response={response}
+      engine={engine}
+      onOpenLink={onOpenLink}
+      onSetAsVariable={onSetAsVariable}
+      onSave={save}
+    />
+  );
 }
