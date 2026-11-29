@@ -5,7 +5,9 @@ import {
   cleanNodeName,
   copyName,
   descendantsOf,
+  isCollectionStatus,
   mayHold,
+  normaliseTags,
   planMove,
   renumber,
   sortedIds,
@@ -62,6 +64,19 @@ export class CollectionService {
 
   public setDescription(id: string, description: string): TreeNode {
     return this.save({ ...this.require(id), description });
+  }
+
+  /** Replaces the tags of a collection (normalised: trimmed, without duplicates). */
+  public setTags(id: string, tags: readonly string[]): TreeNode {
+    return this.save({ ...this.requireCollection(id), tags: normaliseTags(tags) });
+  }
+
+  /** Sets the status of a collection: draft, in-review, stable or deprecated. */
+  public setStatus(id: string, status: string): TreeNode {
+    if (!isCollectionStatus(status)) {
+      throw new WorkspaceError('INVALID_STATUS', 'The status is not one of the known values.');
+    }
+    return this.save({ ...this.requireCollection(id), status });
   }
 
   /** Deletes the node with everything below it and closes the gap in its level. */
@@ -166,6 +181,12 @@ export class CollectionService {
     const saved = { ...node, modifiedAt: this.now() };
     this.deps.nodes.update(saved);
     return saved;
+  }
+
+  private requireCollection(id: string): TreeNode {
+    const node = this.require(id);
+    if (node.kind !== 'collection') throw new WorkspaceError('INVALID_KIND', 'Only a collection has tags and a status.');
+    return node;
   }
 
   private require(id: string): TreeNode {

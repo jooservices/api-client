@@ -2,7 +2,10 @@ import { profileMigrations } from '@api-client/profiles';
 import { createTestDatabase, type TestDatabase } from '@api-client/testing';
 import { describe, expect, it } from 'vitest';
 import {
+  COLLECTION_STATUSES,
   CollectionService,
+  MAX_TAGS,
+  MAX_TAG_LENGTH,
   SqliteActivityLog,
   SqliteDocumentRepository,
   SqliteElementRepository,
@@ -13,8 +16,10 @@ import {
   childrenOf,
   cleanNodeName,
   descendantsOf,
+  isCollectionStatus,
   isWithin,
   mayHold,
+  normaliseTags,
   planMove,
   renumber,
   sortedIds,
@@ -349,6 +354,63 @@ describe('collection use cases', () => {
     service.createCollection(workspaceId, 'C');
     db.connection.prepare('DELETE FROM workspace WHERE id = ?').run(workspaceId);
     expect(service.tree(workspaceId)).toEqual([]);
+    db.dispose();
+  });
+});
+
+describe('tags and status of collections', () => {
+  it('Given free text tags, when normalised, then they are trimmed, spaces collapsed, empty ones dropped and duplicates removed ignoring case', () => {
+    expect(normaliseTags(['  Payments ', 'payments', '', 'v2   beta', 'V2 BETA', 'Ops'])).toEqual([
+      'Payments',
+      'v2 beta',
+      'Ops',
+    ]);
+    expect(normaliseTags([])).toEqual([]);
+  });
+
+  it('Given a tag that is too long or too many tags, when normalised, then they are refused', () => {
+    expect(code(() => normaliseTags(['x'.repeat(MAX_TAG_LENGTH + 1)]))).toBe('INVALID_TAG');
+    expect(normaliseTags(['x'.repeat(MAX_TAG_LENGTH)])).toHaveLength(1);
+    const many = Array.from({ length: MAX_TAGS + 1 }, (_, n) => `t${String(n)}`);
+    expect(code(() => normaliseTags(many))).toBe('INVALID_TAG');
+    expect(normaliseTags(many.slice(0, MAX_TAGS))).toHaveLength(MAX_TAGS);
+  });
+
+  it('Given the statuses, when checked, then only the four known values are accepted', () => {
+    expect(COLLECTION_STATUSES.every((status) => isCollectionStatus(status))).toBe(true);
+    expect(isCollectionStatus('Stable')).toBe(false);
+    expect(isCollectionStatus('')).toBe(false);
+  });
+
+  it('Given a collection, when tags are set and removed, then they are stored normalised and read back', async () => {
+    const { service, workspaceId, db } = await setup();
+    const c = service.createCollection(workspaceId, 'C');
+    expect(service.setTags(c.id, [' Payments', 'payments', 'ops']).tags).toEqual(['Payments', 'ops']);
+    expect(pick(service.tree(workspaceId).find((n) => n.id === c.id)).tags).toEqual(['Payments', 'ops']);
+    expect(service.setTags(c.id, ['ops']).tags).toEqual(['ops']);
+    expect(service.setTags(c.id, []).tags).toEqual([]);
+    db.dispose();
+  });
+
+  it('Given a collection, when the status is set, then it is stored and an unknown status is refused', async () => {
+    const { service, workspaceId, db } = await setup();
+    const c = service.createCollection(workspaceId, 'C');
+    expect(c.status).toBe('draft');
+    expect(service.setStatus(c.id, 'in-review').status).toBe('in-review');
+    expect(service.overview(c.id).node.status).toBe('in-review');
+    expect(code(() => service.setStatus(c.id, 'finished'))).toBe('INVALID_STATUS');
+    expect(service.overview(c.id).node.status).toBe('in-review');
+    db.dispose();
+  });
+
+  it('Given a folder, a request or an unknown id, when tags or status are set, then it is refused', async () => {
+    const { service, workspaceId, db } = await setup();
+    const c = service.createCollection(workspaceId, 'C');
+    const folder = service.addFolder(c.id, 'F');
+    const request = service.addRequest(c.id, 'R');
+    expect(code(() => service.setTags(folder.id, ['a']))).toBe('INVALID_KIND');
+    expect(code(() => service.setStatus(request.id, 'stable'))).toBe('INVALID_KIND');
+    expect(code(() => service.setTags('nope', ['a']))).toBe('NOT_FOUND');
     db.dispose();
   });
 });

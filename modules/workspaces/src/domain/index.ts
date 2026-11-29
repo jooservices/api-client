@@ -15,6 +15,14 @@ export {
 } from './changelog.js';
 export { WorkspaceError, type WorkspaceErrorCode } from './errors.js';
 export { MAX_NAME_LENGTH, cleanName, cleanTags, copyName } from './rules.js';
+export {
+  COLLECTION_STATUSES,
+  MAX_TAGS,
+  MAX_TAG_LENGTH,
+  isCollectionStatus,
+  normaliseTags,
+  type CollectionStatus,
+} from './tags.js';
 export { TEMPLATES, templateById, type Template } from './templates.js';
 export type { Activity, ElementKind, TemplateId, Workspace, WorkspaceDocument, WorkspaceElement } from './workspace.js';
 export {
