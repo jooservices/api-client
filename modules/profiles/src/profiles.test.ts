@@ -10,6 +10,7 @@ import {
   MemoryKeyStore,
   RecoverGuestSession,
   SessionService,
+  SqliteGuestDataMover,
   SqliteProfileRepository,
   StartGuestSession,
   newGuestProfile,
@@ -197,7 +198,14 @@ describe('session service', () => {
     const { repository, keys, db } = await setup();
     return {
       session: new SessionService(
-        { profiles: repository, keys, clock: clockAt(createdAt), ids: sequence(), ...ACCOUNTS },
+        {
+          profiles: repository,
+          mover: new SqliteGuestDataMover(db.connection, { ids: sequence() }),
+          keys,
+          clock: clockAt(createdAt),
+          ids: sequence(),
+          ...ACCOUNTS,
+        },
         START,
       ),
       db,
@@ -240,6 +248,7 @@ describe('session service', () => {
     const again = new SessionService(
       {
         profiles: left.repository,
+        mover: new SqliteGuestDataMover(left.db.connection, { ids: sequence() }),
         keys: left.keys,
         clock: clockAt('2026-11-28T10:30:00Z'),
         ids: sequence(),
@@ -252,6 +261,7 @@ describe('session service', () => {
     const third = new SessionService(
       {
         profiles: left.repository,
+        mover: new SqliteGuestDataMover(left.db.connection, { ids: sequence() }),
         keys: left.keys,
         clock: clockAt('2026-11-28T10:40:00Z'),
         ids: sequence(),

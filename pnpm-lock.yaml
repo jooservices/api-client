@@ -392,9 +392,18 @@ importers:
         specifier: workspace:*
         version: link:../../platform/storage
     devDependencies:
+      '@api-client/network':
+        specifier: workspace:*
+        version: link:../network
+      '@api-client/requests':
+        specifier: workspace:*
+        version: link:../requests
       '@api-client/testing':
         specifier: workspace:*
         version: link:../../platform/testing
+      '@api-client/workspaces':
+        specifier: workspace:*
+        version: link:../workspaces
 
   modules/protocols:
     dependencies:

@@ -7,6 +7,7 @@ import {
   InvalidTransitionError,
   MemoryKeyStore,
   SessionService,
+  SqliteGuestDataMover,
   SqliteProfileRepository,
   backoffSeconds,
   profileMigrations,
@@ -54,6 +55,7 @@ async function rig(): Promise<Rig> {
     new SessionService(
       {
         profiles: repository,
+        mover: new SqliteGuestDataMover(db.connection, { ids }),
         keys,
         clock,
         ids,

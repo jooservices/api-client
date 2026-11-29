@@ -9,6 +9,7 @@ import {
   InvalidTransitionError,
   MemoryKeyStore,
   SessionService,
+  SqliteGuestDataMover,
   SqliteProfileRepository,
   checkProfileForm,
   newRecoveryKey,
@@ -213,6 +214,7 @@ describe('SessionService.createProfile', () => {
     const session = new SessionService(
       {
         profiles: new SqliteProfileRepository(db.connection),
+        mover: new SqliteGuestDataMover(db.connection, { ids: sequence() }),
         keys,
         hasher,
         wrapper,
