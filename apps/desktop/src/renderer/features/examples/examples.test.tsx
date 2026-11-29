@@ -391,6 +391,18 @@ describe('the examples API', () => {
     ]);
   });
 
+  it('Given an application that does not answer or answers something unexpected, when a function is called, then it does not reject', async () => {
+    const silent: Invoke = () => Promise.reject(new Error('gone'));
+    const odd: Invoke = () => Promise.resolve({ ok: true, value: undefined });
+    for (const invoke of [silent, odd]) {
+      expect(await createExamplesApi(invoke).list('r1')).toEqual({
+        ok: false,
+        message: 'The application did not answer. Try again.',
+      });
+      expect(await createExamplesApi(invoke).tryExample('e1')).toMatchObject({ ok: false });
+    }
+  });
+
   it('Given a refusal, when a function is called, then the message comes back as a failed outcome', async () => {
     expect(await createExamplesApi(refusal).list('r1')).toEqual({ ok: false, message: 'Gone.' });
     expect(await createExamplesApi(answer(draft())).blank('r1')).toMatchObject({ ok: true });

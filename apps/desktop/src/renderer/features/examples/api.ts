@@ -35,22 +35,33 @@ export interface ExamplesApi {
 
 type Answer<T> = { ok: true; value: T } | { ok: false; code: string; message: string };
 
-const outcome = <T>(answer: Answer<T>): Outcome<T> => (answer.ok ? answer : { ok: false, message: answer.message });
+/**
+ * The outcome of a call. A refusal carries its message; a call that fails on the way (the application did not answer
+ * or answered something unexpected) becomes a refusal too, so no call of the user interface rejects.
+ */
+async function settle<T>(call: () => Promise<Answer<T>>): Promise<Outcome<T>> {
+  try {
+    const answer = await call();
+    return answer.ok ? answer : { ok: false, message: answer.message };
+  } catch {
+    return { ok: false, message: 'The application did not answer. Try again.' };
+  }
+}
 
 export function createExamplesApi(invoke: Invoke): ExamplesApi {
   const call = createClient(invoke);
   return {
     list: async (requestId) => {
-      const answer = outcome(await call(examplesListChannel, { requestId }));
+      const answer = await settle(() => call(examplesListChannel, { requestId }));
       return answer.ok ? { ok: true, value: answer.value.examples } : answer;
     },
-    blank: async (requestId) => outcome(await call(examplesBlankChannel, { requestId })),
-    create: async (requestId, draft) => outcome(await call(examplesCreateChannel, { requestId, draft })),
-    fromResponse: async (input) => outcome(await call(examplesFromResponseChannel, input)),
-    update: async (id, draft) => outcome(await call(examplesUpdateChannel, { id, draft })),
-    rename: async (id, name) => outcome(await call(examplesChangeChannel, { action: 'rename', id, name })),
-    duplicate: async (id) => outcome(await call(examplesChangeChannel, { action: 'duplicate', id })),
-    remove: async (id) => outcome(await call(examplesChangeChannel, { action: 'remove', id })),
-    tryExample: async (id) => outcome(await call(examplesTryChannel, { id })),
+    blank: (requestId) => settle(() => call(examplesBlankChannel, { requestId })),
+    create: (requestId, draft) => settle(() => call(examplesCreateChannel, { requestId, draft })),
+    fromResponse: (input) => settle(() => call(examplesFromResponseChannel, input)),
+    update: (id, draft) => settle(() => call(examplesUpdateChannel, { id, draft })),
+    rename: (id, name) => settle(() => call(examplesChangeChannel, { action: 'rename', id, name })),
+    duplicate: (id) => settle(() => call(examplesChangeChannel, { action: 'duplicate', id })),
+    remove: (id) => settle(() => call(examplesChangeChannel, { action: 'remove', id })),
+    tryExample: (id) => settle(() => call(examplesTryChannel, { id })),
   };
 }
