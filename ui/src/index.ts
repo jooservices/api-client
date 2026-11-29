@@ -1,7 +1,15 @@
 export { CodeView, type CodeLanguage, type CodeViewProps } from './code-view.js';
 export { GuestBanner, type GuestBannerProps } from './banner.js';
 export { CHANGE_DELAY_MS, CodeEditor, type CodeEditorProps, type EditorLanguage } from './code-editor.js';
+export {
+  CommandPalette,
+  matchCommands,
+  moveSelection,
+  type CommandPaletteProps,
+  type PaletteCommand,
+} from './command-palette.js';
 export { Dialog, focusInitial, type DialogProps } from './dialog.js';
+export { GuestChip, guestChipText, type GuestChipProps } from './guest-chip.js';
 export { Markdown } from './markdown.js';
 export { Menu, MenuButton, type ActionItem, type DisabledItem, type MenuItem } from './menu.js';
 export { AppShell, Resizer, type AppShellProps } from './shell.js';

@@ -1,4 +1,4 @@
-import { GuestBanner } from '@api-client/ui';
+import { GuestBanner, GuestChip } from '@api-client/ui';
 import { useCallback, useState, type ReactNode } from 'react';
 import type { FlowProps } from './flow.js';
 import type { SessionApi, SessionSnapshot } from './api.js';
@@ -28,6 +28,7 @@ import type { WorkspacesApi } from '../workspaces/api.js';
 import { WorkspacesPane } from '../workspaces/workspaces-pane.js';
 import { CloseDialog } from './screens.js';
 import { useAccount } from './use-account.js';
+import { useUnsavedItems } from './use-unsaved-items.js';
 
 type Machine = Pick<FlowProps, 'state' | 'send'>;
 
@@ -74,6 +75,28 @@ function collectionPage(tree: CollectionsState, actions: CollectionsActions): Re
       }}
       onAddRequest={() => {
         void actions.add(page.node.id, 'request');
+      }}
+    />
+  );
+}
+
+/** The chip of a guest session in the header, with the number of items it holds; nothing for anyone else. */
+function SessionChip({
+  state,
+  send,
+  session,
+}: Machine & { readonly session: Pick<SessionApi, 'unsavedItems'> }): ReactNode {
+  const isGuest = state.context.snapshot.state === 'guest';
+  const count = useUnsavedItems(session, isGuest);
+  if (!isGuest) return null;
+  return (
+    <GuestChip
+      count={count}
+      onCreateProfile={() => {
+        send({ type: 'SAVE_CREATE' });
+      }}
+      onSignIn={() => {
+        send({ type: 'SAVE_SIGN_IN' });
       }}
     />
   );
@@ -180,6 +203,7 @@ export function Workbench({
             <ChangelogPanel api={changelog} collectionId={rootOf(tree)} refreshOn={tree.nodes} onReverted={refreshed} />
           }
           workspaceId={workspaceId}
+          chip={<SessionChip state={state} send={send} session={session} />}
           banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
           sessionLabel={sessionLabel(snapshot)}
           saving={{

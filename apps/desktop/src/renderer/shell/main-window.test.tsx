@@ -46,7 +46,7 @@ describe('layout', () => {
     expect(screen.getByRole('button', { name: 'More element types' })).toBeTruthy();
     expect(screen.getByRole('main')).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Right rail' })).toBeTruthy();
-    expect(screen.getByRole('contentinfo').textContent).toContain('Console');
+    expect(screen.getByRole('contentinfo').textContent).toContain('Guest session');
     expect(screen.getByRole('button', { name: 'Toggle the sidebar' })).toBeTruthy();
   });
 
@@ -360,9 +360,9 @@ describe('console', () => {
     clear: () => Promise.resolve(),
   };
 
-  it('Given a window without a console, when rendered, then the Console button of the footer is disabled', () => {
+  it('Given a window without a console, when rendered, then the Console item is hidden from the footer', () => {
     render(<MainWindow banner={null} />);
-    expect(screen.getByRole('button', { name: 'Console' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Console' })).toBeNull();
   });
 
   it('Given a console, when the Console button of the footer is used, then the drawer opens and closes', async () => {

@@ -37,12 +37,16 @@ import { useExamples } from './use-examples.js';
 import { useSavedRequests, type SavedRequests, type SaveSupport } from './use-saved-requests.js';
 import { useConsoleDrawer } from './use-console-drawer.js';
 import { useTrashDrawer, type TrashSupport } from './use-trash-drawer.js';
+import { footerCommands } from './footer-commands.js';
+import { FooterItems, PaletteHost } from './footer-items.js';
 import { useShortcuts } from './use-shortcuts.js';
 import { HomeOr, useHome, type HomeSupport } from './use-home.js';
 
 export interface MainWindowProps {
   /** The guest banner (or nothing) shown in the header. */
   readonly banner: ReactNode;
+  /** The guest chip shown in the header of a guest session (none for a signed-in profile). */
+  readonly chip?: ReactNode;
   /** What the footer says about the session: "Guest session" or the profile name. */
   readonly sessionLabel?: string;
   /** Elements the sidebar lists; opening one uses the preview tab. */
@@ -175,11 +179,13 @@ function Sidebar({
 
 function Header({
   banner,
+  chip,
   onHome,
   onNew,
   profileItems,
 }: {
   readonly banner: ReactNode;
+  readonly chip: ReactNode;
   readonly onHome: () => void;
   readonly onNew: () => void;
   readonly profileItems: readonly MenuItem[];
@@ -209,6 +215,7 @@ function Header({
       <MenuButton label="Settings menu" items={[later('Settings')]}>
         Settings
       </MenuButton>
+      {chip}
       {banner}
     </>
   );
@@ -551,6 +558,7 @@ function requestOfExample(example: { readonly title: string; readonly request: s
 /** The main window: header, sidebar, tabs with their menus and shortcuts, right rail and footer. */
 export function MainWindow({
   banner,
+  chip,
   sessionLabel = 'Guest session',
   elements = [],
   onExternalChange,
@@ -580,8 +588,10 @@ export function MainWindow({
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [searching, setSearching] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [palette, setPalette] = useState(false);
   const requestConsoleDrawer = useConsoleDrawer(requestConsole);
   const trashDrawer = useTrashDrawer(trash);
+  const commands = footerCommands({ console: requestConsoleDrawer.handler, trash: trashDrawer.handler });
   const compact = useCompact();
   const apply = (change: (s: store.TabState) => store.TabState): void => {
     setState(change);
@@ -664,6 +674,9 @@ export function MainWindow({
     save: () => {
       if (active !== undefined) saved.save(active);
     },
+    palette: () => {
+      setPalette(true);
+    },
   });
   const pending = state.tabs.find((tab) => tab.id === state.pendingClose);
   return (
@@ -672,6 +685,7 @@ export function MainWindow({
         header={
           <Header
             banner={banner}
+            chip={chip}
             onHome={home.open}
             onNew={() => {
               setCreating(true);
@@ -783,8 +797,7 @@ export function MainWindow({
             >
               ☰
             </button>
-            {requestConsoleDrawer.button}
-            {trashDrawer.button}
+            <FooterItems commands={commands} />
             <span style={{ flex: 1 }} />
             <span>{sessionLabel}</span>
           </>
@@ -801,6 +814,13 @@ export function MainWindow({
       )}
       {signOut.question}
       {saved.dialog}
+      <PaletteHost
+        open={palette}
+        commands={commands}
+        onClose={() => {
+          setPalette(false);
+        }}
+      />
       {creating ? (
         <NewDialog
           onChoose={(id) => {

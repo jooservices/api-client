@@ -171,6 +171,13 @@ export const sessionSaveIntoProfileChannel = defineChannel(
 
 export const sessionCancelSaveChannel = defineChannel('session.cancelSave', z.object({}), z.object({}));
 
+/** How many items the guest session holds, for the chip in the header. */
+export const sessionUnsavedItemsChannel = defineChannel(
+  'session.unsavedItems',
+  z.object({}),
+  z.object({ count: z.number() }),
+);
+
 export const profileChannels = [
   profilesListChannel,
   profilesCheckChannel,
@@ -188,4 +195,5 @@ export const profileChannels = [
   sessionSaveConflictsChannel,
   sessionSaveIntoProfileChannel,
   sessionCancelSaveChannel,
+  sessionUnsavedItemsChannel,
 ] as const;

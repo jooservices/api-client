@@ -88,6 +88,14 @@ describe('save session channels', () => {
     h.dispose();
   });
 
+  it('Given a guest session and a signed-in one, when the unsaved items are asked, then the count is 0 for both while nothing was added', async () => {
+    const h = await harness();
+    expect(await h.call('session.unsavedItems', {})).toEqual({ ok: true, value: { count: 0 } });
+    h.session.startGuest();
+    expect(await h.call('session.unsavedItems', {})).toEqual({ ok: true, value: { count: 0 } });
+    h.dispose();
+  });
+
   it('Given a prepared save, when it is cancelled, then the channel answers and the key is dropped', async () => {
     const h = await harness();
     const created = await h.session.createProfile(FORM);

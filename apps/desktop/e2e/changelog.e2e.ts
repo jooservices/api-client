@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFolder, guest, menuOf, newCollection } from './collections-helpers.js';
+import { addFolder, guest, menuOf, newCollection, openTrash } from './collections-helpers.js';
 import { change, rows } from './database.js';
 import { exit, killAll } from './launch.js';
 
@@ -53,7 +53,7 @@ test('Given a deleted collection, when the Trash is opened, then it is listed wi
   await newCollection(page, 'Orders');
   await addFolder(page, 'Orders', 'Admin');
   await deleteCollection(page, 'Orders');
-  await page.getByRole('button', { name: 'Trash' }).click();
+  await openTrash(page);
   const trash = page.getByRole('region', { name: 'Trash' });
   const item = trash.getByRole('listitem').filter({ hasText: 'Orders' });
   await expect(item).toContainText('deleted');
@@ -80,7 +80,7 @@ test('Given an item that has been in the trash longer than the retention period,
   await deleteCollection(page, 'Recent');
   const forty = new Date(Date.now() - 40 * 86_400_000).toISOString();
   change(databasePath, "UPDATE trash_item SET deleted_at = ? WHERE name = 'Old'", forty);
-  await page.getByRole('button', { name: 'Trash' }).click();
+  await openTrash(page);
   const trash = page.getByRole('region', { name: 'Trash' });
   await expect(trash.getByRole('listitem')).toHaveCount(1);
   await expect(trash.getByRole('listitem')).toContainText('Recent');

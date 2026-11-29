@@ -25,6 +25,7 @@ import type {
 } from './ports.js';
 import { MoveFailedError, SaveGuestSession, type SaveChoices, type SaveOverview } from './save-guest-session.js';
 import { ResetPasswordWithRecoveryKey, SignIn, type SignInRefusal } from './sign-in.js';
+import { UnsavedItemsQuery } from './unsaved-items.js';
 
 export interface SessionSnapshot {
   readonly state: SessionState;
@@ -79,6 +80,7 @@ export class SessionService {
   private readonly signInCase: SignIn;
   private readonly reset: ResetPasswordWithRecoveryKey;
   private readonly saver: SaveGuestSession;
+  private readonly unsaved: UnsavedItemsQuery;
   /** The profile whose password the guest typed to save the session into it, and its stored form. */
   private saving: StoredProfile | undefined;
   private pending: number;
@@ -94,6 +96,7 @@ export class SessionService {
     this.signInCase = new SignIn(deps);
     this.reset = new ResetPasswordWithRecoveryKey(deps);
     this.saver = new SaveGuestSession(deps);
+    this.unsaved = new UnsavedItemsQuery(deps.mover);
     this.pending = this.recovery.abandoned(processStartedAt).length;
   }
 
@@ -107,6 +110,11 @@ export class SessionService {
       autoLockMinutes: stored.autoLockMinutes,
       layout: stored.layout,
     };
+  }
+
+  /** How many items the guest session holds; 0 outside a guest session. */
+  public unsavedItems(): number {
+    return this.state === 'guest' && this.profile !== undefined ? this.unsaved.count(this.profile.id) : 0;
   }
 
   /** The permanent profiles for the start screen, the default one first. */

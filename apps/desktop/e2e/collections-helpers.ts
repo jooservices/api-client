@@ -9,6 +9,12 @@ export async function guest(): Promise<Launched> {
   return launched;
 }
 
+/** Opens the trash drawer from the Tools menu of the footer. */
+export async function openTrash(page: Page): Promise<void> {
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Tools' }).click();
+  await page.getByRole('menuitem', { name: 'Trash' }).click();
+}
+
 /** Creates a collection with the inline name field and waits for its page. */
 export async function newCollection(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name: 'New collection' }).click();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFolder, guest, menuOf, newCollection, saveInto } from './collections-helpers.js';
+import { addFolder, guest, menuOf, newCollection, openTrash, saveInto } from './collections-helpers.js';
 import { exit, killAll } from './launch.js';
 
 test.afterEach(killAll);
@@ -52,7 +52,7 @@ test('Given a deleted collection, when the message goes away, then it can be rec
   await newCollection(page, 'Orders');
   await remove(page, 'Orders');
   await expect(note(page)).toBeHidden({ timeout: 12000 });
-  await page.getByRole('button', { name: 'Trash' }).click();
+  await openTrash(page);
   const trash = page.getByRole('region', { name: 'Trash' });
   await trash.getByRole('listitem').filter({ hasText: 'Orders' }).getByRole('button', { name: 'Recover' }).click();
   await expect(page.getByRole('treeitem', { name: /Orders/ })).toBeVisible();

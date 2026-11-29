@@ -242,6 +242,9 @@ describe('pane sizes and shortcuts', () => {
     expect(tabCommand(key({ key: 'w', altKey: true }))).toBe('forceCloseTab');
     expect(tabCommand(key({ key: 'T', shiftKey: true }))).toBe('reopenClosedTab');
     expect(tabCommand(key({ key: 'a', shiftKey: true }))).toBe('searchTabs');
+    expect(tabCommand(key({ key: 'P', shiftKey: true }))).toBe('openPalette');
+    expect(tabCommand(key({ key: 'p' }))).toBeUndefined();
+    expect(tabCommand(key({ key: 'p', shiftKey: true, altKey: true }))).toBeUndefined();
     expect(tabCommand(key({ key: 'Enter' }))).toBe('sendRequest');
     expect(tabCommand(key({ key: 'Enter', ctrlKey: false, metaKey: true }))).toBe('sendRequest');
   });
