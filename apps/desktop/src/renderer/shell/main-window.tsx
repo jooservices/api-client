@@ -36,6 +36,7 @@ import type { ResponseView } from '../features/response/response-summary.js';
 import { useExamples } from './use-examples.js';
 import { useSavedRequests, type SavedRequests, type SaveSupport } from './use-saved-requests.js';
 import { useConsoleDrawer } from './use-console-drawer.js';
+import { useTrashDrawer, type TrashSupport } from './use-trash-drawer.js';
 import { useShortcuts } from './use-shortcuts.js';
 
 export interface MainWindowProps {
@@ -71,6 +72,10 @@ export interface MainWindowProps {
   readonly requestConsole?: ConsoleApi | undefined;
   /** The examples of saved requests; without it Save as example and the Examples panel are not offered. */
   readonly examples?: ExamplesApi | undefined;
+  /** The Trash button of the footer and its drawer; without it the button stays disabled. */
+  readonly trash?: TrashSupport | undefined;
+  /** The right sidebar, which shows the changelog of the selected collection. */
+  readonly rail?: ReactNode;
   /** The workspace requests are sent from and the history is listed for. */
   readonly workspaceId?: string | undefined;
   /** The profile menu of a signed-in profile; without it (a guest) Sign in and Create profile are listed as unavailable. */
@@ -554,6 +559,8 @@ export function MainWindow({
   history,
   requestConsole,
   examples,
+  trash,
+  rail,
   workspaceId,
   account,
   initialLayout,
@@ -566,6 +573,7 @@ export function MainWindow({
   const [searching, setSearching] = useState(false);
   const [creating, setCreating] = useState(false);
   const requestConsoleDrawer = useConsoleDrawer(requestConsole);
+  const trashDrawer = useTrashDrawer(trash);
   const compact = useCompact();
   const apply = (change: (s: store.TabState) => store.TabState): void => {
     setState(change);
@@ -736,9 +744,10 @@ export function MainWindow({
             {collectionPage}
             {workspaces}
             {requestConsoleDrawer.drawer(executions.finished)}
+            {trashDrawer.drawer}
           </>
         }
-        rail={<span aria-hidden="true" />}
+        rail={rail}
         footer={
           <>
             <button
@@ -752,6 +761,7 @@ export function MainWindow({
               ☰
             </button>
             {requestConsoleDrawer.button}
+            {trashDrawer.button}
             <span style={{ flex: 1 }} />
             <span>{sessionLabel}</span>
           </>

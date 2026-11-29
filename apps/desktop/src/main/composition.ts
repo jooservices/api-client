@@ -27,16 +27,23 @@ import {
   platformMigrations,
 } from '@api-client/storage';
 import {
+  ChangelogService,
   CollectionService,
   ExampleService,
   SavedRequestService,
   SqliteActivityLog,
+  SqliteChangelogRepository,
+  SqliteChangeNotices,
   SqliteDocumentRepository,
   SqliteElementRepository,
   SqliteExampleRepository,
   SqliteNodeRepository,
   SqliteRequestContentRepository,
+  SqliteTransaction,
+  SqliteTrashRepository,
+  SqliteUndoRecords,
   SqliteWorkspaceRepository,
+  TrashService,
   WorkspaceService,
   workspaceMigrations,
 } from '@api-client/workspaces';
@@ -85,6 +92,8 @@ export interface CollectionServices {
   readonly tree: CollectionService;
   readonly saved: SavedRequestService;
   readonly examples: ExampleService;
+  readonly changelog: ChangelogService;
+  readonly trash: TrashService;
 }
 
 /** The collections, folders and requests of the workspaces, kept in the same database as the sessions. */
@@ -96,10 +105,23 @@ export function createCollections(env: Env): CollectionServices {
   const ids = { next: () => randomUUID() };
   const contents = new SqliteRequestContentRepository(connection);
   const examples = new SqliteExampleRepository(connection);
+  const changelog = new ChangelogService({
+    nodes,
+    contents,
+    entries: new SqliteChangelogRepository(connection),
+    undo: new SqliteUndoRecords(connection),
+    notices: new SqliteChangeNotices(connection),
+    transaction: new SqliteTransaction(connection),
+    clock,
+    ids,
+  });
+  const trash = new TrashService({ nodes, trash: new SqliteTrashRepository(connection), changelog, clock, ids });
   return {
     tree: new CollectionService({ nodes, activity, clock, ids }),
     saved: new SavedRequestService({ nodes, contents, examples, activity, clock, ids }),
     examples: new ExampleService({ nodes, contents, examples, activity, clock, ids }),
+    changelog,
+    trash,
   };
 }
 

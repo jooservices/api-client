@@ -341,6 +341,33 @@ export class SqliteNodeRepository implements NodeRepository {
     this.connection.prepare('DELETE FROM collection_node WHERE id = ?').run(id);
   }
 
+  public upsert(node: TreeNode): void {
+    this.connection
+      .prepare(
+        `INSERT INTO collection_node (${NODE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET workspace_id = excluded.workspace_id, parent_id = excluded.parent_id,
+           kind = excluded.kind, name = excluded.name, position = excluded.position,
+           description = excluded.description, tags = excluded.tags, status = excluded.status,
+           method = excluded.method, protocol = excluded.protocol, created_at = excluded.created_at,
+           modified_at = excluded.modified_at`,
+      )
+      .run(
+        node.id,
+        node.workspaceId,
+        node.parentId ?? null,
+        node.kind,
+        node.name,
+        node.position,
+        node.description,
+        JSON.stringify(node.tags),
+        node.status,
+        node.method ?? null,
+        node.protocol ?? null,
+        node.createdAt,
+        node.modifiedAt,
+      );
+  }
+
   public place(placements: readonly Placement[]): void {
     const statement = this.connection.prepare('UPDATE collection_node SET parent_id = ?, position = ? WHERE id = ?');
     this.connection.transaction(() => {

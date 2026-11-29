@@ -33,6 +33,7 @@ import { APP_ORIGIN } from './app-protocol.js';
 import { registerNetworkChannels } from './network-ipc.js';
 import type { CollectionServices } from './composition.js';
 import { registerCollectionChannels } from './collections-ipc.js';
+import { registerChangelogChannels } from './changelog-ipc.js';
 import { registerExampleChannels } from './examples-ipc.js';
 import { registerSavedRequestChannels } from './saved-requests-ipc.js';
 import { createConsoleObserver, registerConsoleChannels } from './console-ipc.js';
@@ -116,9 +117,11 @@ export function registerIpc(
   });
   registerConsoleChannels(router, requestConsole);
   registerHistoryChannels(router, history, profile, bodies, execution.host);
-  registerCollectionChannels(router, collections.tree);
-  registerSavedRequestChannels(router, collections.saved, () => session.snapshot().profile?.name ?? 'Guest');
+  const author = (): string => session.snapshot().profile?.name ?? 'Guest';
+  registerCollectionChannels(router, collections, author);
+  registerSavedRequestChannels(router, collections, author);
   registerExampleChannels(router, collections.examples);
+  registerChangelogChannels(router, collections, author);
   registerSaveSessionChannels(router, session);
   router.register(discardAndQuitChannel, () => {
     const snapshot = session.discard();

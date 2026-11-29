@@ -1,3 +1,18 @@
+export {
+  DEFAULT_RETENTION_DAYS,
+  diffStates,
+  fieldChanges,
+  isExpired,
+  jsonDiff,
+  rootsOf,
+  subjectOf,
+  summarise,
+  undoChanges,
+  type Change,
+  type ElementState,
+  type FieldChange,
+  type States,
+} from './changelog.js';
 export { WorkspaceError, type WorkspaceErrorCode } from './errors.js';
 export { MAX_NAME_LENGTH, cleanName, cleanTags, copyName } from './rules.js';
 export { TEMPLATES, templateById, type Template } from './templates.js';

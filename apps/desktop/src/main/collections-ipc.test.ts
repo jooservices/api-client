@@ -1,62 +1,11 @@
-import { Router } from '@api-client/ipc';
-import { profileMigrations } from '@api-client/profiles';
-import { createTestDatabase, type TestDatabase } from '@api-client/testing';
-import {
-  CollectionService,
-  SqliteActivityLog,
-  SqliteDocumentRepository,
-  SqliteElementRepository,
-  SqliteNodeRepository,
-  SqliteWorkspaceRepository,
-  WorkspaceService,
-  workspaceMigrations,
-} from '@api-client/workspaces';
 import { describe, expect, it } from 'vitest';
+import { collectionHarness, type CollectionHarness } from './collections-harness.js';
 import { registerCollectionChannels } from './collections-ipc.js';
 
-interface Harness {
-  readonly db: TestDatabase;
-  readonly workspaceId: string;
-  /** The inner answer of a call: the value on success, otherwise the refusal. */
-  call(channel: string, request: unknown): Promise<{ ok: boolean; value?: unknown; code?: string }>;
-}
-
-async function harness(): Promise<Harness> {
-  const db = await createTestDatabase([...profileMigrations, ...workspaceMigrations]);
-  db.connection
-    .prepare(
-      "INSERT INTO profile (id, name, is_temporary, created_at) VALUES ('p1', 'p1', 0, '2026-01-01T00:00:00.000Z')",
-    )
-    .run();
-  let n = 0;
-  const clock = { now: () => new Date('2026-11-28T10:00:00Z') };
-  const ids = { next: () => `id${String((n += 1))}` };
-  const workspaceId = new WorkspaceService({
-    workspaces: new SqliteWorkspaceRepository(db.connection),
-    documents: new SqliteDocumentRepository(db.connection),
-    elements: new SqliteElementRepository(db.connection),
-    activity: new SqliteActivityLog(db.connection),
-    clock,
-    ids,
-  }).create('p1', { name: 'Alpha', description: '', template: 'blank' }).id;
-  const router = new Router({ isTrustedSender: () => true, onRejected: () => undefined });
-  registerCollectionChannels(
-    router,
-    new CollectionService({
-      nodes: new SqliteNodeRepository(db.connection),
-      activity: new SqliteActivityLog(db.connection),
-      clock,
-      ids,
-    }),
-  );
-  return {
-    db,
-    workspaceId,
-    call: async (channel, request) => {
-      const reply = (await router.handle(channel, 'app://bundle/', request)) as { ok: true; value: never };
-      return reply.value;
-    },
-  };
+async function harness(): Promise<CollectionHarness> {
+  const h = await collectionHarness();
+  registerCollectionChannels(h.router, h.services, () => 'Ann');
+  return h;
 }
 
 const idOf = (answer: { value?: unknown }): string => (answer.value as { id: string }).id;
@@ -70,7 +19,6 @@ describe('collection channels', () => {
       nodes: { name: string }[];
     };
     expect(tree.nodes.map((node) => node.name)).toEqual(['Orders']);
-    h.db.dispose();
   });
 
   it('Given a collection, when every change is applied, then each one works and answers with the id it concerns', async () => {
@@ -101,7 +49,6 @@ describe('collection channels', () => {
       ok: true,
       value: { requestCount: 2, folderCount: 1, node: { description: 'About' } },
     });
-    h.db.dispose();
   });
 
   it('Given refused operations, when they are asked, then the answer carries the code instead of failing', async () => {
@@ -115,6 +62,5 @@ describe('collection channels', () => {
       ok: false,
       code: 'NOT_FOUND',
     });
-    h.db.dispose();
   });
 });
