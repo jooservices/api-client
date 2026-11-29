@@ -22,6 +22,8 @@ export interface HttpRequest {
   readonly encodeUrlAutomatically: boolean;
   /** False turns off certificate verification for this request only (a visible setting of the request). */
   readonly verifyTls: boolean;
+  /** True stores the last response with the request when it is saved (off by default). */
+  readonly persistLastResponse: boolean;
   /** The headers the user wrote (the Headers tab). */
   readonly headers: readonly Param[];
   /** Lower-case names of generated headers the user switched off. */
@@ -43,6 +45,7 @@ export function newHttpRequest(): HttpRequest {
     pathVariables: [],
     encodeUrlAutomatically: true,
     verifyTls: true,
+    persistLastResponse: false,
     headers: [],
     disabledGenerated: [],
     body: NO_BODY,
@@ -98,6 +101,10 @@ export function withEncoding(request: HttpRequest, encodeUrlAutomatically: boole
 
 export function withVerifyTls(request: HttpRequest, verifyTls: boolean): HttpRequest {
   return { ...request, verifyTls };
+}
+
+export function withPersistLastResponse(request: HttpRequest, persistLastResponse: boolean): HttpRequest {
+  return { ...request, persistLastResponse };
 }
 
 /** Switch request type: only before the first save. */

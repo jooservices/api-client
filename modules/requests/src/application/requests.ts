@@ -8,6 +8,7 @@ import {
   withMethod,
   withName,
   withParams,
+  withPersistLastResponse,
   withPathVariables,
   withProtocol,
   withUrl,
@@ -41,7 +42,8 @@ export type DraftChange =
   | { readonly kind: 'method'; readonly method: string }
   | { readonly kind: 'name'; readonly name: string }
   | { readonly kind: 'encoding'; readonly encodeUrlAutomatically: boolean }
-  | { readonly kind: 'verifyTls'; readonly verifyTls: boolean };
+  | { readonly kind: 'verifyTls'; readonly verifyTls: boolean }
+  | { readonly kind: 'persistLastResponse'; readonly persistLastResponse: boolean };
 
 type ContentChange = Extract<
   DraftChange,
@@ -90,6 +92,8 @@ function updateSettings(request: HttpRequest, change: SettingsChange): HttpReque
       return withEncoding(request, change.encodeUrlAutomatically);
     case 'verifyTls':
       return withVerifyTls(request, change.verifyTls);
+    case 'persistLastResponse':
+      return withPersistLastResponse(request, change.persistLastResponse);
   }
 }
 

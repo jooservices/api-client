@@ -203,6 +203,7 @@ describe('request model', () => {
       pathVariables: [],
       encodeUrlAutomatically: true,
       verifyTls: true,
+      persistLastResponse: false,
       headers: [],
       disabledGenerated: [],
       body: { schemaVersion: 1, mode: 'none' },
