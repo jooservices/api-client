@@ -493,7 +493,9 @@ describe('start', () => {
         },
         generated: { contentType: true, contentLength: false },
       });
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await vi.waitFor(() => {
+        expect(state.child?.sent.at(-1)).toBeDefined();
+      });
       const input = (
         state.child?.sent.at(-1) as { input: { headers: { name: string; value: string }[]; body: Uint8Array } }
       ).input;
