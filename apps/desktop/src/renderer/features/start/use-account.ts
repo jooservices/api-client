@@ -21,8 +21,9 @@ export function useAccount(input: {
   readonly send: (event: SessionMachineEvent) => void;
   readonly workspaceId: string | undefined;
   readonly lock: () => void;
+  readonly openSettings: () => void;
 }): Account {
-  const { signedIn, snapshot, session, send, workspaceId, lock } = input;
+  const { signedIn, snapshot, session, send, workspaceId, lock, openSettings } = input;
   const [notice, setNotice] = useState('');
   if (!signedIn) return { menu: undefined, notice };
   return {
@@ -30,6 +31,7 @@ export function useAccount(input: {
     menu: {
       staySignedIn: snapshot.staySignedIn === true,
       autoLockMinutes: snapshot.autoLockMinutes,
+      onProfileSettings: openSettings,
       onLock: lock,
       onSignOut: (tabs) => {
         send({ type: 'SIGN_OUT', layout: serializeLayout(tabs, workspaceId) });

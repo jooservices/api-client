@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { SnapshotFrom } from 'xstate';
 import type { ProfilesApi } from '../profiles/api.js';
 import { CreateProfileForm } from '../profiles/create-profile-form.js';
+import type { ManageApi } from '../profiles/manage-api.js';
 import { RecoveryKeyDialog } from '../profiles/recovery-key-dialog.js';
 import { RecoveryResetScreen, SignInScreen } from '../profiles/sign-in-screens.js';
 import type { SessionMachine, SessionMachineEvent } from './machine.js';
@@ -11,10 +12,11 @@ export interface FlowProps {
   readonly state: SnapshotFrom<SessionMachine>;
   readonly send: (event: SessionMachineEvent) => void;
   readonly profiles: ProfilesApi;
+  readonly manage: ManageApi;
 }
 
 /** The screens that come before the workbench: start, profile creation and the recovery of a guest session. */
-export function Flow({ state, send, profiles }: FlowProps): ReactNode {
+export function Flow({ state, send, profiles, manage }: FlowProps): ReactNode {
   if (state.matches('start')) {
     return (
       <StartScreen
@@ -27,6 +29,10 @@ export function Flow({ state, send, profiles }: FlowProps): ReactNode {
         }}
         onSignIn={(profileId) => {
           send({ type: 'SIGN_IN', profileId });
+        }}
+        manage={manage}
+        onImported={() => {
+          send({ type: 'RELOAD' });
         }}
       />
     );

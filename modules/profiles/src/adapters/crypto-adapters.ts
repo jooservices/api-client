@@ -1,6 +1,8 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   CryptoError,
+  open,
+  seal,
   defaultParams,
   deriveKey,
   generateDataKey,
@@ -9,7 +11,14 @@ import {
   type KdfParams,
   type WrappedKey,
 } from '@api-client/crypto';
-import type { KeyWrapper, NewKeys, PasswordHasher, StoredWrap } from '../application/index.js';
+import type {
+  ArchiveSealer,
+  KeyWrapper,
+  NewKeys,
+  PasswordHasher,
+  SealedText,
+  StoredWrap,
+} from '../application/index.js';
 
 /** A recovery key has high entropy, so a cheap key derivation is enough for its wrap. */
 const RECOVERY_PARAMS = (): KdfParams => ({
@@ -111,5 +120,43 @@ export class CryptoKeyWrapper implements KeyWrapper {
 
   public wrapPassword(dataKey: Uint8Array, password: string): StoredWrap {
     return serialize('password', wrapDataKey(dataKey, password, this.params()));
+  }
+
+  public newRecovery(dataKey: Uint8Array): { recoveryKey: string; wrap: StoredWrap } {
+    const recoveryKey = newRecoveryKey();
+    return {
+      recoveryKey,
+      wrap: serialize('recovery', wrapDataKey(dataKey, recoverySecret(recoveryKey), RECOVERY_PARAMS())),
+    };
+  }
+}
+
+const ARCHIVE_CONTEXT = Buffer.from('api-client:profile-archive');
+
+/** AES-256-GCM with the data key of the profile; the archive cannot be opened or changed without that key. */
+export class CryptoArchiveSealer implements ArchiveSealer {
+  public seal(dataKey: Uint8Array, plaintext: string): SealedText {
+    const sealed = seal(dataKey, Buffer.from(plaintext, 'utf8'), ARCHIVE_CONTEXT);
+    return {
+      nonce: sealed.nonce.toString('base64'),
+      tag: sealed.tag.toString('base64'),
+      ciphertext: sealed.ciphertext.toString('base64'),
+    };
+  }
+
+  public open(dataKey: Uint8Array, sealed: SealedText): string | undefined {
+    try {
+      return open(
+        dataKey,
+        {
+          nonce: Buffer.from(sealed.nonce, 'base64'),
+          tag: Buffer.from(sealed.tag, 'base64'),
+          ciphertext: Buffer.from(sealed.ciphertext, 'base64'),
+        },
+        ARCHIVE_CONTEXT,
+      ).toString('utf8');
+    } catch {
+      return undefined;
+    }
   }
 }

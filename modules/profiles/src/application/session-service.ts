@@ -21,6 +21,7 @@ import type {
   KeyWrapper,
   MoveTarget,
   PasswordHasher,
+  ProfileSessions,
   StoredProfile,
 } from './ports.js';
 import { MoveFailedError, SaveGuestSession, type SaveChoices, type SaveOverview } from './save-guest-session.js';
@@ -44,6 +45,8 @@ export interface AccountDependencies {
   readonly hasher: PasswordHasher;
   readonly wrapper: KeyWrapper;
   readonly keychain: KeychainStore;
+  /** The sessions of the profiles; without it no session is recorded. */
+  readonly sessions?: ProfileSessions;
 }
 
 export type ProfileCreation =
@@ -83,6 +86,8 @@ export class SessionService {
   private readonly unsaved: UnsavedItemsQuery;
   /** The profile whose password the guest typed to save the session into it, and its stored form. */
   private saving: StoredProfile | undefined;
+  /** The record of this window's session while a profile is signed in. */
+  private windowSession: string | undefined;
   private pending: number;
 
   public constructor(
@@ -98,6 +103,7 @@ export class SessionService {
     this.saver = new SaveGuestSession(deps);
     this.unsaved = new UnsavedItemsQuery(deps.mover);
     this.pending = this.recovery.abandoned(processStartedAt).length;
+    deps.sessions?.endWindowsBefore(processStartedAt, deps.clock.now());
   }
 
   public snapshot(): SessionSnapshot {
@@ -136,7 +142,7 @@ export class SessionService {
     this.profile = result.profile;
     this.deps.keys.set(result.profile.id, result.dataKey);
     result.dataKey.fill(0);
-    await this.keepForNextStart(result.profile.id, input.staySignedIn);
+    await this.afterOpen(result.profile.id, input.staySignedIn);
     return { ok: true, snapshot: this.snapshot(), recoveryKey: result.recoveryKey };
   }
 
@@ -151,7 +157,7 @@ export class SessionService {
     this.profile = result.profile;
     this.deps.keys.set(result.profile.id, result.dataKey);
     result.dataKey.fill(0);
-    await this.keepForNextStart(result.profile.id, input.staySignedIn);
+    await this.afterOpen(result.profile.id, input.staySignedIn);
     return { ok: true, snapshot: this.snapshot(), recoveryKey: result.recoveryKey };
   }
 
@@ -189,7 +195,7 @@ export class SessionService {
     this.saving = undefined;
     this.profile = stored.profile;
     this.deps.profiles.recordSignIn(stored.profile.id, this.deps.clock.now());
-    await this.keepForNextStart(stored.profile.id, stored.staySignedIn);
+    await this.afterOpen(stored.profile.id, stored.staySignedIn);
     return { ok: true, snapshot: this.snapshot() };
   }
 
@@ -260,6 +266,30 @@ export class SessionService {
     this.state = transition(this.state, 'endSession');
     this.deps.keys.clear(profile.id);
     this.deps.profiles.setDeviceWrap(profile.id, undefined);
+    this.endWindowSession();
+    this.profile = undefined;
+    this.state = transition(this.state, 'ended');
+    return this.snapshot();
+  }
+
+  /** The record of this window's session; the one that "end session" must turn into a sign-out. */
+  public windowSessionId(): string | undefined {
+    return this.windowSession;
+  }
+
+  /** The profile was edited: the session shows the stored fields again. */
+  public reloadProfile(): SessionSnapshot {
+    const profile = this.require(['signedIn'], 'lock');
+    this.profile = this.storedOrThrow(profile.id).profile;
+    return this.snapshot();
+  }
+
+  /** The profile was deleted: its keys leave memory and the window returns to the start screen. */
+  public afterProfileRemoved(): SessionSnapshot {
+    const profile = this.require(['signedIn', 'locked'], 'endSession');
+    this.state = transition(this.state, 'endSession');
+    this.deps.keys.clear(profile.id);
+    this.windowSession = undefined;
     this.profile = undefined;
     this.state = transition(this.state, 'ended');
     return this.snapshot();
@@ -329,6 +359,11 @@ export class SessionService {
     }
   }
 
+  private endWindowSession(): void {
+    if (this.windowSession !== undefined) this.deps.sessions?.end(this.windowSession, this.deps.clock.now());
+    this.windowSession = undefined;
+  }
+
   private preparedProfile(): StoredProfile {
     if (this.saving === undefined) throw new InvalidTransitionError(this.state, 'signIn');
     return this.saving;
@@ -336,6 +371,12 @@ export class SessionService {
 
   private stored(id: string): StoredProfile | undefined {
     return this.deps.profiles.findPermanent(id);
+  }
+
+  private storedOrThrow(id: string): StoredProfile {
+    const found = this.stored(id);
+    if (found === undefined) throw new Error('The profile no longer exists.');
+    return found;
   }
 
   /** A profile signs in only from the start screen; a guest session is saved into a profile by its own use case. */
@@ -356,11 +397,13 @@ export class SessionService {
     this.profile = stored.profile;
     this.deps.keys.set(stored.profile.id, dataKey);
     dataKey.fill(0);
-    await this.keepForNextStart(stored.profile.id, stored.staySignedIn);
+    await this.afterOpen(stored.profile.id, stored.staySignedIn);
   }
 
-  private async keepForNextStart(id: string, staySignedIn: boolean): Promise<void> {
-    const { keychain, keys, profiles } = this.deps;
+  /** Records this window's session and, for "stay signed in", refreshes the keychain copy of the data key. */
+  private async afterOpen(id: string, staySignedIn: boolean): Promise<void> {
+    const { keychain, keys, profiles, sessions, clock } = this.deps;
+    this.windowSession ??= sessions?.begin(id, 'window', 'This window', clock.now());
     const dataKey = keys.get(id);
     if (staySignedIn && (await keychain.isAvailable()) && dataKey !== undefined)
       profiles.setDeviceWrap(id, await keychain.protect(dataKey));

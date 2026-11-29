@@ -194,12 +194,13 @@ describe('recovery key', () => {
 });
 
 describe('profile menu', () => {
-  it('Given a signed-in profile, when the menu opens, then it offers lock, sign out, switch profile, stay signed in and the automatic lock', async () => {
+  it('Given a signed-in profile, when the menu opens, then it offers profile settings, lock, sign out, switch profile, stay signed in and the automatic lock', async () => {
     render(<App bridge={fake(signedIn(), withProfiles()).bridge} />);
     await screen.findByRole('tab', { name: /Untitled Request/ });
     fireEvent.click(screen.getByRole('button', { name: 'Profile menu' }));
     const labels = screen.getAllByRole('menuitem').map((item) => item.textContent);
     expect(labels).toEqual([
+      'Profile settings',
       'Lock',
       'Sign out',
       'Switch profile',

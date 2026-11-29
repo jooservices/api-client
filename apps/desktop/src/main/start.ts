@@ -11,6 +11,7 @@ import {
   createCustomMethods,
   createHistory,
   createHeaderPresets,
+  createManageProfile,
   createSession,
   createWorkspaces,
 } from './composition.js';
@@ -19,6 +20,7 @@ import { isPermissionAllowed } from './permissions.js';
 import type { ExecutionHost } from './execution-ipc.js';
 import { ExecutorClient } from './executor/client.js';
 import { registerIpc, versions } from './ipc.js';
+import { diskArchiveFiles } from './manage-profile-ipc.js';
 import { SafeStorageKeychain } from './keychain.js';
 import { buildMenuTemplate } from './menu.js';
 import { createWindow } from './window.js';
@@ -89,6 +91,7 @@ export async function start(): Promise<void> {
   const sessions = await createSession(process.env, new SafeStorageKeychain());
   await sessions.resumeStaySignedIn();
   const bodies = join(app.getPath('temp'), 'api-client-bodies');
+  const host = executionHost(bodies);
   const executor = new ExecutorClient(() =>
     utilityProcess.fork(join(app.getAppPath(), 'out', 'main', 'executor.js'), [], {
       env: { ...process.env, EXECUTOR_BODY_DIR: bodies },
@@ -100,9 +103,13 @@ export async function start(): Promise<void> {
     createCustomMethods(process.env),
     createWorkspaces(process.env),
     createHeaderPresets(process.env),
-    { executor, host: executionHost(bodies) },
+    { executor, host },
     createCollections(process.env),
     createHistory(process.env),
+    {
+      manage: createManageProfile(process.env),
+      files: diskArchiveFiles(host.chooseSavePath.bind(host)),
+    },
   );
   app.on('will-quit', () => {
     executor.stop();

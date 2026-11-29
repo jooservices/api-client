@@ -51,7 +51,8 @@ export type SessionMachineEvent =
   | { type: 'SAVE_CREATE' }
   | { type: 'SAVE_SIGN_IN' }
   | { type: 'SAVE'; choices: SaveChoices }
-  | { type: 'SNAPSHOT'; snapshot: SessionSnapshot };
+  | { type: 'SNAPSHOT'; snapshot: SessionSnapshot }
+  | { type: 'RELOAD' };
 
 /** The overview before a guest has proven the password of the profile to save into. */
 const NO_OVERVIEW: SaveOverview = {
@@ -218,6 +219,7 @@ export function createSessionMachine(api: SessionApi, profiles: ProfilesApi) {
           CONTINUE_AS_GUEST: 'starting',
           CREATE_PROFILE: 'createProfile',
           SIGN_IN: { target: 'signIn', actions: 'chooseProfile' },
+          RELOAD: 'loading',
         },
       },
       starting: { invoke: { src: 'startGuest', onDone: { target: 'workbench', actions: 'keep' }, onError: 'failed' } },
@@ -290,6 +292,7 @@ export function createSessionMachine(api: SessionApi, profiles: ProfilesApi) {
         on: {
           COLLAPSE_BANNER: { actions: assign({ bannerCollapsed: true }) },
           SNAPSHOT: { actions: 'keepSnapshot' },
+          RELOAD: '#session.loading',
         },
         states: {
           open: {

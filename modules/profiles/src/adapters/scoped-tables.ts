@@ -23,7 +23,7 @@ export const WORKSPACE_SCOPED_TABLES = [
 ] as const;
 
 /** Tables that have a `profile_id` column but are not content: they belong to the profile itself. */
-export const PROFILE_OWN_TABLES = ['profile_key'] as const;
+export const PROFILE_OWN_TABLES = ['profile_key', 'profile_session'] as const;
 
 /**
  * An encrypted column. `guestRowsSql` selects the ids of the rows the guest session owns (one `?` for the guest

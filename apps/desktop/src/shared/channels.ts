@@ -6,6 +6,7 @@ import { exampleChannels } from './example-channels.js';
 import { executionChannels } from './execution-channels.js';
 import { historyChannels } from './history-channels.js';
 import { homeChannels } from './home-channels.js';
+import { manageProfileChannels } from './manage-profile-channels.js';
 import { networkChannels } from './network-channels.js';
 import { profileChannels, sessionSchema as session } from './profile-channels.js';
 import { collectionChannels } from './collection-channels.js';
@@ -38,6 +39,7 @@ export const channels = [
   declineRecoveryChannel,
   discardAndQuitChannel,
   ...profileChannels,
+  ...manageProfileChannels,
   ...requestChannels,
   ...workspaceChannels,
   ...executionChannels,

@@ -1,6 +1,8 @@
 import { Dialog } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { ProfileSummary } from '../profiles/api.js';
+import { ImportProfileDialog } from '../profiles/import-profile-dialog.js';
+import type { ManageApi } from '../profiles/manage-api.js';
 import { ProfileList } from '../profiles/profile-list.js';
 
 export interface StartScreenProps {
@@ -8,10 +10,21 @@ export interface StartScreenProps {
   readonly onContinue: () => void;
   readonly onCreateProfile: () => void;
   readonly onSignIn: (profileId: string) => void;
+  readonly manage: ManageApi;
+  /** A profile was imported from an archive: the list of profiles is read again. */
+  readonly onImported: () => void;
 }
 
 /** The first screen: existing profiles (the default one selected), Sign in, Continue as guest and Create profile. */
-export function StartScreen({ profiles, onContinue, onCreateProfile, onSignIn }: StartScreenProps): ReactNode {
+export function StartScreen({
+  profiles,
+  onContinue,
+  onCreateProfile,
+  onSignIn,
+  manage,
+  onImported,
+}: StartScreenProps): ReactNode {
+  const [importing, setImporting] = useState(false);
   const [selected, setSelected] = useState(profiles.find((profile) => profile.isDefault === true)?.id);
   const signIn =
     selected === undefined
@@ -36,6 +49,26 @@ export function StartScreen({ profiles, onContinue, onCreateProfile, onSignIn }:
       <button type="button" onClick={onCreateProfile}>
         Create profile
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          setImporting(true);
+        }}
+      >
+        Import profile
+      </button>
+      {importing ? (
+        <ImportProfileDialog
+          api={manage}
+          onImported={() => {
+            setImporting(false);
+            onImported();
+          }}
+          onCancel={() => {
+            setImporting(false);
+          }}
+        />
+      ) : null}
     </main>
   );
 }

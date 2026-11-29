@@ -12,8 +12,22 @@ export {
   StartGuestSession,
   type GuestSessionDependencies,
 } from './guest-session.js';
+export { ARCHIVE_FORMAT, ARCHIVE_VERSION, decodeArchive, encodeArchive, type Archive } from './archive.js';
+export {
+  ManageProfile,
+  type ChangePasswordResult,
+  type DeleteResult,
+  type ExportResult,
+  type ImportFailure,
+  type ImportResult,
+  type ManageProfileDependencies,
+  type RecoveryKeyResult,
+  type UpdateResult,
+} from './manage-profile.js';
 export { MoveFailedError, SaveGuestSession, type SaveChoices, type SaveOverview } from './save-guest-session.js';
 export type {
+  ActiveSession,
+  ArchiveSealer,
   Clock,
   Conflict,
   ConflictKind,
@@ -28,8 +42,13 @@ export type {
   MoveTarget,
   NewKeys,
   PasswordHasher,
+  ProfileData,
+  ProfileDataStore,
   ProfileRepository,
+  ProfileSessions,
+  ProfileUpdate,
   Resolution,
+  SealedText,
   StoredProfile,
   StoredWrap,
   WorkspaceChoice,

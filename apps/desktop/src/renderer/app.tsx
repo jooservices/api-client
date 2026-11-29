@@ -3,6 +3,7 @@ import { useMachine } from '@xstate/react';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { localEngine, type Engine } from './features/response/engine.js';
 import { createProfilesApi } from './features/profiles/api.js';
+import { createManageApi } from './features/profiles/manage-api.js';
 import { createMethodsApi } from './features/request/api.js';
 import { createCollectionsApi } from './features/collections/api.js';
 import { createWorkspacesApi } from './features/workspaces/api.js';
@@ -35,6 +36,7 @@ export function App({
   readonly engine?: Engine;
 }): ReactNode {
   const profiles = useMemo(() => createProfilesApi(bridge.invoke), [bridge]);
+  const manage = useMemo(() => createManageApi(bridge.invoke), [bridge]);
   const methods = useMemo(() => createMethodsApi(bridge.invoke), [bridge]);
   const workspaces = useMemo(() => createWorkspacesApi(bridge.invoke), [bridge]);
   const execution = useMemo(() => createExecutionApi(bridge), [bridge]);
@@ -57,7 +59,7 @@ export function App({
     [bridge, send],
   );
   if (!state.matches('workbench') && !state.matches('discarding')) {
-    return <Flow state={state} send={send} profiles={profiles} />;
+    return <Flow state={state} send={send} profiles={profiles} manage={manage} />;
   }
   return (
     <Workbench
@@ -73,6 +75,7 @@ export function App({
       saved={saved}
       examples={examples}
       profiles={profiles}
+      manage={manage}
       history={history}
       requestConsole={requestConsole}
       changelog={changelog}

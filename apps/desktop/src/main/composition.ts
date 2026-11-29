@@ -2,12 +2,16 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 import {
+  CryptoArchiveSealer,
   CryptoKeyWrapper,
   CryptoPasswordHasher,
+  ManageProfile,
   MemoryKeyStore,
   SessionService,
   SqliteGuestDataMover,
+  SqliteProfileData,
   SqliteProfileRepository,
+  SqliteProfileSessions,
   profileMigrations,
   type KeychainStore,
 } from '@api-client/profiles';
@@ -52,6 +56,9 @@ import {
 import { randomUUID } from 'node:crypto';
 
 type Env = Readonly<Record<string, string | undefined>>;
+
+const clock = { now: () => new Date() };
+const newIds = { next: () => randomUUID() };
 
 const databasePath = (env: Env): string =>
   defaultDatabasePath({ platform: normalizePlatform(process.platform), home: homedir(), env });
@@ -130,6 +137,20 @@ export function createCollections(env: Env): CollectionServices {
   };
 }
 
+/** What the owner of a profile manages (fields, password, recovery key, export, deletion), in the same database. */
+export function createManageProfile(env: Env): ManageProfile {
+  const connection = openConnection(databasePath(env));
+  return new ManageProfile({
+    profiles: new SqliteProfileRepository(connection),
+    wrapper: new CryptoKeyWrapper(),
+    hasher: new CryptoPasswordHasher(),
+    clock,
+    sessions: new SqliteProfileSessions(connection, newIds),
+    data: new SqliteProfileData(connection),
+    sealer: new CryptoArchiveSealer(),
+  });
+}
+
 /** Opens the application database, applies the migrations and builds the session service. */
 export async function createSession(env: Env, keychain: KeychainStore): Promise<SessionService> {
   const path = databasePath(env);
@@ -143,7 +164,7 @@ export async function createSession(env: Env, keychain: KeychainStore): Promise<
     ...networkMigrations,
   ]);
   const connection = openConnection(path);
-  const ids = { next: () => randomUUID() };
+  const ids = newIds;
   return new SessionService(
     {
       profiles: new SqliteProfileRepository(connection),
@@ -152,6 +173,7 @@ export async function createSession(env: Env, keychain: KeychainStore): Promise<
       hasher: new CryptoPasswordHasher(),
       wrapper: new CryptoKeyWrapper(),
       keychain,
+      sessions: new SqliteProfileSessions(connection, ids),
       clock: { now: () => new Date() },
       ids,
     },

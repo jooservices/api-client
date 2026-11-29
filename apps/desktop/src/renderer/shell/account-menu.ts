@@ -6,6 +6,7 @@ export interface AccountMenu {
   readonly staySignedIn: boolean;
   /** Idle minutes before the profile locks, or none (the default). */
   readonly autoLockMinutes: number | undefined;
+  readonly onProfileSettings: () => void;
   readonly onLock: () => void;
   /** Signs out with the layout to remember; the window has asked about unsaved tabs first. */
   readonly onSignOut: (layout: Layout) => void;
@@ -18,9 +19,10 @@ const AUTO_LOCK_CHOICES: readonly (number | undefined)[] = [undefined, 1, 5, 15,
 const choiceLabel = (minutes: number | undefined): string =>
   minutes === undefined ? 'Off' : `${String(minutes)} ${minutes === 1 ? 'minute' : 'minutes'}`;
 
-/** The items of the profile menu: lock, sign out, switch profile, stay signed in and the automatic lock. */
+/** The items of the profile menu: profile settings, lock, sign out, switch profile, stay signed in and the automatic lock. */
 function accountItems(account: AccountMenu, requestSignOut: () => void): MenuItem[] {
   return [
+    { label: 'Profile settings', onSelect: account.onProfileSettings },
     { label: 'Lock', onSelect: account.onLock },
     { label: 'Sign out', onSelect: requestSignOut },
     { label: 'Switch profile', onSelect: requestSignOut },

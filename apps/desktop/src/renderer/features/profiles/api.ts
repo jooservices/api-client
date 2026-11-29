@@ -8,6 +8,7 @@ export interface ProfileSummary {
   readonly username?: string | undefined;
   readonly avatar?: string | undefined;
   readonly isDefault?: boolean | undefined;
+  readonly about?: string | undefined;
 }
 
 export interface ProfileForm {

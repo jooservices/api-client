@@ -1,7 +1,7 @@
 import { defineChannel } from '@api-client/ipc';
 import { z } from 'zod';
 
-const profileSchema = z.object({
+export const profileSchema = z.object({
   id: z.string(),
   name: z.string(),
   isTemporary: z.boolean(),
@@ -9,6 +9,7 @@ const profileSchema = z.object({
   username: z.string().optional(),
   avatar: z.string().optional(),
   isDefault: z.boolean().optional(),
+  about: z.string().optional(),
 });
 
 export const sessionSchema = z.object({
@@ -49,7 +50,7 @@ export const profilesCreateChannel = defineChannel(
 const signedIn = z.object({ ok: z.literal(true), snapshot: sessionSchema });
 
 /** Why a password was refused. */
-const refusal = z.union([
+export const refusal = z.union([
   z.object({ ok: z.literal(false), reason: z.literal('unknown-profile') }),
   z.object({ ok: z.literal(false), reason: z.literal('delayed'), retryAfterSeconds: z.number() }),
   z.object({
