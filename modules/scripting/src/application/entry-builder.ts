@@ -46,12 +46,14 @@ export function entryOf(
   sent: SentRecord,
   result: ResultRecord,
   responseBody: Uint8Array | undefined,
+  warnings: readonly string[] = [],
 ): ConsoleEntry {
   const response = result.response;
+  const level = levelOf(result.outcome, response?.statusCode);
   return {
     id,
     at: at.toISOString(),
-    level: levelOf(result.outcome, response?.statusCode),
+    level: level === 'info' && warnings.length > 0 ? 'warn' : level,
     kind: 'network',
     method: sent.method,
     url: sent.url,
@@ -65,5 +67,6 @@ export function entryOf(
     requestBody: previewOf(sent.body),
     responseHeaders: response?.headers ?? [],
     responseBody: response === undefined ? undefined : previewOf(responseBody, response.sizeBytes),
+    ...(warnings.length === 0 ? {} : { warnings }),
   };
 }

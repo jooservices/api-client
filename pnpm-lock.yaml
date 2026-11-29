@@ -287,6 +287,9 @@ importers:
       '@api-client/ui':
         specifier: workspace:*
         version: link:../../ui
+      '@api-client/variables':
+        specifier: workspace:*
+        version: link:../../modules/variables
       '@api-client/workspaces':
         specifier: workspace:*
         version: link:../../modules/workspaces

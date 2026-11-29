@@ -18,6 +18,8 @@ const sendInput = z.object({
   verifyTls: z.boolean().optional(),
   /** The workspace the request was sent from; the history entry is kept in it. */
   workspaceId: z.string().optional(),
+  /** The saved request this was sent from: its collection supplies the collection variables. */
+  elementId: z.string().optional(),
 });
 
 const network = z.object({

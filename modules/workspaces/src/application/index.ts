@@ -6,6 +6,7 @@ export {
   type ElementChangeView,
   type TrackScope,
 } from './changelog-service.js';
+export { rootCollectionId } from './collection-root.js';
 export { CollectionService, type CollectionDependencies, type CollectionOverview } from './collection-service.js';
 export { ExampleService, type ExampleDependencies, type ExampleReader, type TryExample } from './example-service.js';
 export { HomeService, type HomeDependencies, type HomeView } from './home-service.js';

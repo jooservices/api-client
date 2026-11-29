@@ -28,6 +28,7 @@ const entry = z.object({
   requestBody: body.optional(),
   responseHeaders: z.array(header).readonly(),
   responseBody: body.optional(),
+  warnings: z.array(z.string()).readonly().optional(),
 });
 
 /** An entry of the console as it is shown: masked unless the user asked for the raw values. */

@@ -15,6 +15,7 @@
     "@api-client/scripting": "workspace:*",
     "@api-client/storage": "workspace:*",
     "@api-client/ui": "workspace:*",
+    "@api-client/variables": "workspace:*",
     "@api-client/workspaces": "workspace:*",
     "@xstate/react": "6.1.0",
     "better-sqlite3": "13.2.0",

@@ -1,8 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import type { Router } from '@api-client/ipc';
+import type { Report } from '@api-client/variables';
 import { ConsoleService, entryOf, PREVIEW_LIMIT_BYTES } from '@api-client/scripting';
 import { consoleClearChannel, consoleListChannel, consoleRawChannel } from '../shared/console-channels.js';
 import type { InputSendObserver, ExecutionHost } from './execution-ipc.js';
+
+/** What the user should know about the values of a send: names without a value and names that refer to themselves. */
+export function warningsOf(report: Report): string[] {
+  return [
+    ...report.undefinedNames.map((name) => `Undefined variable {{${name}}}: it was sent as written.`),
+    ...report.cycles.map((name) => `Variable {{${name}}} refers to itself: it was sent as written.`),
+  ];
+}
 
 /**
  * Records every finished send in the console. The body of a response is read when it is small enough to be shown.
@@ -13,7 +22,7 @@ export function createConsoleObserver(
   host: Pick<ExecutionHost, 'readFile'>,
   now: () => Date = () => new Date(),
 ): InputSendObserver {
-  return async (message, result, input) => {
+  return async (_message, result, input, notes) => {
     const response = result.response;
     const body =
       response !== undefined && response.sizeBytes <= PREVIEW_LIMIT_BYTES
@@ -23,9 +32,10 @@ export function createConsoleObserver(
       entryOf(
         randomUUID(),
         now(),
-        { method: input.method, url: message.url, headers: input.headers ?? [], body: input.body },
+        { method: input.method, url: notes.resolved.url, headers: input.headers ?? [], body: input.body },
         { outcome: result.outcome, errorMessage: result.error?.message, response },
         body,
+        warningsOf(notes.report),
       ),
     );
   };

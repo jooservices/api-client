@@ -11,6 +11,7 @@ import {
 } from '../shared/execution-channels.js';
 import type { ExecutorClient } from './executor/client.js';
 import type { ResponseBodies } from './response-bodies.js';
+import type { Report, Resolved } from '@api-client/variables';
 import { tryPrepareSend } from './send-body.js';
 
 /** What the executor handlers need from the window system. */
@@ -29,8 +30,24 @@ export interface ExecutionHost extends BodyIo {
 /** Called with every finished send, so that it can be recorded in the history; it must not fail the send. */
 export type SendObserver = (message: SendInputMessage, result: ExecutionResult) => Promise<void>;
 
+/** What resolving the variables of a send found out, and the message as it was after the values were put in. */
+export interface SendNotes {
+  readonly resolved: SendInputMessage;
+  readonly report: Report;
+}
+
 /** A send observer that also gets the input as it was sent (with the bytes of the body and every header). */
-export type InputSendObserver = (message: SendInputMessage, result: ExecutionResult, input: SendInput) => Promise<void>;
+export type InputSendObserver = (
+  message: SendInputMessage,
+  result: ExecutionResult,
+  input: SendInput,
+  notes: SendNotes,
+) => Promise<void>;
+
+/** Puts the values of the variables into a message of the window. */
+export type MessageResolver = (message: SendInputMessage) => Resolved<SendInputMessage>;
+
+const NO_VARIABLES: MessageResolver = (message) => ({ value: message, report: { undefinedNames: [], cycles: [] } });
 
 /** Registers send, cancel and save-body behind the router; bodies stay in the temp folder until they are saved. */
 export function registerExecution(
@@ -39,9 +56,11 @@ export function registerExecution(
   host: ExecutionHost,
   bodies: ResponseBodies,
   observe: InputSendObserver,
+  resolveVariables: MessageResolver = NO_VARIABLES,
 ): void {
   router.register(executionSendChannel, async (message) => {
-    const prepared = await tryPrepareSend(message, host);
+    const { value: resolved, report } = resolveVariables(message);
+    const prepared = await tryPrepareSend(resolved, host);
     if ('failure' in prepared) {
       const failed = { kind: 'invalid' as const, message: prepared.failure };
       host.emit(message.requestId, { type: 'error', ...failed });
@@ -51,7 +70,7 @@ export function registerExecution(
     const result = await executor.send(input, (event) => {
       host.emit(input.requestId, event);
     });
-    await observe(message, result, input);
+    await observe(message, result, input, { resolved, report });
     if (result.response === undefined) return result as Omit<ExecutionResult, 'response'>;
     const contentType = result.response.headers.find((header) => header.name.toLowerCase() === 'content-type');
     bodies.set(result.requestId, {

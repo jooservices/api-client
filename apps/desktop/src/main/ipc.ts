@@ -31,6 +31,7 @@ import {
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { registerNetworkChannels } from './network-ipc.js';
+import { createMessageResolver, registerVariableChannels } from './variables-ipc.js';
 import type { CollectionServices } from './composition.js';
 import { registerCollectionChannels } from './collections-ipc.js';
 import { registerChangelogChannels } from './changelog-ipc.js';
@@ -115,10 +116,18 @@ export function registerIpc(
   const requestConsole = new ConsoleService();
   const recordHistory = createSendObserver(history, profile, execution.host);
   const recordConsole = createConsoleObserver(requestConsole, execution.host);
-  registerExecution(router, execution.executor, execution.host, bodies, async (message, result, input) => {
-    await recordHistory(message, result);
-    await recordConsole(message, result, input);
-  });
+  registerExecution(
+    router,
+    execution.executor,
+    execution.host,
+    bodies,
+    async (message, result, input, notes) => {
+      await recordHistory(message, result);
+      await recordConsole(message, result, input, notes);
+    },
+    createMessageResolver(collections.variableServices),
+  );
+  registerVariableChannels(router, collections.variableServices);
   registerConsoleChannels(router, requestConsole);
   registerHistoryChannels(router, history, profile, bodies, execution.host);
   const author = (): string => session.snapshot().profile?.name ?? 'Guest';

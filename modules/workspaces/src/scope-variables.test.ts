@@ -10,6 +10,7 @@ import {
   SqliteScopeVariables,
   SqliteWorkspaceRepository,
   UnknownScopeError,
+  rootCollectionId,
   WorkspaceService,
   workspaceMigrations,
   type TreeNode,
@@ -117,6 +118,22 @@ describe('stored scope variables', () => {
     store.save({ kind: 'global', workspaceId }, [v('a', '1')]);
     db.connection.prepare('DELETE FROM workspace WHERE id = ?').run(workspaceId);
     expect(db.connection.prepare('SELECT count(*) AS n FROM scope_variable').get()).toEqual({ n: 0 });
+    db.dispose();
+  });
+});
+
+describe('collection of a node', () => {
+  it('Given nested nodes, when the collection of a node is asked, then it is the topmost collection; unknown ids and orphans have none', async () => {
+    const { db, workspaceId } = await setup();
+    const nodes = new SqliteNodeRepository(db.connection);
+    nodes.insert({ ...collection('f1', workspaceId, 'folder'), parentId: 'c1' });
+    nodes.insert({ ...collection('r1', workspaceId, 'request'), parentId: 'f1' });
+    expect(rootCollectionId(nodes, 'r1')).toBe('c1');
+    expect(rootCollectionId(nodes, 'f1')).toBe('c1');
+    expect(rootCollectionId(nodes, 'c1')).toBe('c1');
+    expect(rootCollectionId(nodes, 'missing')).toBeUndefined();
+    nodes.insert(collection('loose', workspaceId, 'request'));
+    expect(rootCollectionId(nodes, 'loose')).toBeUndefined();
     db.dispose();
   });
 });

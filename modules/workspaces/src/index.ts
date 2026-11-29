@@ -19,6 +19,7 @@ export {
 export {
   ChangelogService,
   CollectionService,
+  rootCollectionId,
   ExampleService,
   HomeService,
   SavedRequestService,

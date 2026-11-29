@@ -8,6 +8,7 @@ import { historyChannels } from './history-channels.js';
 import { homeChannels } from './home-channels.js';
 import { manageProfileChannels } from './manage-profile-channels.js';
 import { networkChannels } from './network-channels.js';
+import { variableChannels } from './variable-channels.js';
 import { profileChannels, sessionSchema as session } from './profile-channels.js';
 import { collectionChannels } from './collection-channels.js';
 import { requestChannels } from './request-channels.js';
@@ -51,6 +52,7 @@ export const channels = [
   ...exampleChannels,
   ...changelogChannels,
   ...homeChannels,
+  ...variableChannels,
 ] as const;
 
 /** Sent by the main process when the user tries to close a window that has a guest session. */
