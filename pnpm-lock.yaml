@@ -548,6 +548,12 @@ importers:
       '@api-client/i18n':
         specifier: workspace:*
         version: link:../platform/i18n
+      '@codemirror/autocomplete':
+        specifier: 6.20.4
+        version: 6.20.4
+      '@codemirror/commands':
+        specifier: 6.11.2
+        version: 6.11.2
       '@codemirror/lang-html':
         specifier: 6.4.12
         version: 6.4.12

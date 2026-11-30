@@ -16,6 +16,9 @@
   --color-method-put: #145cc2;
   --color-method-patch: #793ec4;
   --color-method-delete: #c0392b;
+  --color-var-resolved-bg: #e3f4e8;
+  --color-var-empty-bg: #fff3d6;
+  --color-var-undefined-bg: #fde2e2;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -36,6 +39,9 @@
     --color-accent: #ff7a45;
     --color-on-accent: #15181c;
     --color-focus: #58a6ff;
+    --color-var-resolved-bg: #1f3a28;
+    --color-var-empty-bg: #4a3b12;
+    --color-var-undefined-bg: #4d2020;
     --color-success: #3fb950;
     --color-warning: #d29922;
     --color-danger: #ff6b63;
@@ -72,4 +78,51 @@ body {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Variables in editors: the state is told by an icon and the line style, never by colour alone. */
+.apic-var {
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.apic-var::before {
+  margin-right: 2px;
+  font-size: 0.85em;
+}
+.apic-var-resolved {
+  background: var(--color-var-resolved-bg);
+  text-decoration: underline solid;
+}
+.apic-var-resolved::before {
+  content: '\2713';
+}
+.apic-var-empty {
+  background: var(--color-var-empty-bg);
+  text-decoration: underline dotted;
+}
+.apic-var-empty::before {
+  content: '\25CB';
+}
+.apic-var-undefined {
+  background: var(--color-var-undefined-bg);
+  text-decoration: underline wavy;
+}
+.apic-var-undefined::before {
+  content: '\26A0';
+}
+.apic-var-card {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 220px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+.apic-var-scope {
+  color: var(--color-muted);
+}
+.apic-input .cm-editor {
+  border: 1px solid var(--color-border);
+  padding: 0 var(--space-1);
 }
