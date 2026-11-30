@@ -11,7 +11,6 @@ import {
 } from './api.js';
 import { SettingsWindow } from './settings-window.js';
 import { useAppSettings } from './use-app-settings.js';
-import { isSettingsShortcut, useSettingsShortcut } from './use-settings-shortcut.js';
 import { useSettingsWindow } from './use-settings-window.js';
 
 const DEFINITIONS: SettingDefinition[] = [
@@ -342,7 +341,6 @@ describe('the settings window', () => {
     open();
     for (const [tab, text] of [
       ['Themes', 'Themes arrive with the appearance settings.'],
-      ['Shortcuts', 'Keyboard shortcuts arrive with the shortcut settings.'],
       ['Certificates', 'CA and client certificates arrive with the network settings.'],
       ['Proxy', 'Proxy settings arrive with the network settings.'],
     ] as const) {
@@ -421,37 +419,21 @@ describe('the settings window', () => {
   });
 });
 
-describe('the settings shortcut', () => {
-  const key = (init: Partial<KeyboardEventInit>): KeyboardEvent => new KeyboardEvent('keydown', { key: ',', ...init });
-
-  it('Given key presses, when they are checked, then only Ctrl or Cmd with comma counts', () => {
-    expect(isSettingsShortcut({ key: ',', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false })).toBe(true);
-    expect(isSettingsShortcut({ key: ',', ctrlKey: false, metaKey: true, altKey: false, shiftKey: false })).toBe(true);
-    expect(isSettingsShortcut({ key: ',', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false })).toBe(
-      false,
-    );
-    expect(isSettingsShortcut({ key: ',', ctrlKey: true, metaKey: false, altKey: true, shiftKey: false })).toBe(false);
-    expect(isSettingsShortcut({ key: ',', ctrlKey: true, metaKey: false, altKey: false, shiftKey: true })).toBe(false);
-    expect(isSettingsShortcut({ key: ';', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false })).toBe(false);
-  });
-
-  it('Given the hook, when the shortcut is pressed while enabled, then the latest handler runs; other keys and a disabled hook do nothing', () => {
-    const first = vi.fn();
-    const second = vi.fn();
-    const { rerender } = renderHook(
-      ({ enabled, open }) => {
-        useSettingsShortcut(enabled, open);
-      },
-      { initialProps: { enabled: true, open: first } },
-    );
-    rerender({ enabled: true, open: second });
-    window.dispatchEvent(key({ ctrlKey: true }));
-    window.dispatchEvent(key({ key: 'a', ctrlKey: true }));
-    expect(first).not.toHaveBeenCalled();
-    expect(second).toHaveBeenCalledOnce();
-    rerender({ enabled: false, open: second });
-    window.dispatchEvent(key({ metaKey: true }));
-    expect(second).toHaveBeenCalledOnce();
+describe('the Shortcuts tab', () => {
+  it('Given the settings window, when Shortcuts is chosen, then the list of shortcuts shows and a change reaches the listener', async () => {
+    const api = fakeApi();
+    const changed = vi.fn();
+    render(<SettingsWindow api={api} onClose={() => undefined} onChanged={changed} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Shortcuts' }));
+    expect(await screen.findByRole('region', { name: 'Keyboard shortcuts' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Keyboard shortcuts are on' }));
+    await waitFor(() => {
+      expect(changed).toHaveBeenCalled();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Defaults' }));
+    await waitFor(() => {
+      expect(api.resets).toEqual(['shortcuts']);
+    });
   });
 });
 
@@ -478,9 +460,8 @@ describe('useSettingsWindow', () => {
     const none = renderHook(() => useSettingsWindow(undefined, false));
     expect(locked.result.current.footer).toEqual({});
     expect(none.result.current.footer).toEqual({});
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: ',', ctrlKey: true }));
-    });
+    expect(locked.result.current.open).toBeUndefined();
+    expect(none.result.current.open).toBeUndefined();
     expect(locked.result.current.window).toBeNull();
     expect(none.result.current.window).toBeNull();
   });
@@ -489,7 +470,7 @@ describe('useSettingsWindow', () => {
     const api = fakeApi();
     const { result } = renderHook(() => useSettingsWindow(api, false));
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: ',', metaKey: true }));
+      result.current.open?.();
     });
     expect(result.current.window).not.toBeNull();
     const view = render(<>{result.current.window}</>);

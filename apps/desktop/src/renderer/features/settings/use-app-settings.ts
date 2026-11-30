@@ -21,7 +21,7 @@ function ready(state: SettingsState, values: SettingValues, problem: string | un
 const valuesOf = (state: SettingsState): SettingValues => (state.status === 'ready' ? state.settings.values : {});
 
 /** The options of the open session: loaded once, then kept in step with every change the window makes. */
-export function useAppSettings(api: AppSettingsApi): UseAppSettings {
+export function useAppSettings(api: AppSettingsApi, onChanged?: () => void): UseAppSettings {
   const [state, setState] = useState<SettingsState>({ status: 'loading' });
   useEffect(() => {
     let current = true;
@@ -55,16 +55,18 @@ export function useAppSettings(api: AppSettingsApi): UseAppSettings {
             : { ...current, [key]: before };
         return ready(previous, values, outcome.problem);
       });
+      if (outcome.ok) onChanged?.();
       return outcome.ok;
     },
-    [api],
+    [api, onChanged],
   );
   const reset = useCallback(
     async (tab: SettingsTab): Promise<void> => {
       const values = await api.reset(tab);
       setState((previous) => ready(previous, values, undefined));
+      onChanged?.();
     },
-    [api],
+    [api, onChanged],
   );
   return { state, update, reset };
 }
