@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { urlBox } from './launch.js';
+import { echoServer } from './echo-server.js';
+import { exit, guestWindow, urlBox } from './launch.js';
 import { createDialog, createGlobal, withWindow } from './with-window.js';
 
 const notice = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('status', { name: 'Undefined variables' });
@@ -55,4 +56,35 @@ test('Given text selected in a response, when Set as variable is chosen, then a 
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText(/"path":\s*"\/echo\/chosen"/).first()).toBeVisible();
   });
+});
+
+test('TC-P03-S04-03: Given {{$randomEmail}} in a body, when sent twice, then two different valid emails reach the echo server', async () => {
+  const server = await echoServer();
+  const { app, page } = await guestWindow();
+  try {
+    await page.getByRole('button', { name: 'HTTP method' }).click();
+    await page.getByRole('menuitem', { name: 'POST', exact: true }).click();
+    await urlBox(page).fill(`${server.base}/users`);
+    await page.getByRole('tab', { name: /^Body/ }).click();
+    await page.getByRole('radio', { name: 'raw' }).check();
+    await page.getByLabel('Raw language').selectOption('json');
+    await page.getByRole('textbox', { name: 'Raw body' }).click();
+    await page.keyboard.insertText('{"email":"{{$randomEmail}}"}');
+    await expect(notice(page)).toBeHidden();
+
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByRole('status').first()).toContainText('200 OK');
+    const first = JSON.parse(server.last().bytes.toString('utf8')) as { email: string };
+
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByRole('status').first()).toContainText('200 OK');
+    const second = JSON.parse(server.last().bytes.toString('utf8')) as { email: string };
+
+    expect(first.email).toMatch(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+    expect(second.email).toMatch(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+    expect(first.email).not.toBe(second.email);
+  } finally {
+    server.close();
+    await exit(app);
+  }
 });

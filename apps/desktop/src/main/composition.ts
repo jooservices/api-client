@@ -62,6 +62,7 @@ import {
   type RecentElements,
 } from '@api-client/workspaces';
 import { Environments, Variables } from '@api-client/variables';
+import { PostmanDynamicVariableProvider } from '@api-client/variables/adapters';
 import { randomUUID } from 'node:crypto';
 
 import { dynamicNames } from './dynamic-names.js';
@@ -160,7 +161,10 @@ export function createCollections(env: Env): CollectionServices {
     findReplace: new FindReplaceService({ nodes, contents, changelog, clock }),
     recent: new SqliteRecentElements(connection),
     variableServices: {
-      variables: new Variables(new SqliteScopeVariables(connection, () => randomUUID())),
+      variables: new Variables(
+        new SqliteScopeVariables(connection, () => randomUUID()),
+        new PostmanDynamicVariableProvider(),
+      ),
       environments: new Environments({ store: new SqliteEnvironments(connection), newId: () => randomUUID() }),
       collectionOf: (elementId) => rootCollectionId(nodes, elementId),
       dynamic: dynamicNames,
