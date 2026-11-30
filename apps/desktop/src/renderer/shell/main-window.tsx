@@ -609,6 +609,11 @@ function menus(
   };
 }
 
+/** The saved element a tab shows; none for a tab that is not a saved request. */
+function elementOfTab(state: store.TabState, tabId: string | undefined): string | undefined {
+  return state.tabs.find((tab) => tab.id === tabId)?.elementId;
+}
+
 /** What New > item does: a collection is created in the sidebar, anything else opens a new request tab. */
 function chooseNewItem(id: string, createCollection: (() => void) | undefined, openRequest: () => void): void {
   if (id === 'collection' && createCollection !== undefined) createCollection();
@@ -657,18 +662,14 @@ export function MainWindow({
   const [searching, setSearching] = useState(false);
   const [creating, setCreating] = useState(false);
   const [palette, setPalette] = useState(false);
-  const env = useEnvironments(
-    environmentSupport,
-    workspaceId,
-    state.tabs.find((tab) => tab.id === state.activeId)?.elementId,
-  );
+  const env = useEnvironments(environmentSupport, workspaceId, elementOfTab(state, state.activeId));
   const requestConsoleDrawer = useConsoleDrawer(requestConsole);
   const trashDrawer = useTrashDrawer(trash);
   const commands = footerCommands({
     console: requestConsoleDrawer.handler,
     trash: trashDrawer.handler,
     ...extraFooter,
-    ...(env.globals === undefined ? {} : { globals: env.globals }),
+    ...env.commands,
   });
   const compact = useCompact();
   const apply = (change: (s: store.TabState) => store.TabState): void => {
@@ -697,7 +698,7 @@ export function MainWindow({
   const executions = useExecutions(
     execution,
     workspaceId,
-    (tabId) => state.tabs.find((tab) => tab.id === tabId)?.elementId,
+    (tabId) => elementOfTab(state, tabId),
     () => env.selectedId,
   );
   /** A link in a response opens as a new GET request in a new tab. */
@@ -764,14 +765,7 @@ export function MainWindow({
   const pending = state.tabs.find((tab) => tab.id === state.pendingClose);
   return (
     <PinChanged.Provider value={env.onPinChanged}>
-      <div
-        data-environment-color={env.borderColor ?? 'none'}
-        style={{
-          height: '100%',
-          boxSizing: 'border-box',
-          borderTop: env.borderColor === undefined ? undefined : `3px solid ${env.borderColor}`,
-        }}
-      >
+      <div {...env.frame}>
         <AppShell
           header={
             <Header

@@ -64,11 +64,7 @@ function SessionBanner({
 }
 
 /** The page of the selected collection or folder, shown below the open tab. */
-function collectionPage(
-  tree: CollectionsState,
-  actions: CollectionsActions,
-  environments: { readonly api: EnvironmentsApi; readonly workspaceId: string } | undefined,
-): ReactNode {
+function collectionPage(tree: CollectionsState, actions: CollectionsActions, environments: EnvironmentsApi): ReactNode {
   const page = tree.overview;
   if (page === undefined || page.node.kind === 'request') return null;
   return (
@@ -88,13 +84,9 @@ function collectionPage(
         void actions.add(page.node.id, 'request');
       }}
       variables={
-        environments === undefined || page.node.kind !== 'collection' ? undefined : (
-          <CollectionVariables
-            api={environments.api}
-            workspaceId={environments.workspaceId}
-            collectionId={page.node.id}
-          />
-        )
+        page.node.kind === 'collection' ? (
+          <CollectionVariables api={environments} workspaceId={page.node.workspaceId} collectionId={page.node.id} />
+        ) : undefined
       }
     />
   );
@@ -180,7 +172,7 @@ export function Workbench({
   /** The variables of the open workspace; without it undefined variables are not flagged. */
   readonly variables?: VariablesApi | undefined;
   /** The environments and the variable tables of the open workspace; without it they are not offered. */
-  readonly environments?: EnvironmentsApi | undefined;
+  readonly environments: EnvironmentsApi;
   readonly collections: CollectionsApi;
   readonly history: HistoryApi;
   readonly saved: SavedApi;
@@ -226,7 +218,7 @@ export function Workbench({
           engine={engine}
           presets={presets}
           variables={variables}
-          environments={environments === undefined ? undefined : { api: environments }}
+          environments={{ api: environments }}
           history={history}
           requestConsole={requestConsole}
           examples={examples}
@@ -272,11 +264,7 @@ export function Workbench({
               }}
             />
           )}
-          collectionPage={collectionPage(
-            tree,
-            actions,
-            environments === undefined || workspaceId === undefined ? undefined : { api: environments, workspaceId },
-          )}
+          collectionPage={collectionPage(tree, actions, environments)}
           onCreateCollection={() => {
             void actions.createCollection();
           }}

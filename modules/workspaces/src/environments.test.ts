@@ -1,16 +1,8 @@
-import { profileMigrations } from '@api-client/profiles';
-import { createTestDatabase, type TestDatabase } from '@api-client/testing';
+import type { TestDatabase } from '@api-client/testing';
 import { Environments, newVariable, type Environment } from '@api-client/variables';
 import { describe, expect, it } from 'vitest';
-import {
-  SqliteActivityLog,
-  SqliteDocumentRepository,
-  SqliteElementRepository,
-  SqliteEnvironments,
-  SqliteWorkspaceRepository,
-  WorkspaceService,
-  workspaceMigrations,
-} from './index.js';
+import { SqliteEnvironments, type WorkspaceService } from './index.js';
+import { workspaceInDatabase } from './test-fixtures.js';
 
 interface Fixture {
   readonly db: TestDatabase;
@@ -21,20 +13,7 @@ interface Fixture {
 }
 
 async function setup(template: 'blank' | 'api-testing' = 'blank'): Promise<Fixture> {
-  const db = await createTestDatabase([...profileMigrations, ...workspaceMigrations]);
-  db.connection
-    .prepare('INSERT INTO profile (id, name, is_temporary, created_at) VALUES (?, ?, 0, ?)')
-    .run('p1', 'p1', '2026-01-01T00:00:00.000Z');
-  let n = 0;
-  const workspaces = new WorkspaceService({
-    workspaces: new SqliteWorkspaceRepository(db.connection),
-    documents: new SqliteDocumentRepository(db.connection),
-    elements: new SqliteElementRepository(db.connection),
-    activity: new SqliteActivityLog(db.connection),
-    clock: { now: () => new Date('2026-11-28T10:00:00Z') },
-    ids: { next: () => `w${String((n += 1))}` },
-  });
-  const workspaceId = workspaces.create('p1', { name: 'Alpha', description: '', template }).id;
+  const { db, workspaces, workspaceId } = await workspaceInDatabase(template);
   const store = new SqliteEnvironments(db.connection);
   let ids = 0;
   const environments = new Environments({ store, newId: () => `env${String((ids += 1))}` });

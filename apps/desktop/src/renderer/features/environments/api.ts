@@ -61,7 +61,14 @@ const outcome = <T extends object>(
 export function createEnvironmentsApi(invoke: Invoke): EnvironmentsApi {
   const call = createClient(invoke);
   return {
-    list: async (workspaceId) => (await call(environmentsListChannel, { workspaceId })).environments,
+    list: async (workspaceId) => {
+      try {
+        return (await call(environmentsListChannel, { workspaceId })).environments;
+      } catch {
+        // The list is advice for the selector; when it cannot be read the window has no environments.
+        return [];
+      }
+    },
     change: async (change) => outcome(await call(environmentsChangeChannel, change)),
     pin: async (collectionId, environmentId, isDefault) => {
       const reply = await call(environmentPinChannel, {
@@ -71,7 +78,14 @@ export function createEnvironmentsApi(invoke: Invoke): EnvironmentsApi {
       });
       return reply.ok ? { ok: true, pin: reply.pin } : { ok: false };
     },
-    pinOf: async (elementId) => (await call(environmentPinOfChannel, { elementId })).pin,
+    pinOf: async (elementId) => {
+      try {
+        return (await call(environmentPinOfChannel, { elementId })).pin;
+      } catch {
+        // Without an answer the window shows the environment that was selected.
+        return undefined;
+      }
+    },
     table: async (where, action) =>
       outcome(await call(scopeVariablesChannel, { ...present(where), scope: where.scope, action })),
     saveTable: async (where, variables) =>

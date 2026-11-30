@@ -222,16 +222,15 @@ describe('scope variable channels', () => {
 });
 
 describe('environments in a request', () => {
-  const message = (workspaceId: string, elementId: string, environmentId?: string): SendInputMessage =>
-    ({
-      requestId: 'r',
-      method: 'GET',
-      url: '{{host}}/x',
-      headers: [],
-      workspaceId,
-      elementId,
-      ...(environmentId === undefined ? {} : { environmentId }),
-    }) as SendInputMessage;
+  const message = (workspaceId: string, elementId: string, environmentId?: string): SendInputMessage => ({
+    requestId: 'r',
+    method: 'GET',
+    url: '{{host}}/x',
+    headers: [],
+    workspaceId,
+    elementId,
+    ...(environmentId === undefined ? {} : { environmentId }),
+  });
 
   it('Given the selected environment, when a request is resolved, then its variables are used; a pinned environment of the collection wins', async () => {
     const { h, collectionId, requestId } = await setup();
@@ -256,5 +255,33 @@ describe('environments in a request', () => {
     expect(resolve(message(h.workspaceId, requestId)).value.url).toBe('{{host}}/x');
     await h.call('environments.pin', { collectionId, environmentId: prod });
     expect(resolve(message(h.workspaceId, requestId, staging)).value.url).toBe('prod.test/x');
+  });
+});
+
+describe('scopes that fail', () => {
+  const saved = { scope: 'collection', workspaceId: 'w', elementId: 'x', variables: [] } as const;
+
+  it('Given a collection the store does not know, when its table is saved, then it is refused as having no scope', async () => {
+    const h = await collectionHarness();
+    registerEnvironmentChannels(h.router, { ...h.services.variableServices, collectionOf: () => 'ghost' });
+    expect(await h.call('variables.saveScope', { ...saved, workspaceId: h.workspaceId })).toEqual({
+      ok: false,
+      problem: 'NO_SCOPE',
+    });
+  });
+
+  it('Given a failure that is not a refusal, when a table is saved, then it is not turned into an answer', async () => {
+    const h = await collectionHarness();
+    const services = h.services.variableServices;
+    registerEnvironmentChannels(h.router, {
+      ...services,
+      variables: Object.assign(Object.create(services.variables) as typeof services.variables, {
+        replace: () => {
+          throw new Error('disk gone');
+        },
+      }),
+    });
+    const answer = await h.call('variables.saveScope', { ...saved, scope: 'global', workspaceId: h.workspaceId });
+    expect(answer).toBeUndefined();
   });
 });

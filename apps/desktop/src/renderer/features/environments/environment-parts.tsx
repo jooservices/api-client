@@ -157,27 +157,25 @@ function QuickRows({
 }
 
 export interface QuickLookProps {
-  readonly environment: EnvironmentView | undefined;
+  /** The active environment and how to save it; none when no environment is active. */
+  readonly environment: { readonly view: EnvironmentView; readonly onSave: Save } | undefined;
   readonly globals: readonly VariableRow[];
-  readonly onSaveEnvironment: Save;
   readonly onSaveGlobals: Save;
   readonly onClose: () => void;
 }
 
 /** The active environment and the globals at a glance, with the current values editable in place. */
-export function QuickLook({
-  environment,
-  globals,
-  onSaveEnvironment,
-  onSaveGlobals,
-  onClose,
-}: QuickLookProps): ReactNode {
+export function QuickLook({ environment, globals, onSaveGlobals, onClose }: QuickLookProps): ReactNode {
   return (
     <Dialog title="Environment quick look" onEscape={onClose}>
       {environment === undefined ? (
         <p>No environment is active.</p>
       ) : (
-        <QuickRows title={`Environment ${environment.name}`} rows={environment.variables} onSave={onSaveEnvironment} />
+        <QuickRows
+          title={`Environment ${environment.view.name}`}
+          rows={environment.view.variables}
+          onSave={environment.onSave}
+        />
       )}
       <QuickRows title="Globals" rows={globals} onSave={onSaveGlobals} />
       <button type="button" onClick={onClose}>

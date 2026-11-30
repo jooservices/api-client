@@ -38,7 +38,7 @@ test('Given a guest session, when the window is closed, then the dialog of the g
   await discardAndQuit(app, page);
 });
 
-test('Given the footer, when it is shown, then it has Console and a Tools menu with Trash and Settings, and the items of epics not delivered are hidden', async () => {
+test('Given the footer, when it is shown, then it has Console and a Tools menu with Globals, Trash and Settings, and the items of epics not delivered are hidden', async () => {
   const { app, page } = await guest();
   const footer = page.getByRole('contentinfo');
   await expect(footer.getByRole('button', { name: 'Console' })).toBeVisible();
@@ -47,8 +47,8 @@ test('Given the footer, when it is shown, then it has Console and a Tools menu w
   }
   await footer.getByRole('button', { name: 'Tools' }).click();
   const menu = page.getByRole('menu', { name: 'Tools' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['Trash', 'Settings']);
-  for (const hidden of ['Globals', 'Capture traffic', 'Find and replace', 'Terminal', 'Troubleshooting']) {
+  await expect(menu.getByRole('menuitem')).toHaveText(['Globals', 'Trash', 'Settings']);
+  for (const hidden of ['Capture traffic', 'Find and replace', 'Terminal', 'Troubleshooting']) {
     await expect(menu.getByRole('menuitem', { name: hidden })).toHaveCount(0);
   }
   await menu.getByRole('menuitem', { name: 'Trash' }).click();
@@ -60,7 +60,7 @@ test('Given the command palette, when it is opened with the keyboard, then every
   const { app, page } = await guest();
   await page.keyboard.press('Control+Shift+P');
   const palette = page.getByRole('dialog', { name: 'Command palette' });
-  await expect(palette.getByRole('option')).toHaveText(['Console', 'Trash', 'Settings']);
+  await expect(palette.getByRole('option')).toHaveText(['Console', 'Globals', 'Trash', 'Settings']);
   await palette.getByRole('textbox', { name: 'Search commands' }).fill('trash');
   await page.keyboard.press('Enter');
   await expect(palette).toBeHidden();

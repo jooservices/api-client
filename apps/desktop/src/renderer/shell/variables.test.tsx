@@ -110,7 +110,7 @@ describe('the variables api', () => {
       });
     };
     const api = createVariablesApi(invoke);
-    expect(await api.undefinedIn({ workspaceId: 'w', elementId: 'e' }, ['{{a}}'])).toEqual(['a']);
+    expect(await api.undefinedIn({ workspaceId: 'w', elementId: 'e', environmentId: 'env' }, ['{{a}}'])).toEqual(['a']);
     expect(await api.scopes({})).toEqual({ global: true, collection: false });
     expect(await api.create({ workspaceId: 'w' }, 'global', 'n', 'v')).toEqual({ ok: true });
     expect(await api.create({ elementId: 'e' }, 'collection', 'bad', 'v')).toEqual({
@@ -118,7 +118,7 @@ describe('the variables api', () => {
       problem: 'NAME_INVALID',
     });
     expect(calls.map((c) => c.request)).toEqual([
-      { workspaceId: 'w', elementId: 'e', texts: ['{{a}}'] },
+      { workspaceId: 'w', elementId: 'e', environmentId: 'env', texts: ['{{a}}'] },
       {},
       { workspaceId: 'w', scope: 'global', name: 'n', value: 'v' },
       { elementId: 'e', scope: 'collection', name: 'bad', value: 'v' },
@@ -162,13 +162,25 @@ describe('executions of saved requests', () => {
       readBody: () => Promise.resolve({ status: 'missing' }),
       onProgress: () => () => undefined,
     };
-    const { result } = renderHook(() => useExecutions(api, 'w1', (tab) => (tab === 'saved' ? 'el1' : undefined)));
+    let environment: string | undefined = 'env1';
+    const { result } = renderHook(() =>
+      useExecutions(
+        api,
+        'w1',
+        (tab) => (tab === 'saved' ? 'el1' : undefined),
+        () => environment,
+      ),
+    );
     act(() => {
       result.current.send('saved', newHttpRequest(), false);
+    });
+    environment = undefined;
+    act(() => {
       result.current.send('draft', newHttpRequest(), false);
     });
-    expect(sent[0]).toMatchObject({ workspaceId: 'w1', elementId: 'el1' });
+    expect(sent[0]).toMatchObject({ workspaceId: 'w1', elementId: 'el1', environmentId: 'env1' });
     expect(sent[1]).not.toHaveProperty('elementId');
+    expect(sent[1]).not.toHaveProperty('environmentId');
   });
 });
 

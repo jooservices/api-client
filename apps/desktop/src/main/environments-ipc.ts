@@ -21,7 +21,10 @@ import type { VariableServices } from './variables-ipc.js';
 
 type Change = z.infer<typeof environmentsChangeChannel.request>;
 type Problem = 'NAME_INVALID' | 'NAME_TAKEN' | 'NOT_FOUND' | 'COLOR_INVALID' | 'NO_SCOPE';
-type Failure = { readonly ok: false; readonly problem: Problem };
+interface Failure {
+  readonly ok: false;
+  readonly problem: Problem;
+}
 
 const fail = (problem: Problem): Failure => ({ ok: false, problem });
 
