@@ -46,4 +46,44 @@ export const variablesCreateChannel = defineChannel(
   ]),
 );
 
-export const variableChannels = [variablesCheckChannel, variablesScopesChannel, variablesCreateChannel] as const;
+const scopeName = z.enum(['local', 'data', 'environment', 'collection', 'global']);
+
+/** The winning value of a name, for highlighting, hover cards and the "Variables in request" list. */
+const info = z.object({
+  name: z.string(),
+  scope: scopeName,
+  state: z.enum(['resolved', 'empty']),
+  value: z.string(),
+  secret: z.boolean(),
+});
+
+/** Every variable of every scope that applies to a request, the winning value of each name, and the dynamic names. */
+export const variablesOverviewChannel = defineChannel(
+  'variables.overview',
+  where,
+  z.object({
+    effective: z.array(info),
+    scopes: z.array(z.object({ scope: scopeName, variables: z.array(variable) })),
+    dynamic: z.array(z.object({ name: z.string(), description: z.string() })),
+  }),
+);
+
+const setValueProblem = z.enum(['UNKNOWN']);
+
+/** Changes the current value of the variable that wins for the name; the initial value is kept. */
+export const variablesSetValueChannel = defineChannel(
+  'variables.setValue',
+  where.extend({ name: z.string(), value: z.string() }),
+  z.discriminatedUnion('ok', [
+    z.object({ ok: z.literal(true) }),
+    z.object({ ok: z.literal(false), problem: setValueProblem }),
+  ]),
+);
+
+export const variableChannels = [
+  variablesCheckChannel,
+  variablesScopesChannel,
+  variablesCreateChannel,
+  variablesOverviewChannel,
+  variablesSetValueChannel,
+] as const;

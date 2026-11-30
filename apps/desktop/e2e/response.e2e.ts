@@ -3,14 +3,14 @@ import type { AddressInfo } from 'node:net';
 import { startCorpusServer, type CorpusServer } from '@api-client/testing';
 import { expect, test, type Page } from '@playwright/test';
 import { generate } from 'selfsigned';
-import { exit, guestWindow, launch, urlBox } from './launch.js';
+import { exit, guestWindow, launch, urlBox, fieldText } from './launch.js';
 
 async function send(page: Page, url: string): Promise<void> {
   await urlBox(page).fill(url);
   await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
-const viewer = (page: Page): ReturnType<Page['locator']> => page.locator('.cm-content');
+const viewer = (page: Page): ReturnType<Page['locator']> => page.locator('.cm-content[aria-multiline="true"]');
 
 async function withServer(
   run: (server: CorpusServer, launched: Awaited<ReturnType<typeof launch>>) => Promise<void>,
@@ -90,7 +90,7 @@ test('Given a JSON body, when the views and the format are used, then Pretty has
     ]);
     await page.locator('.cm-link').click();
     await expect(page.getByRole('tablist', { name: 'Open requests' }).getByRole('tab')).toHaveCount(2);
-    await expect(urlBox(page)).toHaveValue(`${server.baseUrl}/echo?via=link`);
+    await expect.poll(() => fieldText(urlBox(page))).toBe(`${server.baseUrl}/echo?via=link`);
     await expect(page.getByRole('button', { name: 'HTTP method' })).toHaveText('GET');
   });
 });
@@ -203,7 +203,10 @@ test('Given a 10 MB JSON response, when it is opened, scrolled and folded, then 
     await expect
       .poll(
         async () => {
-          const height = () => page.evaluate(() => document.querySelector('.cm-scroller')?.scrollHeight ?? 0);
+          const height = () =>
+            page.evaluate(
+              () => document.querySelector('.cm-editor:has(.cm-lineNumbers) .cm-scroller')?.scrollHeight ?? 0,
+            );
           const before = await height();
           await page.waitForTimeout(600);
           return before === (await height());
@@ -212,7 +215,7 @@ test('Given a 10 MB JSON response, when it is opened, scrolled and folded, then 
       )
       .toBe(true);
     const worst = await page.evaluate(async () => {
-      const scroller = document.querySelector<HTMLElement>('.cm-scroller');
+      const scroller = document.querySelector<HTMLElement>('.cm-editor:has(.cm-lineNumbers) .cm-scroller');
       if (scroller === null) throw new Error('No editor');
       const max = scroller.scrollHeight - scroller.clientHeight;
       let last = performance.now();

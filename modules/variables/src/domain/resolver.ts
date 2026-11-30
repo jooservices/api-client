@@ -15,7 +15,7 @@ export interface Resolved<T> {
   readonly report: Report;
 }
 
-const REFERENCE = /\{\{\s*([^{}\s]+)\s*\}\}/g;
+export const REFERENCE_PATTERN = /\{\{\s*([^{}\s]+)\s*\}\}/g;
 
 /** Dynamic variables (`{{$guid}}`) are not scope variables; they are filled in later and are left as written. */
 const isDynamic = (name: string): boolean => name.startsWith('$');
@@ -30,7 +30,7 @@ class Collector {
 }
 
 function substitute(text: string, chain: ScopeChain, collector: Collector, stack: readonly string[]): string {
-  return text.replace(REFERENCE, (reference: string, name: string) => {
+  return text.replace(REFERENCE_PATTERN, (reference: string, name: string) => {
     if (isDynamic(name)) return reference;
     const found = chain.find(name);
     if (found === undefined) {

@@ -5,6 +5,7 @@ import { EditorView } from 'codemirror';
 import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequestEditor } from './request-editor.js';
+import { setField } from '../../test-support/fields.js';
 
 afterEach(() => {
   cleanup();
@@ -99,8 +100,8 @@ describe('x-www-form-urlencoded', () => {
     openBody();
     mode('x-www-form-urlencoded');
     const table = screen.getByRole('region', { name: 'Form fields' });
-    fireEvent.change(within(table).getByLabelText('Key 1'), { target: { value: 'q' } });
-    fireEvent.change(within(table).getByLabelText('Value 1'), { target: { value: 'a b' } });
+    setField(within(table).getByLabelText('Key 1'), 'q');
+    setField(within(table).getByLabelText('Value 1'), 'a b');
     expect(harness.latest().body).toMatchObject({
       mode: 'urlEncoded',
       rows: [{ key: 'q', value: 'a b', enabled: true }],
@@ -114,16 +115,16 @@ describe('form-data', () => {
     openBody();
     mode('form-data');
     const table = screen.getByRole('table', { name: 'Form data' });
-    fireEvent.change(within(table).getByLabelText('Key 1'), { target: { value: 'title' } });
-    fireEvent.change(within(table).getByLabelText('Value 1'), { target: { value: 'Hello' } });
+    setField(within(table).getByLabelText('Key 1'), 'title');
+    setField(within(table).getByLabelText('Value 1'), 'Hello');
     fireEvent.change(within(table).getByLabelText('Content-Type 1'), { target: { value: 'text/plain' } });
     expect(harness.latest().body).toMatchObject({
       fields: [{ key: 'title', kind: 'text', value: 'Hello', contentType: 'text/plain', enabled: true }],
     });
     fireEvent.click(within(table).getByLabelText('Enable row 1'));
     expect(harness.latest().body).toMatchObject({ fields: [{ enabled: false }] });
-    fireEvent.change(within(table).getByLabelText('Key 1'), { target: { value: '' } });
-    fireEvent.change(within(table).getByLabelText('Value 1'), { target: { value: '' } });
+    setField(within(table).getByLabelText('Key 1'), '');
+    setField(within(table).getByLabelText('Value 1'), '');
     fireEvent.change(within(table).getByLabelText('Content-Type 1'), { target: { value: '' } });
     expect(harness.latest().body).toMatchObject({ fields: [{ key: '', enabled: false }] });
     fireEvent.click(within(table).getByLabelText('Delete row 1'));
@@ -139,7 +140,7 @@ describe('form-data', () => {
     });
     openBody();
     mode('form-data');
-    fireEvent.change(screen.getByLabelText('Key 1'), { target: { value: 'doc' } });
+    setField(screen.getByLabelText('Key 1'), 'doc');
     fireEvent.change(screen.getByLabelText('Type 1'), { target: { value: 'file' } });
     fireEvent.click(screen.getByRole('button', { name: 'Select files 1' }));
     await screen.findByText('b.bin');
@@ -162,7 +163,7 @@ describe('form-data', () => {
     const harness = render_();
     openBody();
     mode('form-data');
-    fireEvent.change(screen.getByLabelText('Key 1'), { target: { value: 'doc' } });
+    setField(screen.getByLabelText('Key 1'), 'doc');
     fireEvent.change(screen.getByLabelText('Type 1'), { target: { value: 'file' } });
     fireEvent.click(screen.getByRole('button', { name: 'Select files 1' }));
     await act(async () => {

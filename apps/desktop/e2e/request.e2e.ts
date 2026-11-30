@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { exit, launch } from './launch.js';
+import { exit, launch, fieldText } from './launch.js';
 
 async function guestWindow(): Promise<Awaited<ReturnType<typeof launch>>> {
   const launched = await launch();
@@ -23,7 +23,7 @@ test('Given the New dialog, when it is used from the keyboard, then the grid is 
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('tablist', { name: 'Open requests' }).getByRole('tab')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'HTTP method' })).toHaveText('GET');
-  await expect(url(page)).toHaveValue('');
+  await expect.poll(() => fieldText(url(page))).toBe('');
   await exit(app);
 });
 
@@ -53,13 +53,13 @@ test('Given the method dropdown, when it is opened, then it lists the seven meth
 test('Given a URL with a query, when it is typed, then the Params table shows it and edits of the table and of the checkbox update the URL', async () => {
   const { app, page } = await guestWindow();
   await url(page).fill('https://postman-echo.com/get?foo=bar&page=2');
-  await expect(page.getByRole('textbox', { name: 'Key 1' })).toHaveValue('foo');
-  await expect(page.getByRole('textbox', { name: 'Value 1' })).toHaveValue('bar');
+  await expect.poll(() => fieldText(page.getByRole('textbox', { name: 'Key 1' }))).toBe('foo');
+  await expect.poll(() => fieldText(page.getByRole('textbox', { name: 'Value 1' }))).toBe('bar');
   await page.getByRole('textbox', { name: 'Value 1' }).fill('baz');
-  await expect(url(page)).toHaveValue('https://postman-echo.com/get?foo=baz&page=2');
+  await expect.poll(() => fieldText(url(page))).toBe('https://postman-echo.com/get?foo=baz&page=2');
   await page.getByRole('checkbox', { name: 'Enable row 2' }).uncheck();
-  await expect(url(page)).toHaveValue('https://postman-echo.com/get?foo=baz');
-  await expect(page.getByRole('textbox', { name: 'Key 2' })).toHaveValue('page');
+  await expect.poll(() => fieldText(url(page))).toBe('https://postman-echo.com/get?foo=baz');
+  await expect.poll(() => fieldText(page.getByRole('textbox', { name: 'Key 2' }))).toBe('page');
   await exit(app);
 });
 
@@ -71,7 +71,7 @@ test('Given Bulk Edit, when a line is commented with // and the view is switched
   await page.getByRole('textbox', { name: 'Query Params bulk edit' }).fill('a:1\n//b:2');
   await page.getByRole('button', { name: 'Key-Value Edit' }).click();
   await expect(page.getByRole('checkbox', { name: 'Enable row 2' })).not.toBeChecked();
-  await expect(url(page)).toHaveValue('https://h.test/get?a=1');
+  await expect.poll(() => fieldText(url(page))).toBe('https://h.test/get?a=1');
   await exit(app);
 });
 
@@ -79,7 +79,7 @@ test('Given a path variable and a URL without a scheme, when typed, then the Pat
   const { app, page } = await guestWindow();
   await url(page).fill('postman-echo.com/users/:id');
   await page.getByRole('textbox', { name: 'Request name' }).click();
-  await expect(url(page)).toHaveValue('http://postman-echo.com/users/:id');
+  await expect.poll(() => fieldText(url(page))).toBe('http://postman-echo.com/users/:id');
   await page.getByRole('tab', { name: 'Path Variables' }).click();
   await expect(page.getByRole('table', { name: 'Path Variables' }).getByText('id')).toBeVisible();
   await exit(app);

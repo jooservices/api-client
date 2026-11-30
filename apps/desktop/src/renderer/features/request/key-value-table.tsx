@@ -1,6 +1,7 @@
-import { MenuButton, useI18n } from '@api-client/ui';
+import { MenuButton, VariableInput, useI18n } from '@api-client/ui';
 import { fromBulkText, toBulkText, type Param } from '@api-client/requests';
 import { useState, type ReactNode } from 'react';
+import { useFieldMenu } from '../variables/selection-menu.js';
 
 const BLANK: Param = { enabled: true, key: '', value: '', description: '' };
 
@@ -26,7 +27,7 @@ const isBlank = (row: Param): boolean => row.key === '' && row.value === '' && r
  */
 export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTableProps): ReactNode {
   const { t } = useI18n();
-  const keyList = `${label}-names`;
+  const fieldMenu = useFieldMenu();
   const [bulk, setBulk] = useState(false);
   const [text, setText] = useState('');
   const [description, setDescription] = useState(true);
@@ -78,13 +79,6 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
         {t('table.bulkEdit')}
       </button>
       {columns}
-      {suggestions === undefined ? null : (
-        <datalist id={keyList}>
-          {suggestions.keys.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-      )}
       <table>
         <thead>
           <tr>
@@ -113,33 +107,30 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
                 />
               </td>
               <td>
-                <input
-                  aria-label={t('table.keyRow', { row: String(index + 1) })}
+                <VariableInput
+                  label={t('table.keyRow', { row: String(index + 1) })}
                   placeholder={t('table.key')}
                   value={row.key}
-                  {...(suggestions === undefined ? {} : { list: keyList })}
-                  onChange={(event) => {
-                    update(index, { key: event.target.value });
+                  suggest={
+                    suggestions === undefined ? undefined : (typed) => suggestions.keys.filter((name) => name !== typed)
+                  }
+                  onSelectionMenu={fieldMenu}
+                  onChange={(key) => {
+                    update(index, { key });
                   }}
                 />
               </td>
               <td>
-                <input
-                  aria-label={t('table.valueRow', { row: String(index + 1) })}
+                <VariableInput
+                  label={t('table.valueRow', { row: String(index + 1) })}
                   placeholder={t('table.value')}
                   value={row.value}
-                  {...(suggestions === undefined ? {} : { list: `${label}-values-${String(index)}` })}
-                  onChange={(event) => {
-                    update(index, { value: event.target.value });
+                  suggest={suggestions === undefined ? undefined : () => suggestions.values(row.key)}
+                  onSelectionMenu={fieldMenu}
+                  onChange={(value) => {
+                    update(index, { value });
                   }}
                 />
-                {suggestions === undefined ? null : (
-                  <datalist id={`${label}-values-${String(index)}`}>
-                    {suggestions.values(row.key).map((value) => (
-                      <option key={value} value={value} />
-                    ))}
-                  </datalist>
-                )}
               </td>
               {description ? (
                 <td>

@@ -20,3 +20,14 @@ export { VirtualList, scrollToReveal, windowRange, type VirtualListProps, type W
 export { Popover, type PopoverProps } from './popover.js';
 export { PREVIEW_POLICY, UntrustedFrame, previewDocument, type UntrustedFrameProps } from './untrusted-frame.js';
 export { TOAST_DURATION_MS, Toast, type ToastProps } from './toast.js';
+export { VariableInput, type SelectionMenuRequest, type VariableInputProps } from './variable-input.js';
+export { VariablesProvider, type VariablesProviderProps } from './variables-context.js';
+export {
+  rankSuggestions,
+  referencesOf,
+  type Reference,
+  type VariableSource,
+  type VariableState,
+  type VariableSuggestion,
+  type VariableView,
+} from './variables.js';

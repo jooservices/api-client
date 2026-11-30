@@ -77,6 +77,19 @@ export async function guestWindow(): Promise<Launched> {
 
 export const urlBox = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('textbox', { name: 'Request URL' });
 
+/** The text of a single-line editor field (URL, key, value), without its placeholder. */
+export const fieldText = (field: ReturnType<Page['getByRole']>): Promise<string> =>
+  field.evaluate((element) =>
+    [...element.querySelectorAll('.cm-line')]
+      .map((line) =>
+        [...line.childNodes]
+          .filter((node) => !(node instanceof HTMLElement && node.classList.contains('cm-placeholder')))
+          .map((node) => node.textContent)
+          .join(''),
+      )
+      .join('\n'),
+  );
+
 /**
  * Chooses Discard in the close dialog of a guest session and waits for the app to quit. The click itself starts the
  * quit, so Playwright may report the page as closed before the click is acknowledged: that is the expected outcome.

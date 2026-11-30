@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { rows } from './database.js';
-import { exit, launch } from './launch.js';
+import { exit, launch, fieldText } from './launch.js';
 
 /** A local server: `/ok` answers 200 with the path, `/missing` answers 404; both echo the query. */
 async function server(): Promise<{ base: string; close: () => void }> {
@@ -66,7 +66,9 @@ test('Given an entry, when it is clicked, then it opens in a new tab with the re
   await send(page, `${local.base}/ok?keep=1`);
   await openHistory(page);
   await page.getByTitle(`${local.base}/ok?keep=1`).click();
-  await expect(page.getByRole('textbox', { name: 'Request URL' })).toHaveValue(`${local.base}/ok?keep=1`);
+  await expect
+    .poll(() => fieldText(page.getByRole('textbox', { name: 'Request URL' })))
+    .toBe(`${local.base}/ok?keep=1`);
   await expect(page.getByRole('status')).toHaveText(/^200 OK/);
   await expect(page.getByText('answer for /ok?keep=1').first()).toBeVisible();
   local.close();

@@ -15,10 +15,16 @@ const headersTab = (page: Page): ReturnType<Page['getByRole']> => page.getByRole
 test('Given the Headers tab, when a key is typed, then standard names and the values of Content-Type are offered', async () => {
   const { app, page } = await guestWindow();
   await headersTab(page).click();
-  await expect(page.getByLabel('Key 1')).toHaveAttribute('list', 'Headers-names');
-  expect(await page.locator('#Headers-names option[value="Content-Type"]').count()).toBe(1);
+  const options = page.locator('.cm-tooltip-autocomplete [role="option"]');
+  await page.getByLabel('Key 1').click();
+  await page.keyboard.type('Content-T');
+  await expect(options.filter({ hasText: 'Content-Type' })).toHaveCount(1);
+  await page.keyboard.press('Escape');
   await page.getByLabel('Key 1').fill('Content-Type');
-  expect(await page.locator('#Headers-values-0 option[value="application/json"]').count()).toBe(1);
+  await page.getByLabel('Value 1').click();
+  await page.keyboard.press('Control+Space');
+  await expect(options.filter({ hasText: 'application/json' })).toHaveCount(1);
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('tab', { name: 'Headers (1)' })).toBeVisible();
   await exit(app);
 });

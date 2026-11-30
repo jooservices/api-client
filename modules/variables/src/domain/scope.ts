@@ -35,4 +35,18 @@ export class ScopeChain {
     }
     return undefined;
   }
+
+  /** Every name that has a value in some scope, with the scope that wins, strongest scope first. */
+  public effective(): Found[] {
+    const seen = new Set<string>();
+    const winners: Found[] = [];
+    for (const [scope, byName] of this.indexed) {
+      for (const [name, variable] of byName) {
+        if (seen.has(name)) continue;
+        seen.add(name);
+        winners.push({ variable, scope });
+      }
+    }
+    return winners;
+  }
 }

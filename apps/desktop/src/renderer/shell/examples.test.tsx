@@ -9,6 +9,7 @@ import type { ExecutionApi } from '../features/request/execution-api.js';
 import type { SavedApi } from '../features/request/saved-api.js';
 import { MainWindow } from './main-window.js';
 import type { SaveSupport } from './use-saved-requests.js';
+import { fieldValue } from '../test-support/fields.js';
 
 afterEach(cleanup);
 
@@ -168,9 +169,7 @@ describe('examples in the main window', () => {
     renderWindow(e, ex);
     open();
     await waitFor(() => {
-      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
-        'https://api.test/orders',
-      );
+      expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('https://api.test/orders');
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await saveAsExample();
