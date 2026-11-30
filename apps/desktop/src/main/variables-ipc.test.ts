@@ -260,3 +260,88 @@ describe('sending without a variables service', () => {
     expect(seenNotes?.report).toEqual({ undefinedNames: [], cycles: [] });
   });
 });
+
+describe('variables overview and value changes', () => {
+  type Effective = { name: string; scope: string; value: string }[];
+  const overview = async (h: CollectionHarness, where: object): Promise<Effective> =>
+    ((await h.call('variables.overview', where)) as unknown as { effective: Effective }).effective;
+
+  it('Given variables in two scopes and dynamic names, when the overview is asked, then each name has its winning scope, the scopes are listed and the dynamic names are offered', async () => {
+    const { h, request } = await setup();
+    const where = { workspaceId: h.workspaceId, elementId: request };
+    await h.call('variables.create', { ...where, scope: 'global', name: 'host', value: 'global.test' });
+    await h.call('variables.create', { ...where, scope: 'collection', name: 'host', value: 'collection.test' });
+    registerVariableChannels(h.router, {
+      ...h.services.variableServices,
+      dynamic: () => [{ name: '$guid', description: 'A guid' }],
+    });
+    const reply = (await h.call('variables.overview', where)) as unknown as {
+      effective: Effective;
+      scopes: { scope: string }[];
+      dynamic: { name: string }[];
+    };
+    expect(reply.effective).toEqual([
+      expect.objectContaining({ name: 'host', scope: 'collection', value: 'collection.test' }),
+    ]);
+    expect(reply.scopes.map((listing) => listing.scope)).toEqual(['collection', 'global']);
+    expect(reply.dynamic).toEqual([{ name: '$guid', description: 'A guid' }]);
+  });
+
+  it('Given no dynamic provider, when the overview is asked, then no dynamic name is offered', async () => {
+    const { h } = await setup();
+    expect(await h.call('variables.overview', { workspaceId: h.workspaceId })).toEqual({
+      effective: [],
+      scopes: [],
+      dynamic: [],
+    });
+  });
+
+  it('Given variables in the global and the collection scopes, when their current values change, then the winner of the name takes the new value and the initial value stays', async () => {
+    const { h, request } = await setup();
+    const where = { workspaceId: h.workspaceId, elementId: request };
+    await h.call('variables.create', { ...where, scope: 'global', name: 'a', value: 'g' });
+    await h.call('variables.create', { ...where, scope: 'collection', name: 'b', value: 'c' });
+    expect(await h.call('variables.setValue', { ...where, name: 'a', value: 'g2' })).toEqual({ ok: true });
+    expect(await h.call('variables.setValue', { ...where, name: 'b', value: 'c2' })).toEqual({ ok: true });
+    expect(await overview(h, where)).toEqual([
+      expect.objectContaining({ name: 'b', scope: 'collection', value: 'c2' }),
+      expect.objectContaining({ name: 'a', scope: 'global', value: 'g2' }),
+    ]);
+    const listing = (await h.call('variables.overview', where)) as unknown as {
+      scopes: { variables: { name: string; initialValue: string }[] }[];
+    };
+    expect(listing.scopes.flatMap((s) => s.variables.map((v) => [v.name, v.initialValue]))).toEqual([
+      ['b', 'c'],
+      ['a', 'g'],
+    ]);
+  });
+
+  it('Given an environment variable, when its current value changes, then the environment holds the new value', async () => {
+    const { h, request } = await setup();
+    const { environments } = h.services.variableServices;
+    const environment = environments.create(h.workspaceId, 'Staging');
+    environments.saveVariables(environment.id, [
+      { name: 'token', initialValue: 'i', currentValue: 'i', enabled: true, description: '', type: 'default' },
+    ]);
+    const where = { workspaceId: h.workspaceId, elementId: request, environmentId: environment.id };
+    expect(await h.call('variables.setValue', { ...where, name: 'token', value: 'changed' })).toEqual({ ok: true });
+    expect(environments.get(environment.id)?.variables[0]).toMatchObject({
+      initialValue: 'i',
+      currentValue: 'changed',
+    });
+  });
+
+  it('Given a name that no scope defines, a request without scopes or an environment that lacks the name, when a value is set, then it is refused as unknown', async () => {
+    const { h, request } = await setup();
+    const where = { workspaceId: h.workspaceId, elementId: request };
+    expect(await h.call('variables.setValue', { ...where, name: 'nope', value: 'x' })).toEqual({
+      ok: false,
+      problem: 'UNKNOWN',
+    });
+    const environment = h.services.variableServices.environments.create(h.workspaceId, 'Empty');
+    expect(
+      await h.call('variables.setValue', { ...where, environmentId: environment.id, name: 'nope', value: 'x' }),
+    ).toEqual({ ok: false, problem: 'UNKNOWN' });
+    expect(await h.call('variables.setValue', { name: 'nope', value: 'x' })).toEqual({ ok: false, problem: 'UNKNOWN' });
+  });
+});

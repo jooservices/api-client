@@ -6,3 +6,4 @@ export {
   type InvalidEnvironment,
 } from './environments.js';
 export { InvalidVariableError, Variables, type InvalidVariable } from './variables.js';
+export { UnknownVariableError, overviewOf, updateCurrentValue, type Overview, type ScopeListing } from './overview.js';
