@@ -1,13 +1,21 @@
 :root {
+  color-scheme: light dark;
   --color-bg: #ffffff;
   --color-surface: #f6f7f9;
-  --color-border: #d9dde3;
+  --color-border: #858d99;
   --color-text: #1b1f24;
   --color-muted: #5b6573;
-  --color-accent: #ff6c37;
-  --color-success: #1a7f37;
-  --color-warning: #9a6700;
+  --color-accent: #b83a0a;
+  --color-on-accent: #ffffff;
+  --color-focus: #0969da;
+  --color-success: #146c2e;
+  --color-warning: #8a5a00;
   --color-danger: #cf222e;
+  --color-method-get: #146c2e;
+  --color-method-post: #8a5a00;
+  --color-method-put: #145cc2;
+  --color-method-patch: #793ec4;
+  --color-method-delete: #c0392b;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -22,12 +30,20 @@
   :root {
     --color-bg: #15181c;
     --color-surface: #1d2127;
-    --color-border: #2c323a;
+    --color-border: #636c7a;
     --color-text: #e8ebef;
     --color-muted: #9aa5b3;
+    --color-accent: #ff7a45;
+    --color-on-accent: #15181c;
+    --color-focus: #58a6ff;
     --color-success: #3fb950;
     --color-warning: #d29922;
-    --color-danger: #f85149;
+    --color-danger: #ff6b63;
+    --color-method-get: #3fb950;
+    --color-method-post: #d29922;
+    --color-method-put: #6cb6ff;
+    --color-method-patch: #b88cff;
+    --color-method-delete: #ff7b72;
   }
 }
 
@@ -42,6 +58,11 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-ui);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .visually-hidden {

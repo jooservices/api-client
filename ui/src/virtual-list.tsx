@@ -74,7 +74,7 @@ export function VirtualList<T>({
         {items.slice(start, end).map((item, offset) => (
           <div
             key={rowKey(item)}
-            role="presentation"
+            role={role === 'list' ? 'listitem' : 'presentation'}
             style={{ position: 'absolute', top: (start + offset) * rowHeight, height: rowHeight, left: 0, right: 0 }}
           >
             {renderRow(item, start + offset)}

@@ -1,4 +1,4 @@
-import { MenuButton } from '@api-client/ui';
+import { MenuButton, useI18n } from '@api-client/ui';
 import { fromBulkText, toBulkText, type Param } from '@api-client/requests';
 import { useState, type ReactNode } from 'react';
 
@@ -25,6 +25,7 @@ const isBlank = (row: Param): boolean => row.key === '' && row.value === '' && r
  * (hideable), a row that is always empty at the end, and a bulk edit view of `key:value` lines.
  */
 export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTableProps): ReactNode {
+  const { t } = useI18n();
   const keyList = `${label}-names`;
   const [bulk, setBulk] = useState(false);
   const [text, setText] = useState('');
@@ -40,7 +41,7 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
   };
   const columns = (
     <MenuButton
-      label={`${label} columns`}
+      label={t('table.columns', { label })}
       items={[
         {
           label: description ? 'Hide the Description column' : 'Show the Description column',
@@ -57,10 +58,10 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
     return (
       <section aria-label={label}>
         <button type="button" onClick={toggle}>
-          Key-Value Edit
+          {t('table.keyValueEdit')}
         </button>
         <textarea
-          aria-label={`${label} bulk edit`}
+          aria-label={t('table.bulkEditAria', { label })}
           rows={8}
           value={text}
           onChange={(event) => {
@@ -74,7 +75,7 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
   return (
     <section aria-label={label}>
       <button type="button" onClick={toggle}>
-        Bulk Edit
+        {t('table.bulkEdit')}
       </button>
       {columns}
       {suggestions === undefined ? null : (
@@ -88,13 +89,13 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
         <thead>
           <tr>
             <th scope="col">
-              <span className="visually-hidden">Enabled</span>
+              <span className="visually-hidden">{t('table.enabled')}</span>
             </th>
-            <th scope="col">Key</th>
-            <th scope="col">Value</th>
-            {description ? <th scope="col">Description</th> : null}
+            <th scope="col">{t('table.key')}</th>
+            <th scope="col">{t('table.value')}</th>
+            {description ? <th scope="col">{t('common.description')}</th> : null}
             <th scope="col">
-              <span className="visually-hidden">Actions</span>
+              <span className="visually-hidden">{t('table.actions')}</span>
             </th>
           </tr>
         </thead>
@@ -104,7 +105,7 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
               <td>
                 <input
                   type="checkbox"
-                  aria-label={`Enable row ${String(index + 1)}`}
+                  aria-label={t('table.enableRow', { row: String(index + 1) })}
                   checked={row.enabled}
                   onChange={(event) => {
                     update(index, { enabled: event.target.checked });
@@ -113,8 +114,8 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
               </td>
               <td>
                 <input
-                  aria-label={`Key ${String(index + 1)}`}
-                  placeholder="Key"
+                  aria-label={t('table.keyRow', { row: String(index + 1) })}
+                  placeholder={t('table.key')}
                   value={row.key}
                   {...(suggestions === undefined ? {} : { list: keyList })}
                   onChange={(event) => {
@@ -124,8 +125,8 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
               </td>
               <td>
                 <input
-                  aria-label={`Value ${String(index + 1)}`}
-                  placeholder="Value"
+                  aria-label={t('table.valueRow', { row: String(index + 1) })}
+                  placeholder={t('table.value')}
                   value={row.value}
                   {...(suggestions === undefined ? {} : { list: `${label}-values-${String(index)}` })}
                   onChange={(event) => {
@@ -143,8 +144,8 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
               {description ? (
                 <td>
                   <input
-                    aria-label={`Description ${String(index + 1)}`}
-                    placeholder="Description"
+                    aria-label={t('table.descriptionRow', { row: String(index + 1) })}
+                    placeholder={t('common.description')}
                     value={row.description}
                     onChange={(event) => {
                       update(index, { description: event.target.value });
@@ -157,7 +158,7 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
                   <>
                     <button
                       type="button"
-                      aria-label={`Delete row ${String(index + 1)}`}
+                      aria-label={t('table.deleteRow', { row: String(index + 1) })}
                       onClick={() => {
                         onChange(rows.filter((_, position) => position !== index));
                       }}
@@ -166,7 +167,7 @@ export function KeyValueTable({ label, rows, onChange, suggestions }: KeyValueTa
                     </button>
                     <button
                       type="button"
-                      aria-label={`Duplicate row ${String(index + 1)}`}
+                      aria-label={t('table.duplicateRow', { row: String(index + 1) })}
                       onClick={() => {
                         const copy = [...rows];
                         copy.splice(index + 1, 0, row);

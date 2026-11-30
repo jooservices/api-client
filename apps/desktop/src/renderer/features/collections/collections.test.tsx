@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { formatDateTime } from '@api-client/i18n';
 import type { Invoke } from '@api-client/ipc';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -555,7 +556,7 @@ describe('collection page', () => {
     render(<Harness api={populated()} />);
     fireEvent.click(await screen.findByText('Orders'));
     const details = await screen.findByLabelText('Details');
-    expect(details.textContent).toContain('2026-11-28 10:00:00');
+    expect(details.textContent).toContain(formatDateTime('2026-11-28T10:00:00.000Z', 'en-US'));
     expect(details.textContent).toContain('n1');
     expect(screen.getByRole('group', { name: 'Tags' }).textContent).toContain('No tags');
     expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' }).value).toBe('draft');
@@ -681,7 +682,7 @@ describe('refusals and page content', () => {
     const group = screen.getByRole('group', { name: 'Tags' });
     expect(within(group).getByText('api')).toBeTruthy();
     expect(within(group).getByText('v2')).toBeTruthy();
-    expect(screen.getByLabelText('Details').textContent).toContain('2026-11-28 11:00:00');
+    expect(screen.getByLabelText('Details').textContent).toContain(formatDateTime('2026-11-28T11:00:00.000Z', 'en-US'));
     expect(screen.getByText('run 1, run 2')).toBeTruthy();
   });
 

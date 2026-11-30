@@ -1,5 +1,5 @@
 import { headersAsText, rawHttpMessage } from '@api-client/execution';
-import { MenuButton } from '@api-client/ui';
+import { MenuButton, useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import { decodeBody, headerValue } from './format.js';
 import type { ResponseView } from './response-summary.js';
@@ -29,11 +29,12 @@ const copy = (text: string): void => {
 
 /** Save Response, Copy and Clear response, above the tabs of the response. */
 export function ResponseActions(props: ResponseActionsProps): ReactNode {
+  const { t } = useI18n();
   const { response } = props;
   return (
     <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
       <MenuButton
-        label="Save response"
+        label={t('response.saveMenu')}
         items={[
           {
             label: 'Save response to file',
@@ -53,10 +54,10 @@ export function ResponseActions(props: ResponseActionsProps): ReactNode {
               },
         ]}
       >
-        Save Response ▾
+        {t('response.saveButton')}
       </MenuButton>
       <MenuButton
-        label="Copy response"
+        label={t('response.copyMenu')}
         items={[
           {
             label: 'Copy body',
@@ -80,10 +81,10 @@ export function ResponseActions(props: ResponseActionsProps): ReactNode {
           },
         ]}
       >
-        Copy ▾
+        {t('response.copyButton')}
       </MenuButton>
       <button type="button" onClick={props.onClear}>
-        Clear response
+        {t('response.clear')}
       </button>
       {props.extra}
     </div>

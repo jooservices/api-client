@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ChangelogApi, TrashView } from './api.js';
 
@@ -13,6 +14,7 @@ export interface TrashDrawerProps {
 
 /** The trash at the bottom of the window: deleted collections with the deletion date, Recover and Permanently delete. */
 export function TrashDrawer({ api, workspaceId, refreshOn, onRecovered, onClose }: TrashDrawerProps): ReactNode {
+  const { t, formatDateTime, formatNumber } = useI18n();
   const [trash, setTrash] = useState<TrashView>({ items: [], retentionDays: 30 });
   const [message, setMessage] = useState('');
   const [confirming, setConfirming] = useState<string | undefined>(undefined);
@@ -51,7 +53,7 @@ export function TrashDrawer({ api, workspaceId, refreshOn, onRecovered, onClose 
   };
   return (
     <section
-      aria-label="Trash"
+      aria-label={t('trash.title')}
       style={{
         borderTop: '1px solid var(--color-border)',
         maxHeight: '40vh',
@@ -60,25 +62,26 @@ export function TrashDrawer({ api, workspaceId, refreshOn, onRecovered, onClose 
       }}
     >
       <button type="button" onClick={onClose}>
-        Close
+        {t('action.close')}
       </button>
-      <h2>Trash</h2>
+      <h2>{t('trash.title')}</h2>
       {message === '' ? null : <p role="alert">{message}</p>}
-      <p>Deleted collections are kept for {trash.retentionDays} days. Items older than that are removed for good.</p>
-      {trash.items.length === 0 ? <p>The trash is empty.</p> : null}
+      <p>{t('trash.retention', { days: formatNumber(trash.retentionDays) })}</p>
+      {trash.items.length === 0 ? <p>{t('trash.empty')}</p> : null}
       <ul>
         {trash.items.map((item) => (
           <li key={item.id}>
-            <strong>{item.name}</strong> · deleted{' '}
-            <time dateTime={item.deletedAt}>{new Date(item.deletedAt).toLocaleString()}</time> by {item.deletedBy} ·{' '}
-            {item.requestCount} requests
+            <strong>{item.name}</strong>
+            {' · '}
+            {t('trash.deletedPrefix')} <time dateTime={item.deletedAt}>{formatDateTime(item.deletedAt)}</time>{' '}
+            {t('trash.deletedBy', { by: item.deletedBy, count: formatNumber(item.requestCount) })}
             <button
               type="button"
               onClick={() => {
                 void recover(item.id);
               }}
             >
-              Recover
+              {t('recovery.recover')}
             </button>
             {confirming === item.id ? (
               <button
@@ -87,7 +90,7 @@ export function TrashDrawer({ api, workspaceId, refreshOn, onRecovered, onClose 
                   void deleteForever(item.id);
                 }}
               >
-                Confirm permanent delete
+                {t('trash.confirmPermanentDelete')}
               </button>
             ) : (
               <button
@@ -96,7 +99,7 @@ export function TrashDrawer({ api, workspaceId, refreshOn, onRecovered, onClose 
                   setConfirming(item.id);
                 }}
               >
-                Permanently delete
+                {t('trash.permanentDelete')}
               </button>
             )}
           </li>

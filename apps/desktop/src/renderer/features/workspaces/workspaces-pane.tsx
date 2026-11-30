@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, type ReactNode } from 'react';
 import type { WorkspacesApi } from './api.js';
 import { DocumentsPanel } from './documents-panel.js';
@@ -19,6 +20,7 @@ export function WorkspacesPane({
   /** Called with the id of the selected workspace whenever it changes. */
   readonly onSelectedChange?: (workspaceId: string | undefined) => void;
 }): ReactNode {
+  const { t } = useI18n();
   const [state, actions] = useWorkspaces(api, initialId);
   const { overview } = state;
   const selected = overview?.workspace.id;
@@ -26,7 +28,7 @@ export function WorkspacesPane({
     onSelectedChange?.(selected);
   }, [onSelectedChange, selected]);
   return (
-    <div aria-label="Workspaces pane">
+    <div aria-label={t('workspaces.pane')}>
       <WorkspaceMenu
         lists={state.lists}
         selectedId={overview?.workspace.id ?? ''}

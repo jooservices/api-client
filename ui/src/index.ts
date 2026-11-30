@@ -10,6 +10,7 @@ export {
 } from './command-palette.js';
 export { Dialog, focusInitial, type DialogProps } from './dialog.js';
 export { GuestChip, guestChipText, type GuestChipProps } from './guest-chip.js';
+export { I18nProvider, createI18nValue, useI18n, type I18nProviderProps, type I18nValue } from './i18n.js';
 export { Markdown } from './markdown.js';
 export { Menu, MenuButton, type ActionItem, type DisabledItem, type MenuItem } from './menu.js';
 export { AppShell, Resizer, type AppShellProps } from './shell.js';

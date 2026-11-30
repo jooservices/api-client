@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { FoundPreviousComparison, HistoryApi, PreviousComparison } from './api.js';
 import { DifferenceTable } from './compare-dialog.js';
@@ -10,23 +10,37 @@ const NOTHING_TO_COMPARE = {
   'body-not-stored': `The previous response was not kept with its body. Turn on "${SETTING}" in the history settings; bodies over 1 MB are never kept.`,
 } as const;
 
-const signed = (ms: number): string => `${ms > 0 ? '+' : ''}${String(ms)} ms`;
+const signed = (ms: number, formatNumber: (value: number) => string): string =>
+  `${ms > 0 ? '+' : ''}${formatNumber(ms)} ms`;
 
 function Summary({ found }: { readonly found: FoundPreviousComparison }): ReactNode {
+  const { t, formatNumber } = useI18n();
   const { summary } = found;
   const lines =
     summary.removedLines === undefined || summary.addedLines === undefined
-      ? 'The bodies are too long to compare line by line.'
-      : `${String(summary.removedLines)} removed, ${String(summary.addedLines)} added`;
+      ? t('compare.tooLong')
+      : t('compare.lineCounts', {
+          removed: formatNumber(summary.removedLines),
+          added: formatNumber(summary.addedLines),
+        });
+  const state = summary.statusChanged ? t('compare.changed') : t('compare.unchanged');
   return (
-    <section aria-label="Summary">
-      <h3>Summary</h3>
-      <p>Lines: {lines}</p>
+    <section aria-label={t('compare.summary')}>
+      <h3>{t('compare.summary')}</h3>
+      <p>{t('compare.linesSummary', { lines })}</p>
       <p>
-        Status: {summary.previousStatus} → {summary.currentStatus} ({summary.statusChanged ? 'changed' : 'unchanged'})
+        {t('compare.statusSummary', {
+          prev: summary.previousStatus,
+          curr: summary.currentStatus,
+          state,
+        })}
       </p>
       <p>
-        Time: {String(summary.previousMs)} ms → {String(summary.currentMs)} ms ({signed(summary.deltaMs)})
+        {t('compare.timeSummary', {
+          prev: formatNumber(summary.previousMs),
+          curr: formatNumber(summary.currentMs),
+          delta: signed(summary.deltaMs, formatNumber),
+        })}
       </p>
     </section>
   );
@@ -35,11 +49,12 @@ function Summary({ found }: { readonly found: FoundPreviousComparison }): ReactN
 const MARK = { same: ' ', removed: '-', added: '+' } as const;
 
 function SideBySide({ lines }: { readonly lines: FoundPreviousComparison['body'] }): ReactNode {
-  if (lines === undefined) return <p>The bodies are too long to compare line by line.</p>;
+  const { t } = useI18n();
+  if (lines === undefined) return <p>{t('compare.tooLong')}</p>;
   return (
     <div
       role="table"
-      aria-label="Body differences"
+      aria-label={t('compare.bodyDiff')}
       style={{
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
@@ -48,8 +63,8 @@ function SideBySide({ lines }: { readonly lines: FoundPreviousComparison['body']
         fontFamily: 'monospace',
       }}
     >
-      <div role="columnheader">Previous</div>
-      <div role="columnheader">Current</div>
+      <div role="columnheader">{t('compare.previousCol')}</div>
+      <div role="columnheader">{t('compare.currentCol')}</div>
       {lines.map((line, index) => (
         <div key={index} style={{ display: 'contents' }} data-kind={line.kind} role="row">
           <div role="cell" data-side="previous">
@@ -75,11 +90,10 @@ function PreviousDialog({
   readonly onIncludeVolatile: (include: boolean) => void;
   readonly onClose: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <Dialog title="Compare with previous response" onEscape={onClose}>
-      <p>
-        Previous: {found.left.sentAt} · Current: {found.right.sentAt}
-      </p>
+    <Dialog title={t('compare.previousTitle')} onEscape={onClose}>
+      <p>{t('compare.previousCurrent', { prev: found.left.sentAt, curr: found.right.sentAt })}</p>
       <Summary found={found} />
       <label>
         <input
@@ -89,15 +103,15 @@ function PreviousDialog({
             onIncludeVolatile(!event.target.checked);
           }}
         />
-        Ignore volatile headers
+        {t('compare.ignoreVolatile')}
       </label>
-      <DifferenceTable title="Response differences" rows={found.response} />
-      <section aria-label="Body">
-        <h3>Body</h3>
+      <DifferenceTable title={t('compare.responseDiff')} rows={found.response} />
+      <section aria-label={t('compare.body')}>
+        <h3>{t('compare.body')}</h3>
         <SideBySide lines={found.body} />
       </section>
       <button type="button" data-autofocus onClick={onClose}>
-        Close
+        {t('action.close')}
       </button>
     </Dialog>
   );
@@ -113,6 +127,7 @@ export interface ComparePreviousProps {
 
 /** "Compare with previous": the latest response of the request against the one before it, side by side. */
 export function ComparePrevious({ api, workspaceId, method, url }: ComparePreviousProps): ReactNode {
+  const { t } = useI18n();
   const [result, setResult] = useState<PreviousComparison | undefined>(undefined);
   const [includeVolatile, setIncludeVolatile] = useState(false);
   const run = (include: boolean): void => {
@@ -129,7 +144,7 @@ export function ComparePrevious({ api, workspaceId, method, url }: ComparePrevio
           run(includeVolatile);
         }}
       >
-        Compare with previous
+        {t('compare.previous')}
       </button>
       {result?.found === true ? (
         <PreviousDialog
@@ -143,10 +158,10 @@ export function ComparePrevious({ api, workspaceId, method, url }: ComparePrevio
         />
       ) : null}
       {result?.found === false ? (
-        <Dialog title="Nothing to compare" onEscape={close}>
+        <Dialog title={t('compare.nothingTitle')} onEscape={close}>
           <p>{NOTHING_TO_COMPARE[result.reason]}</p>
           <button type="button" data-autofocus onClick={close}>
-            Close
+            {t('action.close')}
           </button>
         </Dialog>
       ) : null}

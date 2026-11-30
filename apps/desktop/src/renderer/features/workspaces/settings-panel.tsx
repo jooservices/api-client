@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { Change, WorkspaceView } from './api.js';
 
@@ -9,13 +10,14 @@ export function SettingsPanel({
   readonly workspace: WorkspaceView;
   readonly onChange: (change: Change) => Promise<boolean>;
 }): ReactNode {
+  const { t } = useI18n();
   const [environment, setEnvironment] = useState(workspace.defaultEnvironment ?? '');
   const [color, setColor] = useState(workspace.themeColor ?? '#336699');
   return (
-    <section aria-label="Workspace settings">
-      <h3>Settings</h3>
+    <section aria-label={t('workspaces.settings')}>
+      <h3>{t('header.settings')}</h3>
       <label>
-        Default environment
+        {t('workspaces.defaultEnv')}
         <input
           value={environment}
           onChange={(event) => {
@@ -24,7 +26,7 @@ export function SettingsPanel({
         />
       </label>
       <label>
-        Theme colour
+        {t('workspaces.themeColor')}
         <input
           type="color"
           value={color}
@@ -43,7 +45,7 @@ export function SettingsPanel({
           });
         }}
       >
-        Save settings
+        {t('history.saveSettings')}
       </button>
     </section>
   );

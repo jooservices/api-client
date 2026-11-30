@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { HomeApi, HomeView, RecentElementView } from './api.js';
 
@@ -18,9 +19,10 @@ function Recent({
 }: Pick<HomePageProps, 'onOpenRequest' | 'onOpenCollection'> & {
   readonly elements: HomeView['elements'];
 }): ReactNode {
-  if (elements.length === 0) return <p>Nothing here yet. Create a request or a collection to start.</p>;
+  const { t } = useI18n();
+  if (elements.length === 0) return <p>{t('home.emptyRecent')}</p>;
   return (
-    <ul aria-label="Recent elements">
+    <ul aria-label={t('home.recentElements')}>
       {elements.map((element) => (
         <li key={element.id}>
           <button
@@ -41,10 +43,11 @@ function Recent({
 }
 
 function Attention({ items }: { readonly items: HomeView['attention'] }): ReactNode {
+  const { t } = useI18n();
   if (items.length === 0) return null;
   return (
-    <section aria-label="Needs your attention">
-      <h2>Needs your attention</h2>
+    <section aria-label={t('home.attention')}>
+      <h2>{t('home.attention')}</h2>
       <ul>
         {items.map((item) => (
           <li key={item.id}>
@@ -57,14 +60,19 @@ function Attention({ items }: { readonly items: HomeView['attention'] }): ReactN
 }
 
 function Runs({ runs }: { readonly runs: HomeView['runs'] }): ReactNode {
+  const { t, formatNumber } = useI18n();
   if (runs.length === 0) return null;
   return (
-    <section aria-label="Recent runs">
-      <h2>Recent runs</h2>
+    <section aria-label={t('home.recentRuns')}>
+      <h2>{t('home.recentRuns')}</h2>
       <ul>
         {runs.map((run) => (
           <li key={run.id}>
-            {run.name}: {run.passed} passed, {run.failed} failed
+            {t('home.runSummary', {
+              name: run.name,
+              passed: formatNumber(run.passed),
+              failed: formatNumber(run.failed),
+            })}
           </li>
         ))}
       </ul>
@@ -74,6 +82,7 @@ function Runs({ runs }: { readonly runs: HomeView['runs'] }): ReactNode {
 
 /** The Home page: what needs attention, quick actions, recent elements and runs, and the recent workspaces. */
 export function HomePage({ api, refreshKey, ...actions }: HomePageProps): ReactNode {
+  const { t } = useI18n();
   const [view, setView] = useState<HomeView | undefined>(undefined);
   useEffect(() => {
     let current = true;
@@ -85,25 +94,25 @@ export function HomePage({ api, refreshKey, ...actions }: HomePageProps): ReactN
     };
   }, [api, refreshKey]);
   return (
-    <section aria-label="Home">
-      <h1>Home</h1>
+    <section aria-label={t('header.home')}>
+      <h1>{t('header.home')}</h1>
       {view === undefined ? null : <Attention items={view.attention} />}
-      <section aria-label="Quick actions">
-        <h2>Quick actions</h2>
+      <section aria-label={t('home.quickActions')}>
+        <h2>{t('home.quickActions')}</h2>
         <button type="button" onClick={actions.onNewRequest}>
-          New request
+          {t('home.newRequest')}
         </button>
         <button type="button" onClick={actions.onNewCollection}>
-          New collection
+          {t('collections.newCollection')}
         </button>
-        <button type="button" disabled title="Import arrives with import and export">
-          Import
+        <button type="button" disabled title={t('home.importHint')}>
+          {t('action.import')}
         </button>
       </section>
       {view === undefined ? null : (
         <>
-          <section aria-label="Recent">
-            <h2>Recent</h2>
+          <section aria-label={t('home.recent')}>
+            <h2>{t('home.recent')}</h2>
             <Recent
               elements={view.elements}
               onOpenRequest={actions.onOpenRequest}
@@ -111,8 +120,8 @@ export function HomePage({ api, refreshKey, ...actions }: HomePageProps): ReactN
             />
           </section>
           <Runs runs={view.runs} />
-          <section aria-label="Workspaces">
-            <h2>Workspaces</h2>
+          <section aria-label={t('workspaces.title')}>
+            <h2>{t('workspaces.title')}</h2>
             <ul>
               {view.workspaces.map((workspace) => (
                 <li key={workspace.id}>{workspace.name}</li>

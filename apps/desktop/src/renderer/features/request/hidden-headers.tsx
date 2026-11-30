@@ -6,6 +6,7 @@ import {
   urlToSend,
   type HttpRequest,
 } from '@api-client/requests';
+import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 
 export interface HiddenHeadersProps {
@@ -18,22 +19,23 @@ export interface HiddenHeadersProps {
  * and a mark when a header written by the user wins over the generated one.
  */
 export function HiddenHeaders({ request, onToggle }: HiddenHeadersProps): ReactNode {
+  const { t } = useI18n();
   const generated = resolveHeaders(request, {
     url: urlToSend(request),
     token: CALCULATED,
     body: bodyHeaderInfo(request.body),
   }).entries.filter((entry) => entry.origin !== 'user');
   return (
-    <table aria-label="Hidden headers">
+    <table aria-label={t('headers.hidden')}>
       <thead>
         <tr>
           <th scope="col">
-            <span className="visually-hidden">Sent</span>
+            <span className="visually-hidden">{t('headers.sent')}</span>
           </th>
-          <th scope="col">Key</th>
-          <th scope="col">Value</th>
-          <th scope="col">Set by</th>
-          <th scope="col">Status</th>
+          <th scope="col">{t('table.key')}</th>
+          <th scope="col">{t('table.value')}</th>
+          <th scope="col">{t('headers.setBy')}</th>
+          <th scope="col">{t('common.status')}</th>
         </tr>
       </thead>
       <tbody>
@@ -42,7 +44,7 @@ export function HiddenHeaders({ request, onToggle }: HiddenHeadersProps): ReactN
             <td>
               <input
                 type="checkbox"
-                aria-label={`Send ${entry.name}`}
+                aria-label={t('headers.sendHeader', { name: entry.name })}
                 checked={entry.status === 'sent'}
                 disabled={entry.status === 'overridden'}
                 onChange={(event) => {
@@ -52,15 +54,19 @@ export function HiddenHeaders({ request, onToggle }: HiddenHeadersProps): ReactN
             </td>
             <td>{entry.name}</td>
             <td>{entry.value}</td>
-            <td title={`Set by ${entry.origin}: ${ORIGIN_SOURCES[entry.origin]}`}>
-              <button type="button" disabled title={`${ORIGIN_SOURCES[entry.origin]} (opens when it is available)`}>
+            <td title={t('headers.setByOrigin', { origin: entry.origin, source: ORIGIN_SOURCES[entry.origin] })}>
+              <button
+                type="button"
+                disabled
+                title={t('headers.originOpensLater', { source: ORIGIN_SOURCES[entry.origin] })}
+              >
                 {ORIGIN_SOURCES[entry.origin]}
               </button>
             </td>
             <td>
-              {entry.status === 'overridden' ? 'Overridden by your header' : null}
-              {entry.status === 'disabled' ? 'Not sent' : null}
-              {entry.status === 'sent' ? 'Sent' : null}
+              {entry.status === 'overridden' ? t('headers.statusOverridden') : null}
+              {entry.status === 'disabled' ? t('headers.statusNotSent') : null}
+              {entry.status === 'sent' ? t('headers.sent') : null}
             </td>
           </tr>
         ))}

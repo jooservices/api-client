@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { ProfileSummary } from '../profiles/api.js';
 import { ImportProfileDialog } from '../profiles/import-profile-dialog.js';
@@ -24,6 +24,7 @@ export function StartScreen({
   manage,
   onImported,
 }: StartScreenProps): ReactNode {
+  const { t } = useI18n();
   const [importing, setImporting] = useState(false);
   const [selected, setSelected] = useState(profiles.find((profile) => profile.isDefault === true)?.id);
   const signIn =
@@ -37,17 +38,17 @@ export function StartScreen({
       aria-labelledby="start-title"
       style={{ maxWidth: 560, margin: '10vh auto', display: 'grid', gap: 'var(--space-3)' }}
     >
-      <h1 id="start-title">API Client</h1>
+      <h1 id="start-title">{t('app.title')}</h1>
       <ProfileList profiles={profiles} selected={selected} onSelect={setSelected} />
-      <p>Guest work is deleted when the session ends.</p>
+      <p>{t('start.guestNotice')}</p>
       <button type="button" onClick={onContinue}>
-        Continue as guest
+        {t('start.continueAsGuest')}
       </button>
       <button type="button" disabled={signIn === undefined} onClick={signIn}>
-        Sign in
+        {t('action.signIn')}
       </button>
       <button type="button" onClick={onCreateProfile}>
-        Create profile
+        {t('action.createProfile')}
       </button>
       <button
         type="button"
@@ -55,7 +56,7 @@ export function StartScreen({
           setImporting(true);
         }}
       >
-        Import profile
+        {t('profiles.importProfile')}
       </button>
       {importing ? (
         <ImportProfileDialog
@@ -80,14 +81,15 @@ export function RecoveryPrompt({
   readonly onRecover: () => void;
   readonly onDecline: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <Dialog title="Recover the last guest session?" onEscape={onDecline}>
-      <p>API Client closed unexpectedly. You can recover your last guest session once; declining deletes it.</p>
+    <Dialog title={t('recovery.title')} onEscape={onDecline}>
+      <p>{t('recovery.message')}</p>
       <button type="button" onClick={onRecover}>
-        Recover
+        {t('recovery.recover')}
       </button>
       <button type="button" onClick={onDecline}>
-        Delete
+        {t('action.delete')}
       </button>
     </Dialog>
   );
@@ -104,23 +106,24 @@ export function CloseDialog({
   readonly onSignIn: () => void;
   readonly onCreateProfile: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <Dialog title="Close the guest session?" onEscape={onCancel}>
-      <p>Your guest work is deleted when you close. Save it first by signing in or creating a profile, or export it.</p>
+    <Dialog title={t('guest.close.title')} onEscape={onCancel}>
+      <p>{t('guest.close.message')}</p>
       <button type="button" onClick={onSignIn}>
-        Sign in
+        {t('action.signIn')}
       </button>
       <button type="button" onClick={onCreateProfile}>
-        Create profile
+        {t('action.createProfile')}
       </button>
-      <button type="button" disabled title="Available with import and export">
-        Export
+      <button type="button" disabled title={t('guest.close.exportHint')}>
+        {t('action.export')}
       </button>
       <button type="button" onClick={onDiscard}>
-        Discard
+        {t('action.discard')}
       </button>
       <button type="button" data-autofocus onClick={onCancel}>
-        Cancel
+        {t('action.cancel')}
       </button>
     </Dialog>
   );

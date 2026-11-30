@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { RunState } from '../request/run-status.js';
 import type { Engine } from './engine.js';
@@ -43,11 +44,16 @@ function Content({
   actionsExtra,
   onSetAsVariable,
 }: ResponsePaneProps): ReactNode {
-  if (run.status === 'idle') return <p aria-live="polite">Enter the URL and click Send to get a response</p>;
+  const { t } = useI18n();
+  if (run.status === 'idle') return <p aria-live="polite">{t('response.idle')}</p>;
   if (run.status === 'sending')
-    return <p aria-live="polite">{run.receiving === undefined ? 'Sending…' : `Receiving ${run.receiving}…`}</p>;
+    return (
+      <p aria-live="polite">
+        {run.receiving === undefined ? t('response.sending') : t('response.receiving', { what: run.receiving })}
+      </p>
+    );
   const { outcome } = run;
-  if (outcome.outcome === 'cancelled') return <p aria-live="polite">Request cancelled</p>;
+  if (outcome.outcome === 'cancelled') return <p aria-live="polite">{t('response.cancelled')}</p>;
   if (outcome.response !== undefined) {
     return (
       <>
@@ -90,14 +96,15 @@ export interface ResponseLayoutProps extends ResponsePaneProps {
 
 /** The request builder and its response: the response can be collapsed and placed below or beside the request. */
 export function ResponseLayout({ children, ...pane }: ResponseLayoutProps): ReactNode {
+  const { t } = useI18n();
   const [collapsed, setCollapsed] = useState(false);
   const [side, setSide] = useState(false);
   return (
     <div style={{ display: 'grid', gap: 'var(--space-3)', gridTemplateColumns: side ? '1fr 1fr' : '1fr' }}>
       <div>{children}</div>
-      <section aria-label="Response">
+      <section aria-label={t('examples.responseHeading')}>
         <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-          <h2 style={{ margin: 0, fontSize: 14 }}>Response</h2>
+          <h2 style={{ margin: 0, fontSize: 14 }}>{t('examples.responseHeading')}</h2>
           <button
             type="button"
             aria-expanded={!collapsed}
@@ -105,7 +112,7 @@ export function ResponseLayout({ children, ...pane }: ResponseLayoutProps): Reac
               setCollapsed(!collapsed);
             }}
           >
-            {collapsed ? 'Expand response' : 'Collapse response'}
+            {collapsed ? t('response.expand') : t('response.collapse')}
           </button>
           <button
             type="button"
@@ -114,7 +121,7 @@ export function ResponseLayout({ children, ...pane }: ResponseLayoutProps): Reac
               setSide(!side);
             }}
           >
-            {side ? 'Show response below' : 'Show response beside the request'}
+            {side ? t('response.showBelow') : t('response.showBeside')}
           </button>
         </div>
         {collapsed ? null : <Content {...pane} />}

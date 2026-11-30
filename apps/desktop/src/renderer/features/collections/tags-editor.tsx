@@ -1,4 +1,4 @@
-import { TagChip } from '@api-client/ui';
+import { TagChip, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 
 export interface TagsEditorProps {
@@ -9,6 +9,7 @@ export interface TagsEditorProps {
 
 /** The tags of a collection as coloured chips with a remove button, and a field that adds a tag on Enter or comma. */
 export function TagsEditor({ tags, onChange }: TagsEditorProps): ReactNode {
+  const { t } = useI18n();
   const [draft, setDraft] = useState('');
   const add = (): void => {
     const text = draft.trim();
@@ -16,8 +17,8 @@ export function TagsEditor({ tags, onChange }: TagsEditorProps): ReactNode {
     if (text !== '') onChange([...tags, text]);
   };
   return (
-    <div role="group" aria-label="Tags">
-      {tags.length === 0 ? <span>No tags</span> : null}
+    <div role="group" aria-label={t('tags.groupLabel')}>
+      {tags.length === 0 ? <span>{t('tags.empty')}</span> : null}
       {tags.map((tag) => (
         <TagChip
           key={tag}
@@ -28,8 +29,8 @@ export function TagsEditor({ tags, onChange }: TagsEditorProps): ReactNode {
         />
       ))}
       <input
-        aria-label="Add tag"
-        placeholder="Add tag"
+        aria-label={t('tags.add')}
+        placeholder={t('tags.add')}
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value);

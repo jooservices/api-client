@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import { ENVIRONMENT_COLOR_NAMES, type EnvironmentView, type VariableRow } from './api.js';
 import { colorOf } from './colors.js';
@@ -35,8 +35,9 @@ export function ColorDot({
 
 /** The word that says an environment is protected, so the colour is not the only sign. */
 export function ProtectedBadge({ environment }: { readonly environment: EnvironmentView }): ReactNode {
+  const { t } = useI18n();
   return environment.protected ? (
-    <span style={{ color: PROTECTED_COLOR, marginLeft: 6, fontWeight: 600 }}>Protected</span>
+    <span style={{ color: PROTECTED_COLOR, marginLeft: 6, fontWeight: 600 }}>{t('env.protectedBadge')}</span>
   ) : null;
 }
 
@@ -62,12 +63,14 @@ export function EnvironmentEditor({
   onResetAll,
   onClose,
 }: EditorProps): ReactNode {
+  const { t } = useI18n();
   const [name, setName] = useState(environment.name);
   const [problem, setProblem] = useState<string | undefined>(undefined);
+  const heading = t('env.heading', { name: environment.name });
   return (
-    <Dialog title={`Environment ${environment.name}`} onEscape={onClose}>
+    <Dialog title={heading} onEscape={onClose}>
       <label>
-        Name
+        {t('common.name')}
         <input
           value={name}
           onChange={(event) => {
@@ -82,7 +85,7 @@ export function EnvironmentEditor({
         />
       </label>
       <label>
-        Colour
+        {t('env.colour')}
         <select
           value={environment.color}
           onChange={(event) => {
@@ -104,19 +107,19 @@ export function EnvironmentEditor({
             onProtected(event.target.checked);
           }}
         />
-        Protected environment: ask before a request that writes data is sent
+        {t('env.protectedCheckbox')}
       </label>
       {problem === undefined ? null : <p role="alert">{problem}</p>}
       <VariablesTable
         key={JSON.stringify(environment.variables)}
-        label={`Environment ${environment.name}`}
+        label={heading}
         variables={environment.variables}
         onSave={onSave}
         onPersistAll={onPersistAll}
         onResetAll={onResetAll}
       />
       <button type="button" onClick={onClose}>
-        Close
+        {t('action.close')}
       </button>
     </Dialog>
   );
@@ -132,18 +135,20 @@ export interface GlobalsEditorProps {
 
 /** The globals of the workspace, edited like an environment. */
 export function GlobalsEditor({ variables, onSave, onPersistAll, onResetAll, onClose }: GlobalsEditorProps): ReactNode {
+  const { t } = useI18n();
+  const label = t('env.globals');
   return (
-    <Dialog title="Globals" onEscape={onClose}>
+    <Dialog title={label} onEscape={onClose}>
       <VariablesTable
         key={JSON.stringify(variables)}
-        label="Globals"
+        label={label}
         variables={variables}
         onSave={onSave}
         onPersistAll={onPersistAll}
         onResetAll={onResetAll}
       />
       <button type="button" onClick={onClose}>
-        Close
+        {t('action.close')}
       </button>
     </Dialog>
   );
@@ -158,16 +163,17 @@ function QuickRows({
   readonly rows: readonly VariableRow[];
   readonly onSave: Save;
 }): ReactNode {
+  const { t } = useI18n();
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
   return (
     <section aria-label={title}>
       <h3>{title}</h3>
-      {rows.length === 0 ? <p>No variables.</p> : null}
+      {rows.length === 0 ? <p>{t('env.noVariables')}</p> : null}
       {rows.map((row) => (
         <label key={row.name} style={{ display: 'block' }}>
           {row.name}
           <input
-            aria-label={`${title} ${row.name}`}
+            aria-label={t('env.quickRowAria', { title, name: row.name })}
             value={drafts[row.name] ?? row.currentValue}
             onChange={(event) => {
               setDrafts((current) => ({ ...current, [row.name]: event.target.value }));
@@ -194,20 +200,21 @@ export interface QuickLookProps {
 
 /** The active environment and the globals at a glance, with the current values editable in place. */
 export function QuickLook({ environment, globals, onSaveGlobals, onClose }: QuickLookProps): ReactNode {
+  const { t } = useI18n();
   return (
-    <Dialog title="Environment quick look" onEscape={onClose}>
+    <Dialog title={t('env.quickLookTitle')} onEscape={onClose}>
       {environment === undefined ? (
-        <p>No environment is active.</p>
+        <p>{t('env.noActive')}</p>
       ) : (
         <QuickRows
-          title={`Environment ${environment.view.name}`}
+          title={t('env.heading', { name: environment.view.name })}
           rows={environment.view.variables}
           onSave={environment.onSave}
         />
       )}
-      <QuickRows title="Globals" rows={globals} onSave={onSaveGlobals} />
+      <QuickRows title={t('env.globals')} rows={globals} onSave={onSaveGlobals} />
       <button type="button" onClick={onClose}>
-        Close
+        {t('action.close')}
       </button>
     </Dialog>
   );

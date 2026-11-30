@@ -113,21 +113,21 @@ describe('method selector', () => {
 
   it('Given the dropdown, when opened, then the seven methods and remembered ones are listed with their names and "Type a new method"', () => {
     setup(['PURGE']);
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     const names = screen.getAllByRole('menuitem').map((item) => item.textContent);
     expect(names).toEqual(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'PURGE', 'Type a new method']);
   });
 
   it('Given the dropdown, when a method is chosen, then it is reported', () => {
     const { onChange } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'DELETE' }));
     expect(onChange).toHaveBeenCalledWith('DELETE');
   });
 
   it('Given "Type a new method", when a token is entered with Enter or Add, then it is remembered and selected', () => {
     const { onChange, onRemember } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Type a new method' }));
     const input = screen.getByRole('textbox', { name: 'New method' });
     fireEvent.change(input, { target: { value: 'PURGE' } });
@@ -135,7 +135,7 @@ describe('method selector', () => {
     expect(onRemember).toHaveBeenCalledWith('PURGE');
     expect(onChange).toHaveBeenCalledWith('PURGE');
     expect(screen.queryByRole('textbox', { name: 'New method' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Type a new method' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'New method' }), { target: { value: 'LINK' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
@@ -144,7 +144,7 @@ describe('method selector', () => {
 
   it('Given an invalid or empty method, when Add is chosen, then nothing is remembered and the problem is shown; Escape closes the field', () => {
     const { onRemember } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Type a new method' }));
     const input = screen.getByRole('textbox', { name: 'New method' });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
@@ -280,7 +280,7 @@ describe('request editor', () => {
   it('Given a new request, when shown, then it is Untitled Request with GET and an empty URL', () => {
     render(<Editor />);
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request name' }).value).toBe('Untitled Request');
-    expect(screen.getByRole('button', { name: 'HTTP method' }).textContent).toBe('GET');
+    expect(screen.getByRole('button', { name: /HTTP method/ }).textContent).toBe('GET');
     expect(url().value).toBe('');
   });
 
@@ -340,15 +340,15 @@ describe('request editor', () => {
   it('Given the method list, when a standard and a custom method are chosen, then the request uses them and a new one is remembered', () => {
     const spy = vi.fn();
     render(<Editor spy={spy} />);
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'PURGE' }));
-    expect(screen.getByRole('button', { name: 'HTTP method' }).textContent).toBe('PURGE');
-    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    expect(screen.getByRole('button', { name: /HTTP method/ }).textContent).toBe('PURGE');
+    fireEvent.click(screen.getByRole('button', { name: /HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Type a new method' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'New method' }), { target: { value: 'COPY' } });
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'New method' }), { key: 'Enter' });
     expect(spy).toHaveBeenCalledWith('COPY');
-    expect(screen.getByRole('button', { name: 'HTTP method' }).textContent).toBe('COPY');
+    expect(screen.getByRole('button', { name: /HTTP method/ }).textContent).toBe('COPY');
   });
 
   it('Given the name and the encode switch, when edited, then they change', () => {

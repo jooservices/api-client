@@ -1,4 +1,5 @@
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import { useI18n } from './i18n.js';
 
 export interface AppShellProps {
   readonly header: ReactNode;
@@ -76,6 +77,7 @@ export function AppShell({
   onResizeSidebar = () => undefined,
   onResizeRail = () => undefined,
 }: AppShellProps): ReactNode {
+  const { t } = useI18n();
   return (
     <div
       style={{
@@ -101,12 +103,15 @@ export function AppShell({
       >
         {header}
       </header>
-      <nav aria-label="Sidebar" style={{ gridArea: 'sidebar', background: 'var(--color-surface)', overflow: 'auto' }}>
+      <nav
+        aria-label={t('shell.sidebar')}
+        style={{ gridArea: 'sidebar', background: 'var(--color-surface)', overflow: 'auto', overflowWrap: 'anywhere' }}
+      >
         {sidebar}
       </nav>
       <div style={{ gridArea: 'split1', display: 'flex' }}>
         <Resizer
-          label="Resize the sidebar"
+          label={t('shell.resizeSidebar')}
           value={sidebarWidth}
           min={160}
           max={560}
@@ -119,7 +124,7 @@ export function AppShell({
       </main>
       <div style={{ gridArea: 'split2', display: 'flex' }}>
         <Resizer
-          label="Resize the right rail"
+          label={t('shell.resizeRail')}
           value={railWidth}
           min={40}
           max={320}
@@ -127,7 +132,10 @@ export function AppShell({
           direction={-1}
         />
       </div>
-      <aside aria-label="Right rail" style={{ gridArea: 'rail', background: 'var(--color-surface)', overflow: 'auto' }}>
+      <aside
+        aria-label={t('shell.rightRail')}
+        style={{ gridArea: 'rail', background: 'var(--color-surface)', overflow: 'auto', overflowWrap: 'anywhere' }}
+      >
         {rail}
       </aside>
       <footer

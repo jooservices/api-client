@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useCallback, useState, type ReactNode } from 'react';
 import type { CreateOutcome, ScopeChoice, Scopes, VariablesApi, Where } from './api.js';
 
@@ -22,15 +22,16 @@ interface DialogProps {
 
 /** Asks for the name, the value and the scope of a new variable. */
 function CreateVariableDialog({ initial, scopes, onCreate, onClose }: DialogProps): ReactNode {
+  const { t } = useI18n();
   const [name, setName] = useState(initial.name);
   const [value, setValue] = useState(initial.value);
   const [scope, setScope] = useState<ScopeChoice>(scopes.collection ? 'collection' : 'global');
   const [problem, setProblem] = useState<string | undefined>();
   const noScope = !scopes.global && !scopes.collection;
   return (
-    <Dialog title="Create variable" onEscape={onClose}>
+    <Dialog title={t('variables.createTitle')} onEscape={onClose}>
       <label>
-        Name
+        {t('variables.name')}
         <input
           value={name}
           onChange={(event) => {
@@ -39,7 +40,7 @@ function CreateVariableDialog({ initial, scopes, onCreate, onClose }: DialogProp
         />
       </label>
       <label>
-        Value
+        {t('variables.value')}
         <input
           value={value}
           onChange={(event) => {
@@ -48,7 +49,7 @@ function CreateVariableDialog({ initial, scopes, onCreate, onClose }: DialogProp
         />
       </label>
       <label>
-        Scope
+        {t('variables.scope')}
         <select
           value={scope}
           onChange={(event) => {
@@ -56,10 +57,10 @@ function CreateVariableDialog({ initial, scopes, onCreate, onClose }: DialogProp
           }}
         >
           <option value="collection" disabled={!scopes.collection}>
-            Collection
+            {t('variables.collection')}
           </option>
           <option value="global" disabled={!scopes.global}>
-            Global
+            {t('variables.global')}
           </option>
         </select>
       </label>
@@ -74,10 +75,10 @@ function CreateVariableDialog({ initial, scopes, onCreate, onClose }: DialogProp
           });
         }}
       >
-        Create
+        {t('action.create')}
       </button>
       <button type="button" data-autofocus onClick={onClose}>
-        Cancel
+        {t('action.cancel')}
       </button>
     </Dialog>
   );

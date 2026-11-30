@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useI18n } from './i18n.js';
 
 /** The hue (0 to 359) of a tag: the same text always gets the same colour, whatever its case. */
 export function tagHue(tag: string): number {
@@ -16,6 +17,7 @@ export interface TagChipProps {
 
 /** A coloured tag; the colour comes from the text of the tag. */
 export function TagChip({ tag, onRemove }: TagChipProps): ReactNode {
+  const { t } = useI18n();
   const hue = tagHue(tag);
   return (
     <span
@@ -35,7 +37,7 @@ export function TagChip({ tag, onRemove }: TagChipProps): ReactNode {
     >
       {tag}
       {onRemove === undefined ? null : (
-        <button type="button" aria-label={`Remove tag ${tag}`} onClick={onRemove}>
+        <button type="button" aria-label={t('tags.remove', { tag })} onClick={onRemove}>
           ×
         </button>
       )}

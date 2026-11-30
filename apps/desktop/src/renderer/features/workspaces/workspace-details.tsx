@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { Change, WorkspaceView } from './api.js';
 
@@ -21,12 +21,13 @@ function DeleteDialog({
   readonly onRemove: DetailsProps['onRemove'];
   readonly onClose: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   const [typed, setTyped] = useState('');
   return (
-    <Dialog title="Delete workspace" onEscape={onClose}>
-      <p>Type the name of the workspace to confirm: {name}</p>
+    <Dialog title={t('workspaces.deleteTitle')} onEscape={onClose}>
+      <p>{t('workspaces.deleteConfirm', { name })}</p>
       <label>
-        Workspace name
+        {t('workspaces.nameField')}
         <input
           value={typed}
           onChange={(event) => {
@@ -43,10 +44,10 @@ function DeleteDialog({
           });
         }}
       >
-        Delete workspace
+        {t('workspaces.deleteTitle')}
       </button>
       <button type="button" data-autofocus onClick={onClose}>
-        Cancel
+        {t('action.cancel')}
       </button>
     </Dialog>
   );
@@ -54,16 +55,17 @@ function DeleteDialog({
 
 /** Name, description, favourite and tags of the workspace, with duplicate and delete. */
 export function WorkspaceDetails({ workspace, message, onChange, onDuplicate, onRemove }: DetailsProps): ReactNode {
+  const { t } = useI18n();
   const [name, setName] = useState(workspace.name);
   const [description, setDescription] = useState(workspace.description);
   const [tags, setTags] = useState(workspace.tags.join(', '));
   const [deleting, setDeleting] = useState(false);
   return (
-    <section aria-label="Workspace details">
+    <section aria-label={t('workspaces.details')}>
       <h2>{workspace.name}</h2>
       {message === '' || deleting ? null : <p role="alert">{message}</p>}
       <label>
-        Workspace name
+        {t('workspaces.nameField')}
         <input
           value={name}
           onChange={(event) => {
@@ -77,10 +79,10 @@ export function WorkspaceDetails({ workspace, message, onChange, onDuplicate, on
           void onChange({ kind: 'rename', name });
         }}
       >
-        Rename
+        {t('action.rename')}
       </button>
       <label>
-        Description
+        {t('common.description')}
         <textarea
           value={description}
           onChange={(event) => {
@@ -94,7 +96,7 @@ export function WorkspaceDetails({ workspace, message, onChange, onDuplicate, on
           void onChange({ kind: 'description', description });
         }}
       >
-        Save description
+        {t('workspaces.saveDescription')}
       </button>
       <button
         type="button"
@@ -103,10 +105,10 @@ export function WorkspaceDetails({ workspace, message, onChange, onDuplicate, on
           void onChange({ kind: 'favourite', favourite: !workspace.favourite });
         }}
       >
-        Favourite
+        {t('workspaces.favourite')}
       </button>
       <label>
-        Tags (comma separated)
+        {t('workspaces.tagsComma')}
         <input
           value={tags}
           onChange={(event) => {
@@ -120,7 +122,7 @@ export function WorkspaceDetails({ workspace, message, onChange, onDuplicate, on
           void onChange({ kind: 'tags', tags: tags.split(',') });
         }}
       >
-        Save tags
+        {t('workspaces.saveTags')}
       </button>
       <button
         type="button"
@@ -128,7 +130,7 @@ export function WorkspaceDetails({ workspace, message, onChange, onDuplicate, on
           void onDuplicate();
         }}
       >
-        Duplicate
+        {t('action.duplicate')}
       </button>
       <button
         type="button"
@@ -136,7 +138,7 @@ export function WorkspaceDetails({ workspace, message, onChange, onDuplicate, on
           setDeleting(true);
         }}
       >
-        Delete
+        {t('action.delete')}
       </button>
       {deleting ? (
         <DeleteDialog

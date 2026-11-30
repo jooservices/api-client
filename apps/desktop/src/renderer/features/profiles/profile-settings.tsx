@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { SessionSnapshot } from '../start/api.js';
 import { DataSection } from './data-section.js';
@@ -21,6 +21,7 @@ export interface ProfileSettingsProps {
 
 /** The settings of the signed in profile: its fields, password, recovery key, export, deletion and sessions. */
 export function ProfileSettings({ profile, api, copy, onClose, onSnapshot, onGone }: ProfileSettingsProps): ReactNode {
+  const { t } = useI18n();
   const [recoveryKey, setRecoveryKey] = useState<string | undefined>(undefined);
   if (recoveryKey !== undefined) {
     return (
@@ -34,13 +35,13 @@ export function ProfileSettings({ profile, api, copy, onClose, onSnapshot, onGon
     );
   }
   return (
-    <Dialog title="Profile settings" onEscape={onClose}>
+    <Dialog title={t('profiles.settingsTitle')} onEscape={onClose}>
       <ProfileFieldsSection profile={profile} api={api} onSnapshot={onSnapshot} />
       <PasswordSection api={api} onRecoveryKey={setRecoveryKey} />
       <DataSection username={profile.username ?? ''} api={api} onDeleted={onGone} />
       <SessionsSection api={api} onSignedOut={onGone} />
       <button type="button" data-autofocus onClick={onClose}>
-        Close
+        {t('action.close')}
       </button>
     </Dialog>
   );

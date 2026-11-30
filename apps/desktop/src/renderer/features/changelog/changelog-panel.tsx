@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ChangelogApi, ChangelogEntryView } from './api.js';
 
@@ -14,8 +15,9 @@ export interface ChangelogPanelProps {
 const show = (value: unknown): string => (value === undefined ? '(none)' : JSON.stringify(value));
 
 function Diff({ entry }: { readonly entry: ChangelogEntryView }): ReactNode {
+  const { t } = useI18n();
   return (
-    <ul aria-label="Changes">
+    <ul aria-label={t('changelog.changes')}>
       {entry.changes.map((change) => (
         <li key={change.id}>
           {change.kind} {change.name}
@@ -43,11 +45,12 @@ function Entry({
   readonly newest: boolean;
   readonly onRevert: () => void;
 }): ReactNode {
+  const { t, formatDateTime } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <li>
       <div>
-        <time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time> · {entry.profileName}
+        <time dateTime={entry.at}>{formatDateTime(entry.at)}</time> · {entry.profileName}
       </div>
       <div>{entry.summary}</div>
       <button
@@ -57,10 +60,10 @@ function Entry({
           setOpen(!open);
         }}
       >
-        {open ? 'Hide changes' : 'Show changes'}
+        {open ? t('changelog.hideChanges') : t('changelog.showChanges')}
       </button>
       <button type="button" disabled={newest} onClick={onRevert}>
-        Revert to here
+        {t('changelog.revertToHere')}
       </button>
       {open ? <Diff entry={entry} /> : null}
     </li>
@@ -69,6 +72,7 @@ function Entry({
 
 /** The changelog of the selected collection in the right sidebar: each save with its time, profile and diff. */
 export function ChangelogPanel({ api, collectionId, refreshOn, onReverted }: ChangelogPanelProps): ReactNode {
+  const { t } = useI18n();
   const [loaded, setLoaded] = useState<readonly ChangelogEntryView[]>([]);
   const [message, setMessage] = useState('');
   const [version, setVersion] = useState(0);
@@ -101,11 +105,11 @@ export function ChangelogPanel({ api, collectionId, refreshOn, onReverted }: Cha
     setVersion((count) => count + 1);
   };
   return (
-    <section aria-label="Changelog">
-      <h2>Changelog</h2>
+    <section aria-label={t('changelog.title')}>
+      <h2>{t('changelog.title')}</h2>
       {message === '' ? null : <p role="alert">{message}</p>}
-      {collectionId === undefined ? <p>Select a collection to see its changelog.</p> : null}
-      {collectionId !== undefined && entries.length === 0 ? <p>No changes yet.</p> : null}
+      {collectionId === undefined ? <p>{t('changelog.selectCollection')}</p> : null}
+      {collectionId !== undefined && entries.length === 0 ? <p>{t('changelog.empty')}</p> : null}
       <ol>
         {entries.map((entry, index) => (
           <Entry

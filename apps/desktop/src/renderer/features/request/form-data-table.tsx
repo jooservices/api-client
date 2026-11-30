@@ -1,4 +1,5 @@
 import { BLANK_FIELD, fileName, type FormField } from '@api-client/requests';
+import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 
 export interface FormDataTableProps {
@@ -16,24 +17,25 @@ const isBlank = (field: FormField): boolean =>
  * type for the part, and a row that is always empty at the end.
  */
 export function FormDataTable({ fields, onChange, chooseFiles }: FormDataTableProps): ReactNode {
+  const { t } = useI18n();
   const view = [...fields, BLANK_FIELD];
   const update = (index: number, patch: Partial<FormField>): void => {
     const changed = view.map((field, position) => (position === index ? { ...field, ...patch } : field));
     onChange(changed.filter((field, position) => position < fields.length || !isBlank(field)));
   };
   return (
-    <table aria-label="Form data">
+    <table aria-label={t('formData.title')}>
       <thead>
         <tr>
           <th scope="col">
-            <span className="visually-hidden">Enabled</span>
+            <span className="visually-hidden">{t('table.enabled')}</span>
           </th>
-          <th scope="col">Key</th>
-          <th scope="col">Type</th>
-          <th scope="col">Value</th>
-          <th scope="col">Content-Type</th>
+          <th scope="col">{t('table.key')}</th>
+          <th scope="col">{t('formData.type')}</th>
+          <th scope="col">{t('table.value')}</th>
+          <th scope="col">{t('formData.contentType')}</th>
           <th scope="col">
-            <span className="visually-hidden">Actions</span>
+            <span className="visually-hidden">{t('table.actions')}</span>
           </th>
         </tr>
       </thead>
@@ -45,7 +47,7 @@ export function FormDataTable({ fields, onChange, chooseFiles }: FormDataTablePr
               <td>
                 <input
                   type="checkbox"
-                  aria-label={`Enable row ${row}`}
+                  aria-label={t('table.enableRow', { row })}
                   checked={field.enabled}
                   onChange={(event) => {
                     update(index, { enabled: event.target.checked });
@@ -54,8 +56,8 @@ export function FormDataTable({ fields, onChange, chooseFiles }: FormDataTablePr
               </td>
               <td>
                 <input
-                  aria-label={`Key ${row}`}
-                  placeholder="Key"
+                  aria-label={t('table.keyRow', { row })}
+                  placeholder={t('table.key')}
                   value={field.key}
                   onChange={(event) => {
                     update(index, { key: event.target.value });
@@ -64,21 +66,21 @@ export function FormDataTable({ fields, onChange, chooseFiles }: FormDataTablePr
               </td>
               <td>
                 <select
-                  aria-label={`Type ${row}`}
+                  aria-label={t('formData.typeRow', { row })}
                   value={field.kind}
                   onChange={(event) => {
                     update(index, { kind: event.target.value === 'file' ? 'file' : 'text' });
                   }}
                 >
-                  <option value="text">Text</option>
-                  <option value="file">File</option>
+                  <option value="text">{t('formData.text')}</option>
+                  <option value="file">{t('formData.file')}</option>
                 </select>
               </td>
               <td>
                 {field.kind === 'text' ? (
                   <input
-                    aria-label={`Value ${row}`}
-                    placeholder="Value"
+                    aria-label={t('table.valueRow', { row })}
+                    placeholder={t('table.value')}
                     value={field.value}
                     onChange={(event) => {
                       update(index, { value: event.target.value });
@@ -88,22 +90,22 @@ export function FormDataTable({ fields, onChange, chooseFiles }: FormDataTablePr
                   <>
                     <button
                       type="button"
-                      aria-label={`Select files ${row}`}
+                      aria-label={t('formData.selectFilesRow', { row })}
                       onClick={() => {
                         void chooseFiles(true).then((paths) => {
                           if (paths.length > 0) update(index, { files: [...field.files, ...paths] });
                         });
                       }}
                     >
-                      Select files
+                      {t('formData.selectFiles')}
                     </button>
-                    <ul aria-label={`Files ${row}`}>
+                    <ul aria-label={t('formData.filesRow', { row })}>
                       {field.files.map((path) => (
                         <li key={path} title={path}>
                           {fileName(path)}
                           <button
                             type="button"
-                            aria-label={`Remove ${fileName(path)}`}
+                            aria-label={t('formData.removeFile', { name: fileName(path) })}
                             onClick={() => {
                               update(index, { files: field.files.filter((candidate) => candidate !== path) });
                             }}
@@ -118,8 +120,8 @@ export function FormDataTable({ fields, onChange, chooseFiles }: FormDataTablePr
               </td>
               <td>
                 <input
-                  aria-label={`Content-Type ${row}`}
-                  placeholder="Auto"
+                  aria-label={t('formData.contentTypeRow', { row })}
+                  placeholder={t('common.auto')}
                   value={field.contentType}
                   onChange={(event) => {
                     update(index, { contentType: event.target.value });
@@ -130,7 +132,7 @@ export function FormDataTable({ fields, onChange, chooseFiles }: FormDataTablePr
                 {index < fields.length ? (
                   <button
                     type="button"
-                    aria-label={`Delete row ${row}`}
+                    aria-label={t('table.deleteRow', { row })}
                     onClick={() => {
                       onChange(fields.filter((_, position) => position !== index));
                     }}

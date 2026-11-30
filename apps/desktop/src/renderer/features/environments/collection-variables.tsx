@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import type { EnvironmentsApi, EnvironmentView, Pin, VariableRow } from './api.js';
 import { PinChanged } from './pin-context.js';
@@ -11,6 +12,7 @@ export interface CollectionVariablesProps {
 
 /** The Variables tab of a collection: its variables in the shared table and the environment pinned to it. */
 export function CollectionVariables({ api, workspaceId, collectionId }: CollectionVariablesProps): ReactNode {
+  const { t } = useI18n();
   const onPinChanged = useContext(PinChanged);
   const [environments, setEnvironments] = useState<readonly EnvironmentView[]>([]);
   const where = { scope: 'collection', workspaceId, elementId: collectionId } as const;
@@ -43,18 +45,18 @@ export function CollectionVariables({ api, workspaceId, collectionId }: Collecti
     const outcome = await api.table(where, action);
     if (outcome.ok) setVariables(outcome.variables);
   };
-  if (variables === undefined) return <p>Loading variables.</p>;
+  if (variables === undefined) return <p>{t('env.loadingVariables')}</p>;
   return (
     <div>
       <label>
-        Pinned environment
+        {t('env.pinnedEnvironment')}
         <select
           value={pin?.environmentId ?? ''}
           onChange={(event) => {
             void change(event.target.value === '' ? undefined : event.target.value, pin?.isDefault ?? false);
           }}
         >
-          <option value="">None</option>
+          <option value="">{t('common.none')}</option>
           {environments.map((environment) => (
             <option key={environment.id} value={environment.id}>
               {environment.name}
@@ -71,11 +73,11 @@ export function CollectionVariables({ api, workspaceId, collectionId }: Collecti
             void change(pin?.environmentId, event.target.checked);
           }}
         />
-        Show it by default when this collection is open
+        {t('env.pinDefault')}
       </label>
       <VariablesTable
         key={JSON.stringify(variables)}
-        label="Collection"
+        label={t('env.collectionLabel')}
         variables={variables}
         onSave={async (next) => {
           const outcome = await api.saveTable(where, next);

@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useI18n } from './i18n.js';
 import { Menu, MenuButton, type MenuItem } from './menu.js';
 
 export interface TabView {
@@ -24,15 +25,15 @@ export interface TabsProps {
 }
 
 const METHOD_COLORS: Readonly<Record<string, string>> = {
-  GET: '#2e8b57',
-  POST: '#b8860b',
-  PUT: '#1e6fd9',
-  PATCH: '#8a4bd6',
-  DELETE: '#c0392b',
+  GET: 'var(--color-method-get)',
+  POST: 'var(--color-method-post)',
+  PUT: 'var(--color-method-put)',
+  PATCH: 'var(--color-method-patch)',
+  DELETE: 'var(--color-method-delete)',
 };
 
 /** The colour of a method badge; the badge always carries the method as text too. */
-export const methodColor = (method: string): string => METHOD_COLORS[method] ?? '#5b6573';
+export const methodColor = (method: string): string => METHOD_COLORS[method] ?? 'var(--color-muted)';
 
 function Badge({ method }: { readonly method: string }): ReactNode {
   return (
@@ -43,10 +44,11 @@ function Badge({ method }: { readonly method: string }): ReactNode {
 }
 
 function Compact({ tabs, activeId, onSelect, onNew, overflowItems }: TabsProps): ReactNode {
+  const { t } = useI18n();
   return (
     <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
       <select
-        aria-label="Open tabs"
+        aria-label={t('tabs.openTabs')}
         value={activeId ?? ''}
         onChange={(event) => {
           onSelect(event.target.value);
@@ -55,14 +57,14 @@ function Compact({ tabs, activeId, onSelect, onNew, overflowItems }: TabsProps):
         {tabs.map((tab) => (
           <option key={tab.id} value={tab.id}>
             {tab.method} {tab.title}
-            {tab.dirty ? ' (unsaved)' : ''}
+            {tab.dirty ? t('tabs.unsavedSuffix') : ''}
           </option>
         ))}
       </select>
-      <button type="button" aria-label="New tab" onClick={onNew}>
+      <button type="button" aria-label={t('tabs.newTab')} onClick={onNew}>
         +
       </button>
-      <MenuButton label="Tab actions" items={overflowItems}>
+      <MenuButton label={t('tabs.actions')} items={overflowItems}>
         ⋯
       </MenuButton>
     </div>
@@ -71,6 +73,7 @@ function Compact({ tabs, activeId, onSelect, onNew, overflowItems }: TabsProps):
 
 /** The row of open tabs (WAI-ARIA tabs pattern) with drag to reorder, a context menu and an overflow menu. */
 export function Tabs(props: TabsProps): ReactNode {
+  const { t } = useI18n();
   const { tabs, activeId, compact, onSelect, onNew, onClose, onReorder, overflowItems, contextItems } = props;
   const [dragging, setDragging] = useState<string | undefined>(undefined);
   const [menuFor, setMenuFor] = useState<string | undefined>(undefined);
@@ -83,13 +86,12 @@ export function Tabs(props: TabsProps): ReactNode {
     const next = target === undefined ? undefined : tabs[target];
     if (next !== undefined) onSelect(next.id);
   };
+  const menuTab = menuFor === undefined ? undefined : tabs.find((tab) => tab.id === menuFor);
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', overflow: 'hidden' }}>
-      <div
-        role="tablist"
-        aria-label="Open requests"
-        style={{ display: 'flex', gap: 'var(--space-1)', overflow: 'hidden' }}
-      >
+    <div
+      style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', overflow: 'hidden', position: 'relative' }}
+    >
+      <div role="tablist" aria-label={t('tabs.openRequests')} style={{ display: 'contents' }}>
         {tabs.map((tab, index) => (
           <div
             key={tab.id}
@@ -109,7 +111,7 @@ export function Tabs(props: TabsProps): ReactNode {
               event.preventDefault();
               setMenuFor(tab.id);
             }}
-            style={{ display: 'flex', position: 'relative', fontStyle: tab.preview ? 'italic' : 'normal' }}
+            style={{ order: index * 2, display: 'flex', fontStyle: tab.preview ? 'italic' : 'normal' }}
           >
             <button
               type="button"
@@ -126,45 +128,51 @@ export function Tabs(props: TabsProps): ReactNode {
             >
               <Badge method={tab.method} /> {tab.title}
               {tab.dirty ? (
-                <span role="img" aria-label="Unsaved changes">
+                <span role="img" aria-label={t('tabs.unsaved')}>
                   {' '}
                   ●
                 </span>
               ) : null}
               {tab.conflict ? (
-                <span role="img" aria-label="Changed elsewhere">
+                <span role="img" aria-label={t('tabs.conflict')}>
                   {' '}
                   ⚠
                 </span>
               ) : null}
             </button>
-            <button
-              type="button"
-              aria-label={`Close ${tab.title}`}
-              onClick={() => {
-                onClose(tab.id);
-              }}
-            >
-              ×
-            </button>
-            {menuFor === tab.id ? (
-              <Menu
-                label={`${tab.title} actions`}
-                items={contextItems(tab.id)}
-                onClose={() => {
-                  setMenuFor(undefined);
-                }}
-              />
-            ) : null}
           </div>
         ))}
       </div>
-      <button type="button" aria-label="New tab" onClick={onNew}>
+      {tabs.map((tab, index) => (
+        <button
+          key={`close-${tab.id}`}
+          type="button"
+          aria-label={t('tabs.closeTab', { title: tab.title })}
+          style={{ order: index * 2 + 1 }}
+          onClick={() => {
+            onClose(tab.id);
+          }}
+        >
+          ×
+        </button>
+      ))}
+      <button type="button" aria-label={t('tabs.newTab')} style={{ order: tabs.length * 2 }} onClick={onNew}>
         +
       </button>
-      <MenuButton label="Tab actions" items={overflowItems}>
-        ⋯
-      </MenuButton>
+      <div style={{ order: tabs.length * 2 + 1 }}>
+        <MenuButton label={t('tabs.actions')} items={overflowItems}>
+          ⋯
+        </MenuButton>
+      </div>
+      {menuTab === undefined ? null : (
+        <Menu
+          label={t('tabs.tabMenu', { title: menuTab.title })}
+          items={contextItems(menuTab.id)}
+          onClose={() => {
+            setMenuFor(undefined);
+          }}
+        />
+      )}
     </div>
   );
 }

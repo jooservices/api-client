@@ -13,6 +13,7 @@ import {
   type SettingName,
   type SettingValues,
 } from '@api-client/requests';
+import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 
 type Edit = (change: DraftChange) => void;
@@ -234,26 +235,27 @@ function Control({
 
 /** The Settings tab: the 14 settings of the request with what they do, where the application settings hold a default. */
 export function SettingsPanel({ request, edit }: { readonly request: HttpRequest; readonly edit: Edit }): ReactNode {
+  const { t } = useI18n();
   return (
-    <div role="group" aria-label="Request settings">
+    <div role="group" aria-label={t('request.settingsGroup')}>
       {SETTING_DEFINITIONS.map((definition) => (
         <div key={definition.name} data-setting={definition.name}>
           <Control definition={definition} request={request} edit={edit} />
           <p>{definition.description}</p>
           {definition.hasGlobalDefault ? (
-            <button type="button" disabled title="Available with the application settings">
-              Default: Settings
+            <button type="button" disabled title={t('request.settingsGlobalHint')}>
+              {t('request.settingsDefault')}
             </button>
           ) : null}
           {isOverridden(request, definition.name) ? (
             <button
               type="button"
-              aria-label={`Reset ${definition.label} to the default`}
+              aria-label={t('request.settingsResetAria', { label: definition.label })}
               onClick={() => {
                 edit({ kind: 'resetSetting', name: definition.name });
               }}
             >
-              Reset
+              {t('request.settingsReset')}
             </button>
           ) : null}
         </div>

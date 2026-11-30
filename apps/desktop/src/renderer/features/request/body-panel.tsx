@@ -11,7 +11,7 @@ import {
   type Param,
   type RawLanguage,
 } from '@api-client/requests';
-import { CodeEditor } from '@api-client/ui';
+import { CodeEditor, useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import { FormDataTable } from './form-data-table.js';
 import { KeyValueTable } from './key-value-table.js';
@@ -24,8 +24,15 @@ export interface BodyPanelProps {
 
 /** The line under a JSON editor that says what is wrong and where. */
 function ProblemLine({ problem }: { readonly problem: JsonProblem | undefined }): ReactNode {
+  const { t, formatNumber } = useI18n();
   return problem === undefined ? null : (
-    <p role="alert">{`Line ${String(problem.line)}, column ${String(problem.column)}: ${problem.message}`}</p>
+    <p role="alert">
+      {t('body.problemLine', {
+        line: formatNumber(problem.line),
+        column: formatNumber(problem.column),
+        message: problem.message,
+      })}
+    </p>
   );
 }
 
@@ -36,14 +43,15 @@ function RawEditor({
   readonly body: Extract<Body, { mode: 'raw' }>;
   readonly onChange: (body: Body) => void;
 }): ReactNode {
+  const { t } = useI18n();
   const problem = bodyProblem(body);
   const isJson = body.language === 'json';
   return (
     <div>
       <label>
-        Language
+        {t('body.language')}
         <select
-          aria-label="Raw language"
+          aria-label={t('body.rawLanguage')}
           value={body.language}
           onChange={(event) => {
             onChange({ ...body, language: event.target.value as RawLanguage });
@@ -65,7 +73,7 @@ function RawEditor({
               onChange({ ...body, allowComments: event.target.checked });
             }}
           />
-          Allow comments
+          {t('body.allowComments')}
         </label>
       ) : null}
       <button
@@ -75,10 +83,10 @@ function RawEditor({
           onChange(beautifyBody(body));
         }}
       >
-        Beautify
+        {t('body.beautify')}
       </button>
       <CodeEditor
-        label="Raw body"
+        label={t('body.rawBody')}
         language={body.language}
         value={body.text}
         onChange={(text) => {
@@ -86,7 +94,7 @@ function RawEditor({
         }}
       />
       {isJson ? <ProblemLine problem={problem} /> : null}
-      {validationSkipped(body) ? <p role="status">The body is too long to be checked while you edit.</p> : null}
+      {validationSkipped(body) ? <p role="status">{t('body.validationSkipped')}</p> : null}
     </div>
   );
 }
@@ -98,20 +106,21 @@ function GraphqlEditor({
   readonly body: Extract<Body, { mode: 'graphql' }>;
   readonly onChange: (body: Body) => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
     <div>
-      <h3>Query</h3>
+      <h3>{t('body.graphqlQueryHeading')}</h3>
       <CodeEditor
-        label="GraphQL query"
+        label={t('body.graphqlQueryLabel')}
         language="text"
         value={body.query}
         onChange={(query) => {
           onChange({ ...body, query });
         }}
       />
-      <h3>Variables (JSON)</h3>
+      <h3>{t('body.graphqlVariablesHeading')}</h3>
       <CodeEditor
-        label="GraphQL variables"
+        label={t('body.graphqlVariablesLabel')}
         language="json"
         value={body.variables}
         onChange={(variables) => {
@@ -128,6 +137,7 @@ function BinaryPicker({
   onChange,
   chooseFiles,
 }: BodyPanelProps & { readonly body: Extract<Body, { mode: 'binary' }> }): ReactNode {
+  const { t } = useI18n();
   return (
     <div>
       <button
@@ -138,16 +148,16 @@ function BinaryPicker({
           });
         }}
       >
-        Select file
+        {t('body.selectFile')}
       </button>
       {body.path === '' ? (
-        <p>No file selected.</p>
+        <p>{t('body.noFileSelected')}</p>
       ) : (
         <p>
           <span title={body.path}>{fileName(body.path)}</span>
           <button
             type="button"
-            aria-label="Remove the file"
+            aria-label={t('body.removeFile')}
             onClick={() => {
               onChange({ ...body, path: '' });
             }}
@@ -161,9 +171,10 @@ function BinaryPicker({
 }
 
 function Content({ body, onChange, chooseFiles }: BodyPanelProps): ReactNode {
+  const { t } = useI18n();
   switch (body.mode) {
     case 'none':
-      return <p>This request does not have a body</p>;
+      return <p>{t('body.none')}</p>;
     case 'formData':
       return (
         <FormDataTable
@@ -177,7 +188,7 @@ function Content({ body, onChange, chooseFiles }: BodyPanelProps): ReactNode {
     case 'urlEncoded':
       return (
         <KeyValueTable
-          label="Form fields"
+          label={t('body.formFields')}
           rows={body.rows}
           onChange={(rows: readonly Param[]) => {
             onChange({ ...body, rows });
@@ -195,9 +206,10 @@ function Content({ body, onChange, chooseFiles }: BodyPanelProps): ReactNode {
 
 /** The Body tab: the mode selector and the editor of the chosen mode. */
 export function BodyPanel({ body, onChange, chooseFiles }: BodyPanelProps): ReactNode {
+  const { t } = useI18n();
   return (
     <div>
-      <div role="radiogroup" aria-label="Body type">
+      <div role="radiogroup" aria-label={t('body.type')}>
         {BODY_MODES.map((item) => (
           <label key={item.mode}>
             <input

@@ -8,7 +8,7 @@ import {
   withVerifyTls,
   type HttpRequest,
 } from '@api-client/requests';
-import { AppShell, Dialog, Tabs, type MenuItem, MenuButton } from '@api-client/ui';
+import { AppShell, Dialog, Tabs, useI18n, type MenuItem, MenuButton } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_WORKSPACE } from '../../shared/history-channels.js';
 import type { ConsoleApi } from '../features/console/api.js';
@@ -47,6 +47,7 @@ import { footerCommands, type FooterHandler } from './footer-commands.js';
 import { FooterItems, PaletteHost } from './footer-items.js';
 import { type ShortcutConfig } from './use-shortcuts.js';
 import { useWindowShortcuts } from './use-window-shortcuts.js';
+import { SavePrompt } from './save-prompt.js';
 import { HomeOr, useHome, type HomeSupport } from './use-home.js';
 
 export interface MainWindowProps {
@@ -125,7 +126,8 @@ function HistoryPane({
   readonly refreshKey: number;
   readonly onOpen: (entry: HistoryEntryView) => void;
 }): ReactNode {
-  if (api === undefined) return <p style={{ padding: 'var(--space-2)' }}>Nothing here yet.</p>;
+  const { t } = useI18n();
+  if (api === undefined) return <p style={{ padding: 'var(--space-2)' }}>{t('common.nothingHereYet')}</p>;
   return (
     <HistoryPanel api={api} workspaceId={workspaceId ?? DEFAULT_WORKSPACE} refreshKey={refreshKey} onOpen={onOpen} />
   );
@@ -145,6 +147,7 @@ function Sidebar({
   /** The Environments panel; without it the panel is empty. */
   readonly environments: ReactNode;
 }): ReactNode {
+  const { t } = useI18n();
   const [type, setType] = useState<string>(ELEMENT_TYPES[0]);
   const choose = (name: string): MenuItem => ({
     label: name,
@@ -154,22 +157,24 @@ function Sidebar({
   });
   return (
     <div>
-      <div role="tablist" aria-label="Element types" style={{ display: 'flex', flexWrap: 'wrap' }}>
-        {ELEMENT_TYPES.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            aria-selected={type === name}
-            onClick={() => {
-              setType(name);
-            }}
-          >
-            {name}
-          </button>
-        ))}
-        <MenuButton label="More element types" items={MORE_TYPES.map(choose)}>
-          More
+      <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+        <div role="tablist" aria-label={t('sidebar.elementTypes')} style={{ display: 'flex', flexWrap: 'wrap' }}>
+          {ELEMENT_TYPES.map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              aria-selected={type === name}
+              onClick={() => {
+                setType(name);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <MenuButton label={t('sidebar.moreTypes')} items={MORE_TYPES.map(choose)}>
+          {t('sidebar.more')}
         </MenuButton>
       </div>
       <div role="tabpanel" aria-label={type}>
@@ -180,7 +185,7 @@ function Sidebar({
         ) : type === 'Environments' && environments !== null ? (
           environments
         ) : elements.length === 0 ? (
-          <p style={{ padding: 'var(--space-2)' }}>Nothing here yet.</p>
+          <p style={{ padding: 'var(--space-2)' }}>{t('common.nothingHereYet')}</p>
         ) : (
           elements.map((element) => (
             <button
@@ -214,31 +219,32 @@ function Header({
   readonly onNew: () => void;
   readonly profileItems: readonly MenuItem[];
 }): ReactNode {
+  const { t } = useI18n();
   const later = (label: string): MenuItem => ({ label, disabled: true });
   return (
     <>
-      <button type="button" aria-label="Back" disabled>
+      <button type="button" aria-label={t('header.back')} disabled>
         ←
       </button>
-      <button type="button" aria-label="Forward" disabled>
+      <button type="button" aria-label={t('header.forward')} disabled>
         →
       </button>
       <button type="button" onClick={onHome}>
-        Home
+        {t('header.home')}
       </button>
       <button type="button" onClick={onNew}>
-        New
+        {t('header.new')}
       </button>
-      <button type="button" aria-label="Workspace switcher" disabled>
-        My Workspace
+      <button type="button" aria-label={t('header.workspaceSwitcher')} disabled>
+        {t('header.myWorkspace')}
       </button>
-      <input type="search" aria-label="Search" placeholder="Search" />
+      <input type="search" aria-label={t('header.search')} placeholder={t('header.search')} />
       {environment}
-      <MenuButton label="Profile menu" items={profileItems}>
-        Profile
+      <MenuButton label={t('header.profileMenu')} items={profileItems}>
+        {t('header.profile')}
       </MenuButton>
-      <MenuButton label="Settings menu" items={[later('Settings')]}>
-        Settings
+      <MenuButton label={t('header.settingsMenu')} items={[later(t('header.settings'))]}>
+        {t('header.settings')}
       </MenuButton>
       {chip}
       {banner}
@@ -253,40 +259,8 @@ function CloseQuestion({
   readonly title: string;
   readonly onAnswer: (a: store.CloseAnswer) => void;
 }): ReactNode {
-  return (
-    <Dialog
-      title={`Save changes to ${title}?`}
-      onEscape={() => {
-        onAnswer('cancel');
-      }}
-    >
-      <button
-        type="button"
-        onClick={() => {
-          onAnswer('save');
-        }}
-      >
-        Save
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onAnswer('discard');
-        }}
-      >
-        Don&apos;t save
-      </button>
-      <button
-        type="button"
-        data-autofocus
-        onClick={() => {
-          onAnswer('cancel');
-        }}
-      >
-        Cancel
-      </button>
-    </Dialog>
-  );
+  const { t } = useI18n();
+  return <SavePrompt title={t('tabs.saveChangesTitle', { title })} onAnswer={onAnswer} />;
 }
 
 function TabSearch({
@@ -298,19 +272,20 @@ function TabSearch({
   readonly onPick: (id: string) => void;
   readonly onClose: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   return (
-    <Dialog title="Search open tabs" onEscape={onClose}>
+    <Dialog title={t('tabs.searchTitle')} onEscape={onClose}>
       <input
         type="search"
-        aria-label="Search open tabs"
+        aria-label={t('tabs.searchTitle')}
         data-autofocus
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
         }}
       />
-      <ul aria-label="Matching tabs">
+      <ul aria-label={t('tabs.matchingTabs')}>
         {store.searchTabs(state, query).map((tab) => (
           <li key={tab.id}>
             <button
@@ -330,9 +305,10 @@ function TabSearch({
 }
 
 function Conflict({ onChoose }: { readonly onChoose: (choice: store.ConflictChoice | 'compare') => void }): ReactNode {
+  const { t } = useI18n();
   return (
-    <section aria-label="Conflict">
-      <span>This request was changed elsewhere.</span>
+    <section aria-label={t('tabs.conflictLabel')}>
+      <span>{t('tabs.conflictMessage')}</span>
       {(
         [
           ['Keep mine', 'keepMine'],
@@ -368,10 +344,11 @@ function RequestToolbar({
   readonly onSave: () => void;
   readonly onSaveAs: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <div role="toolbar" aria-label="Request actions">
+    <div role="toolbar" aria-label={t('request.actions')}>
       {path.length === 0 ? null : (
-        <nav aria-label="Request path">
+        <nav aria-label={t('request.path')}>
           {path.map((name, index) => (
             <span key={`${name}-${String(index)}`}>
               {index === 0 ? '' : ' / '}
@@ -381,10 +358,10 @@ function RequestToolbar({
         </nav>
       )}
       <button type="button" onClick={onSave}>
-        Save
+        {t('action.save')}
       </button>
       <button type="button" onClick={onSaveAs}>
-        Save As
+        {t('action.saveAs')}
       </button>
       <label>
         <input
@@ -394,7 +371,7 @@ function RequestToolbar({
             onAutosave(event.target.checked);
           }}
         />
-        Autosave
+        {t('request.autosave')}
       </label>
     </div>
   );
@@ -663,6 +640,7 @@ export function MainWindow({
   initialLayout,
   onLayoutChange,
 }: MainWindowProps): ReactNode {
+  const { t } = useI18n();
   const [initial] = useState(() => startWindow(initialLayout));
   const [state, setState] = useState<store.TabState>(initial.tabs);
   const [sizes, setSizes] = useState<LayoutSizes>(defaultSizes);
@@ -899,7 +877,7 @@ export function MainWindow({
               <button
                 type="button"
                 aria-pressed={sidebarVisible}
-                aria-label="Toggle the sidebar"
+                aria-label={t('footer.toggleSidebar')}
                 onClick={() => {
                   setSidebarVisible(!sidebarVisible);
                 }}

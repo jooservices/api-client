@@ -32,10 +32,10 @@ test('Given a response, when the status, time, size and network are hovered, the
     await expect(status).toBeVisible();
     await expect(status).toHaveAttribute('title', /succeeded/);
     await expect(status).toHaveAttribute('data-status-class', 'success');
-    await page.getByLabel('Time', { exact: true }).hover();
+    await page.getByLabel(/^Time:/).hover();
     await expect(page.getByLabel('Time details')).toContainText('Total');
     await expect(page.getByLabel('Time details').getByRole('img', { name: 'Time by phase' })).toBeVisible();
-    await page.getByLabel('Size', { exact: true }).hover();
+    await page.getByLabel(/^Size:/).hover();
     await expect(page.getByLabel('Size details')).toContainText('Headers');
     await expect(page.getByLabel('Size details')).toContainText('Body (uncompressed)');
     await page.getByLabel('Network', { exact: true }).hover();

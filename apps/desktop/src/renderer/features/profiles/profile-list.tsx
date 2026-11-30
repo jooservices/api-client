@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { ProfileSummary } from './api.js';
 
@@ -18,7 +19,7 @@ function Avatar({ profile }: { readonly profile: ProfileSummary }): ReactNode {
         display: 'inline-grid',
         placeItems: 'center',
         background: 'var(--color-accent)',
-        color: '#fff',
+        color: 'var(--color-on-accent)',
       }}
     >
       {profile.name.charAt(0).toUpperCase()}
@@ -28,9 +29,10 @@ function Avatar({ profile }: { readonly profile: ProfileSummary }): ReactNode {
 
 /** The local profiles with avatar and display name; one radio is selected. */
 export function ProfileList({ profiles, selected, onSelect }: ProfileListProps): ReactNode {
+  const { t } = useI18n();
   if (profiles.length === 0) return null;
   return (
-    <div role="radiogroup" aria-label="Profiles" style={{ display: 'grid', gap: 'var(--space-2)' }}>
+    <div role="radiogroup" aria-label={t('profiles.listLabel')} style={{ display: 'grid', gap: 'var(--space-2)' }}>
       {profiles.map((profile) => (
         <label key={profile.id} style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
           <input

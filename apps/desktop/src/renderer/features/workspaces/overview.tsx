@@ -1,4 +1,4 @@
-import { Markdown } from '@api-client/ui';
+import { Markdown, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { OverviewView, WorkspaceView } from './api.js';
 
@@ -22,6 +22,7 @@ function Transfer({
   readonly selected: readonly string[];
   readonly onTransfer: OverviewProps['onTransfer'];
 }): ReactNode {
+  const { t } = useI18n();
   const [target, setTarget] = useState('');
   const to = target === '' ? others[0].id : target;
   const disabled = selected.length === 0;
@@ -29,9 +30,9 @@ function Transfer({
     void onTransfer(action, selected, to);
   };
   return (
-    <div role="group" aria-label="Move or copy elements">
+    <div role="group" aria-label={t('workspaces.transferGroup')}>
       <label>
-        Target workspace
+        {t('workspaces.targetWorkspace')}
         <select
           value={to}
           onChange={(event) => {
@@ -52,7 +53,7 @@ function Transfer({
           send('move');
         }}
       >
-        Move selected
+        {t('workspaces.moveSelected')}
       </button>
       <button
         type="button"
@@ -61,7 +62,7 @@ function Transfer({
           send('copy');
         }}
       >
-        Copy selected
+        {t('workspaces.copySelected')}
       </button>
     </div>
   );
@@ -69,22 +70,23 @@ function Transfer({
 
 /** The overview of a workspace: description, pinned readme, element counts and elements, and recent activity. */
 export function Overview({ overview, others, onTransfer }: OverviewProps): ReactNode {
+  const { t } = useI18n();
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [first, ...rest] = others;
   const toggle = (id: string): void => {
     setSelected(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id]);
   };
   return (
-    <section aria-label="Workspace overview">
+    <section aria-label={t('workspaces.overview')}>
       <p>{overview.workspace.description}</p>
-      <p aria-label="Element counts">{countText(overview.counts)}</p>
+      <p aria-label={t('workspaces.elementCounts')}>{countText(overview.counts)}</p>
       {overview.readme === undefined ? null : (
-        <article aria-label="Pinned document">
+        <article aria-label={t('workspaces.pinnedDoc')}>
           <h3>{overview.readme.title}</h3>
           <Markdown source={overview.readme.body} />
         </article>
       )}
-      <ul aria-label="Elements">
+      <ul aria-label={t('workspaces.elements')}>
         {overview.elements.map((element) => (
           <li key={element.id}>
             <label>
@@ -103,7 +105,7 @@ export function Overview({ overview, others, onTransfer }: OverviewProps): React
       {overview.elements.length > 0 && first !== undefined ? (
         <Transfer others={[first, ...rest]} selected={selected} onTransfer={onTransfer} />
       ) : null}
-      <ul aria-label="Recent activity">
+      <ul aria-label={t('workspaces.recentActivity')}>
         {overview.activity.map((entry, index) => (
           <li key={`${entry.at}-${String(index)}`}>{entry.text}</li>
         ))}

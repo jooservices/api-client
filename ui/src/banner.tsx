@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useI18n } from './i18n.js';
 
 export interface GuestBannerProps {
   readonly onSignIn: () => void;
@@ -8,9 +9,10 @@ export interface GuestBannerProps {
 
 /** The banner of a guest session; collapsing it hides it until the next start. */
 export function GuestBanner({ onSignIn, onCreateProfile, onCollapse }: GuestBannerProps): ReactNode {
+  const { t } = useI18n();
   return (
     <section
-      aria-label="Guest session"
+      aria-label={t('guest.banner.label')}
       style={{
         display: 'flex',
         gap: 'var(--space-3)',
@@ -19,14 +21,14 @@ export function GuestBanner({ onSignIn, onCreateProfile, onCollapse }: GuestBann
         background: 'var(--color-surface)',
       }}
     >
-      <span>You are using API Client as a guest. Your work is deleted when this session ends.</span>
+      <span>{t('guest.banner.message')}</span>
       <button type="button" onClick={onSignIn}>
-        Sign in
+        {t('action.signIn')}
       </button>
       <button type="button" onClick={onCreateProfile}>
-        Create profile
+        {t('action.createProfile')}
       </button>
-      <button type="button" aria-label="Hide the guest banner" onClick={onCollapse}>
+      <button type="button" aria-label={t('guest.banner.hide')} onClick={onCollapse}>
         ×
       </button>
     </section>

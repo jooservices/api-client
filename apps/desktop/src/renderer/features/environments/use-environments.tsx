@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import type { FooterHandler } from '../../shell/footer-commands.js';
 import type { ChangeOutcome, EnvironmentsApi, EnvironmentView, Pin, VariableRow } from './api.js';
@@ -66,13 +67,14 @@ const frameOf = (color: string | undefined, guarded: boolean): EnvironmentFrame 
 
 /** The bar over the window while a protected environment is active. */
 function ProtectedBar({ name }: { readonly name: string }): ReactNode {
+  const { t } = useI18n();
   return (
     <div
       role="status"
-      aria-label="Protected environment"
+      aria-label={t('env.protectedBarAria')}
       style={{ background: PROTECTED_COLOR, color: '#ffffff', padding: '2px var(--space-4)', fontWeight: 600 }}
     >
-      Protected environment: {name}. Requests that write data ask before they are sent.
+      {t('env.protectedBarText', { name })}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { headerExplanation, headersAsText } from '@api-client/execution';
 import { cookiesOfResponse, type ResponseCookie } from '@api-client/network';
+import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 
 interface HeaderRow {
@@ -9,25 +10,26 @@ interface HeaderRow {
 
 /** The headers of the response as a key/value table; each name explains itself on hover. */
 export function HeadersTab({ headers }: { readonly headers: readonly HeaderRow[] }): ReactNode {
-  if (headers.length === 0) return <p aria-live="polite">No Headers Available</p>;
+  const { t, formatNumber } = useI18n();
+  if (headers.length === 0) return <p aria-live="polite">{t('response.noHeaders')}</p>;
   return (
     <div>
       <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
-        <span>{String(headers.length)} headers</span>
+        <span>{t('response.headersCount', { count: formatNumber(headers.length) })}</span>
         <button
           type="button"
           onClick={() => {
             void navigator.clipboard.writeText(headersAsText(headers));
           }}
         >
-          Copy all
+          {t('response.copyAll')}
         </button>
       </div>
-      <table aria-label="Response headers">
+      <table aria-label={t('examples.responseHeaders')}>
         <thead>
           <tr>
-            <th scope="col">Key</th>
-            <th scope="col">Value</th>
+            <th scope="col">{t('table.key')}</th>
+            <th scope="col">{t('table.value')}</th>
           </tr>
         </thead>
         <tbody>
@@ -84,12 +86,13 @@ export function CookiesTab({
   readonly requestUrl: string;
   readonly now: Date;
 }): ReactNode {
+  const { t, formatNumber } = useI18n();
   const cookies = cookiesOfResponse(headers, cookieDefaults(requestUrl), now);
-  if (cookies.length === 0) return <p aria-live="polite">No Cookies</p>;
+  if (cookies.length === 0) return <p aria-live="polite">{t('response.noCookies')}</p>;
   return (
     <div>
-      <span>{String(cookies.length)} cookies</span>
-      <table aria-label="Response cookies">
+      <span>{t('response.cookiesCount', { count: formatNumber(cookies.length) })}</span>
+      <table aria-label={t('response.cookiesTable')}>
         <thead>
           <tr>
             {['Name', 'Value', 'Domain', 'Path', 'Expires', 'HttpOnly', 'Secure', 'SameSite'].map((title) => (

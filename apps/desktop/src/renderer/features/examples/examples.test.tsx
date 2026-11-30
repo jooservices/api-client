@@ -225,7 +225,7 @@ describe('the examples panel', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Edit example' });
     const headers = within(screen.getByRole('region', { name: 'Response headers' }));
     fireEvent.click(headers.getByRole('checkbox', { name: 'Enable row 1' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'POST' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save example' }));
     await waitFor(() => {
@@ -240,7 +240,7 @@ describe('the examples panel', () => {
     renderPanel(memory([example('e1')]), undefined, (method) => remembered.push(method));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Created' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit example' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /HTTP method/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Type a new method' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'New method' }), { target: { value: 'PURGE' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));

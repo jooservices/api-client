@@ -33,7 +33,7 @@ describe('ResponseSummary', () => {
 
   it('Given the time details, when opened, then the phases and the total are listed with a graph', () => {
     render(<ResponseSummary response={response()} />);
-    fireEvent.click(screen.getByLabelText('Time'));
+    fireEvent.click(screen.getByLabelText(/^Time:/));
     const details = screen.getByLabelText('Time details');
     expect(details.textContent).toContain('DNS lookup5 ms');
     expect(details.textContent).toContain('TLS handshake28 ms');
@@ -43,7 +43,7 @@ describe('ResponseSummary', () => {
 
   it('Given the size details, when opened, then headers, body and compression are split', () => {
     render(<ResponseSummary response={response({ headers: [{ name: 'Content-Encoding', value: 'gzip' }] })} />);
-    fireEvent.click(screen.getByLabelText('Size'));
+    fireEvent.click(screen.getByLabelText(/^Size:/));
     const details = screen.getByLabelText('Size details');
     expect(details.textContent).toContain('Body (as received)2.00 KB');
     expect(details.textContent).toContain('Body (uncompressed)');
@@ -249,7 +249,7 @@ describe('FindBar', () => {
   it('Given more matches than the list holds, when counted, then the count shows a plus', () => {
     render(<FindBar text={'a'.repeat(10_050)} onReveal={() => undefined} />);
     fireEvent.change(screen.getByLabelText('Find'), { target: { value: 'a' } });
-    expect(screen.getByLabelText('Search in the body').querySelector('[aria-live]')?.textContent).toBe('1 of 10000+');
+    expect(screen.getByLabelText('Search in the body').querySelector('[aria-live]')?.textContent).toBe('1 of 10,000+');
   });
 });
 

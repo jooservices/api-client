@@ -1,6 +1,7 @@
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
+import { noLiteralJsxStringRule } from './tools/eslint-jsx-literals.mjs';
 
 const TS = ['**/*.ts', '**/*.tsx'];
 const SUPPRESSION = /eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|NOSONAR/;
@@ -44,7 +45,9 @@ export default tseslint.config(
     files: TS,
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     linterOptions: { reportUnusedDisableDirectives: 'off' },
-    plugins: { local: noSuppressionComments },
+    plugins: {
+      local: { rules: { ...noSuppressionComments.rules, 'no-literal-jsx-string': noLiteralJsxStringRule } },
+    },
     rules: {
       complexity: ['error', 10],
       'local/no-suppression-comments': 'error',
@@ -57,6 +60,13 @@ export default tseslint.config(
       'max-lines': ['warn', 400],
       'max-lines-per-function': ['warn', 80],
       'max-params': ['warn', 4],
+    },
+  },
+  {
+    files: ['apps/**/*.tsx', 'ui/**/*.tsx'],
+    ignores: ['**/*.test.tsx', '**/test-support/**'],
+    rules: {
+      'local/no-literal-jsx-string': 'error',
     },
   },
 );

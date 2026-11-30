@@ -1,4 +1,4 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import { Field } from './field.js';
 import type { ImportFailure, ManageApi } from './manage-api.js';
@@ -18,11 +18,12 @@ export interface ImportProfileDialogProps {
 
 /** Recreates a profile from an exported archive file and the password of that profile. */
 export function ImportProfileDialog({ api, onImported, onCancel }: ImportProfileDialogProps): ReactNode {
+  const { t } = useI18n();
   const [archive, setArchive] = useState<string | undefined>(undefined);
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   return (
-    <Dialog title="Import a profile" onEscape={onCancel}>
+    <Dialog title={t('profiles.importTitle')} onEscape={onCancel}>
       <form
         style={{ display: 'grid', gap: 'var(--space-2)' }}
         onSubmit={(event) => {
@@ -34,7 +35,7 @@ export function ImportProfileDialog({ api, onImported, onCancel }: ImportProfile
           });
         }}
       >
-        <label htmlFor="import-file">Archive file</label>
+        <label htmlFor="import-file">{t('profiles.archiveFile')}</label>
         <input
           id="import-file"
           type="file"
@@ -46,17 +47,17 @@ export function ImportProfileDialog({ api, onImported, onCancel }: ImportProfile
         <Field
           id="import-password"
           type="password"
-          label="Password of the profile"
+          label={t('profiles.importArchivePassword')}
           value={password}
           error={undefined}
           onChange={setPassword}
         />
         {message === '' ? null : <span role="alert">{message}</span>}
         <button type="submit" disabled={archive === undefined}>
-          Import
+          {t('action.import')}
         </button>
         <button type="button" data-autofocus onClick={onCancel}>
-          Cancel
+          {t('action.cancel')}
         </button>
       </form>
     </Dialog>

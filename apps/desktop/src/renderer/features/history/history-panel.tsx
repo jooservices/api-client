@@ -1,4 +1,4 @@
-import { Dialog, VirtualList } from '@api-client/ui';
+import { Dialog, VirtualList, useI18n } from '@api-client/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { HistoryApi, HistoryEntryView, HistorySettingsView } from './api.js';
 import { CompareDialog } from './compare-dialog.js';
@@ -46,27 +46,28 @@ function Filters({
   readonly form: FilterForm;
   readonly onChange: (form: FilterForm) => void;
 }): ReactNode {
+  const { t } = useI18n();
   const set = (change: Partial<FilterForm>): void => {
     onChange({ ...form, ...change });
   };
   return (
     <form
-      aria-label="History filters"
+      aria-label={t('history.filters')}
       onSubmit={(event) => {
         event.preventDefault();
       }}
     >
       <input
         type="search"
-        aria-label="Filter history"
-        placeholder="Filter by URL"
+        aria-label={t('history.filterAria')}
+        placeholder={t('history.filterPlaceholder')}
         value={form.text}
         onChange={(event) => {
           set({ text: event.target.value });
         }}
       />
       <Select
-        label="Method"
+        label={t('history.method')}
         value={form.method}
         options={METHODS}
         onChange={(method) => {
@@ -74,7 +75,7 @@ function Filters({
         }}
       />
       <Select
-        label="Status"
+        label={t('common.status')}
         value={form.statusClass}
         options={STATUS_CLASSES}
         onChange={(statusClass) => {
@@ -82,7 +83,7 @@ function Filters({
         }}
       />
       <Select
-        label="Protocol"
+        label={t('history.protocol')}
         value={form.protocol}
         options={['http']}
         onChange={(protocol) => {
@@ -91,7 +92,7 @@ function Filters({
       />
       <input
         type="date"
-        aria-label="From date"
+        aria-label={t('history.fromDate')}
         value={form.from}
         onChange={(event) => {
           set({ from: event.target.value });
@@ -99,7 +100,7 @@ function Filters({
       />
       <input
         type="date"
-        aria-label="To date"
+        aria-label={t('history.toDate')}
         value={form.to}
         onChange={(event) => {
           set({ to: event.target.value });
@@ -112,7 +113,7 @@ function Filters({
             onChange(EMPTY_FILTER);
           }}
         >
-          Reset filters
+          {t('history.resetFilters')}
         </button>
       ) : null}
     </form>
@@ -128,13 +129,14 @@ function Toolbar({
   readonly actions: HistoryActions;
   readonly onSettings: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <div role="toolbar" aria-label="History actions">
+    <div role="toolbar" aria-label={t('history.actions')}>
       <button type="button" disabled={state.selected.size === 0} onClick={actions.removeSelected}>
-        Delete selected
+        {t('history.deleteSelected')}
       </button>
       <button type="button" disabled={state.selected.size !== 2} onClick={actions.compare}>
-        Compare
+        {t('history.compare')}
       </button>
       <button
         type="button"
@@ -143,26 +145,27 @@ function Toolbar({
           actions.askClear(true);
         }}
       >
-        Clear all
+        {t('history.clearAll')}
       </button>
       <button type="button" onClick={onSettings}>
-        Settings
+        {t('header.settings')}
       </button>
     </div>
   );
 }
 
 function ClearDialog({ actions }: { readonly actions: HistoryActions }): ReactNode {
+  const { t } = useI18n();
   return (
     <Dialog
-      title="Clear all history?"
+      title={t('history.clearTitle')}
       onEscape={() => {
         actions.askClear(false);
       }}
     >
-      <p>Every request of this workspace is removed from the history. This cannot be undone.</p>
+      <p>{t('history.clearMessage')}</p>
       <button type="button" onClick={actions.clear}>
-        Clear all
+        {t('history.clearAll')}
       </button>
       <button
         type="button"
@@ -171,7 +174,7 @@ function ClearDialog({ actions }: { readonly actions: HistoryActions }): ReactNo
           actions.askClear(false);
         }}
       >
-        Cancel
+        {t('action.cancel')}
       </button>
     </Dialog>
   );
@@ -190,6 +193,7 @@ export function HistoryPanel({
   readonly refreshKey: number;
   readonly onOpen: (entry: HistoryEntryView) => void;
 }): ReactNode {
+  const { t } = useI18n();
   const [state, actions] = useHistory(api, workspaceId, refreshKey);
   const [settings, setSettings] = useState<HistorySettingsView | undefined>(undefined);
   const [editing, setEditing] = useState(false);
@@ -198,7 +202,7 @@ export function HistoryPanel({
   }, [api, editing]);
   const rows = useMemo(() => toRows(state.entries, new Date()), [state.entries]);
   return (
-    <section aria-label="History">
+    <section aria-label={t('history.title')}>
       <Filters form={state.form} onChange={actions.setForm} />
       <Toolbar
         state={state}
@@ -218,11 +222,11 @@ export function HistoryPanel({
       ) : null}
       {state.entries.length === 0 ? (
         <p style={{ padding: 'var(--space-2)' }}>
-          {isFiltering(state.form) ? 'No request matches the filters.' : 'No requests sent yet.'}
+          {isFiltering(state.form) ? t('history.noMatches') : t('history.empty')}
         </p>
       ) : (
         <VirtualList
-          label="History entries"
+          label={t('history.entriesLabel')}
           role="list"
           items={rows}
           rowHeight={ROW_HEIGHT}
@@ -238,7 +242,7 @@ export function HistoryPanel({
       )}
       {state.hasMore ? (
         <button type="button" onClick={actions.more}>
-          Show more
+          {t('history.showMore')}
         </button>
       ) : null}
       {state.confirmingClear ? <ClearDialog actions={actions} /> : null}

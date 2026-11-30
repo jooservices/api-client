@@ -1,4 +1,4 @@
-import { Markdown } from '@api-client/ui';
+import { Markdown, useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 
 export interface RequestInfo {
@@ -14,20 +14,19 @@ export interface RequestDetailsProps {
   readonly onDescription: (text: string) => void;
 }
 
-const when = (iso: string): string => new Date(iso).toLocaleString();
-
 /** The documentation pane (Markdown) and the information of a saved request. */
 export function RequestDetails({ description, info, onDescription }: RequestDetailsProps): ReactNode {
+  const { t, formatDateTime } = useI18n();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(description);
   return (
-    <section aria-label="Request details">
+    <section aria-label={t('requestDetails.title')}>
       <details>
-        <summary>Documentation</summary>
+        <summary>{t('requestDetails.documentation')}</summary>
         {editing ? (
           <>
             <textarea
-              aria-label="Documentation text"
+              aria-label={t('requestDetails.documentationText')}
               value={draft}
               onChange={(event) => {
                 setDraft(event.target.value);
@@ -40,12 +39,12 @@ export function RequestDetails({ description, info, onDescription }: RequestDeta
                 setEditing(false);
               }}
             >
-              Save documentation
+              {t('requestDetails.saveDocumentation')}
             </button>
           </>
         ) : (
           <>
-            {description === '' ? <p>No documentation yet.</p> : <Markdown source={description} />}
+            {description === '' ? <p>{t('requestDetails.noDocumentation')}</p> : <Markdown source={description} />}
             <button
               type="button"
               onClick={() => {
@@ -53,22 +52,22 @@ export function RequestDetails({ description, info, onDescription }: RequestDeta
                 setEditing(true);
               }}
             >
-              Edit documentation
+              {t('requestDetails.editDocumentation')}
             </button>
           </>
         )}
       </details>
       <details>
-        <summary>Info</summary>
+        <summary>{t('requestDetails.info')}</summary>
         <dl>
-          <dt>ID</dt>
+          <dt>{t('common.id')}</dt>
           <dd>{info.id}</dd>
-          <dt>Created</dt>
-          <dd>{when(info.createdAt)}</dd>
-          <dt>Last modified</dt>
-          <dd>{when(info.modifiedAt)}</dd>
-          <dt>Created by</dt>
-          <dd>{info.createdBy === undefined || info.createdBy === '' ? 'Unknown' : info.createdBy}</dd>
+          <dt>{t('common.created')}</dt>
+          <dd>{formatDateTime(info.createdAt)}</dd>
+          <dt>{t('requestDetails.lastModified')}</dt>
+          <dd>{formatDateTime(info.modifiedAt)}</dd>
+          <dt>{t('requestDetails.createdBy')}</dt>
+          <dd>{info.createdBy === undefined || info.createdBy === '' ? t('common.unknown') : info.createdBy}</dd>
         </dl>
       </details>
     </section>

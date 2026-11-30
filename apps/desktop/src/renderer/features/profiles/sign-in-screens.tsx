@@ -1,3 +1,4 @@
+import { useI18n } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ResetOutcome, SignInRefusal } from '../start/api.js';
 import { Field } from './field.js';
@@ -48,6 +49,7 @@ interface PasswordFormProps {
 }
 
 function PasswordForm({ title, profile, submitLabel, failure, onSubmit, children }: PasswordFormProps): ReactNode {
+  const { t } = useI18n();
   const [password, setPassword] = useState('');
   const remaining = useCountdown(failure);
   const message = failureMessage(failure, remaining);
@@ -65,7 +67,7 @@ function PasswordForm({ title, profile, submitLabel, failure, onSubmit, children
       >
         <Field
           id="sign-in-password"
-          label="Password"
+          label={t('profiles.password')}
           type="password"
           value={password}
           error={message}
@@ -90,13 +92,14 @@ export function SignInScreen(props: {
   readonly onUseRecoveryKey: () => void;
   readonly onBack: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <PasswordForm title="Sign in" submitLabel="Sign in" {...props}>
+    <PasswordForm title={t('action.signIn')} submitLabel={t('action.signIn')} {...props}>
       <button type="button" onClick={props.onUseRecoveryKey}>
-        Use recovery key
+        {t('profiles.useRecoveryKey')}
       </button>
       <button type="button" onClick={props.onBack}>
-        Back
+        {t('action.back')}
       </button>
     </PasswordForm>
   );
@@ -109,10 +112,11 @@ export function SavePasswordScreen(props: {
   readonly onSubmit: (password: string) => void;
   readonly onBack: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <PasswordForm title="Save the guest session" submitLabel="Continue" {...props}>
+    <PasswordForm title={t('saveSession.title')} submitLabel={t('action.continue')} {...props}>
       <button type="button" onClick={props.onBack}>
-        Back
+        {t('action.back')}
       </button>
     </PasswordForm>
   );
@@ -125,16 +129,17 @@ export function LockScreen(props: {
   readonly onSubmit: (password: string) => void;
   readonly onSignOut: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Locked"
+      aria-label={t('profiles.locked')}
       style={{ position: 'fixed', inset: 0, background: 'var(--color-bg)' }}
     >
-      <PasswordForm title="Locked" submitLabel="Unlock" {...props}>
+      <PasswordForm title={t('profiles.locked')} submitLabel={t('profiles.unlock')} {...props}>
         <button type="button" onClick={props.onSignOut}>
-          Sign out
+          {t('profiles.signOut')}
         </button>
       </PasswordForm>
     </div>
@@ -153,6 +158,7 @@ export function RecoveryResetScreen(props: {
   readonly onSubmit: (recoveryKey: string, newPassword: string) => void;
   readonly onBack: () => void;
 }): ReactNode {
+  const { t } = useI18n();
   const [recoveryKey, setRecoveryKey] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -163,7 +169,7 @@ export function RecoveryResetScreen(props: {
   const mismatch = confirmation !== '' && confirmation !== password ? 'Passwords do not match.' : undefined;
   return (
     <main aria-labelledby="reset-title" style={{ maxWidth: 480, margin: '8vh auto' }}>
-      <h1 id="reset-title">Use recovery key</h1>
+      <h1 id="reset-title">{t('profiles.useRecoveryKey')}</h1>
       <p>{props.profile.name}</p>
       <form
         style={{ display: 'grid', gap: 'var(--space-3)' }}
@@ -172,10 +178,16 @@ export function RecoveryResetScreen(props: {
           props.onSubmit(recoveryKey, password);
         }}
       >
-        <Field id="recovery-key" label="Recovery key" value={recoveryKey} error={keyError} onChange={setRecoveryKey} />
+        <Field
+          id="recovery-key"
+          label={t('profiles.recoveryKey')}
+          value={recoveryKey}
+          error={keyError}
+          onChange={setRecoveryKey}
+        />
         <Field
           id="new-password"
-          label="New password"
+          label={t('profiles.newPassword')}
           type="password"
           value={password}
           error={passwordError}
@@ -183,7 +195,7 @@ export function RecoveryResetScreen(props: {
         />
         <Field
           id="new-password-confirmation"
-          label="Confirm new password"
+          label={t('profiles.confirmNewPassword')}
           type="password"
           value={confirmation}
           error={mismatch}
@@ -191,10 +203,10 @@ export function RecoveryResetScreen(props: {
         />
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <button type="submit" disabled={recoveryKey === '' || password === '' || password !== confirmation}>
-            Reset password
+            {t('profiles.resetPassword')}
           </button>
           <button type="button" onClick={props.onBack}>
-            Back
+            {t('action.back')}
           </button>
         </div>
       </form>

@@ -1,5 +1,5 @@
 import { NEW_ITEMS, type NewItem } from '@api-client/requests';
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 const COLUMNS = 4;
@@ -67,6 +67,7 @@ const MOVES: Readonly<Record<string, number>> = {
 
 /** The New dialog: a keyboard-navigable grid of request types and element types, with the description of the highlighted one. */
 export function NewDialog({ onChoose, onClose }: NewDialogProps): ReactNode {
+  const { t } = useI18n();
   const [highlighted, setHighlighted] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const requests = NEW_ITEMS.filter((item) => item.group === 'request');
@@ -82,9 +83,9 @@ export function NewDialog({ onChoose, onClose }: NewDialogProps): ReactNode {
     refs.current[next]?.focus();
   };
   return (
-    <Dialog title="New" onEscape={onClose}>
+    <Dialog title={t('header.new')} onEscape={onClose}>
       <div role="presentation" onKeyDown={move}>
-        <h3>Request types</h3>
+        <h3>{t('newDialog.requestTypes')}</h3>
         <Grid
           items={requests}
           start={0}
@@ -93,7 +94,7 @@ export function NewDialog({ onChoose, onClose }: NewDialogProps): ReactNode {
           onChoose={choose}
           refs={refs}
         />
-        <h3>Other elements</h3>
+        <h3>{t('newDialog.otherElements')}</h3>
         <Grid
           items={elements}
           start={requests.length}
@@ -105,7 +106,7 @@ export function NewDialog({ onChoose, onClose }: NewDialogProps): ReactNode {
       </div>
       <p id="new-description" aria-live="polite">
         {NEW_ITEMS[highlighted]?.description}
-        {NEW_ITEMS[highlighted]?.available === false ? ' Available in a later phase.' : ''}
+        {NEW_ITEMS[highlighted]?.available === false ? t('newDialog.availableLater') : ''}
       </p>
     </Dialog>
   );
