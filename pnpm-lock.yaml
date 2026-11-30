@@ -460,7 +460,21 @@ importers:
         specifier: workspace:*
         version: link:../../platform/logging
 
-  modules/search: {}
+  modules/search:
+    dependencies:
+      '@api-client/storage':
+        specifier: workspace:*
+        version: link:../../platform/storage
+    devDependencies:
+      '@api-client/profiles':
+        specifier: workspace:*
+        version: link:../profiles
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
+      '@api-client/workspaces':
+        specifier: workspace:*
+        version: link:../workspaces
 
   modules/security: {}
 
