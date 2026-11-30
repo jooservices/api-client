@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { tabCommand, type KeyLike } from './commands.js';
 import { LIMITS, defaultSizes, resize } from './layout-sizes.js';
 import {
   RECENTLY_CLOSED_LIMIT,
@@ -224,35 +223,6 @@ describe('pane sizes and shortcuts', () => {
     expect(resize(defaultSizes, 'leftSidebar', -1000).leftSidebar).toBe(LIMITS.leftSidebar.min);
     expect(resize(defaultSizes, 'rightRail', 1000).rightRail).toBe(LIMITS.rightRail.max);
     expect(resize(defaultSizes, 'rightRail', 10).leftSidebar).toBe(defaultSizes.leftSidebar);
-  });
-
-  const key = (overrides: Partial<KeyLike>): KeyLike => ({
-    key: 't',
-    ctrlKey: true,
-    metaKey: false,
-    altKey: false,
-    shiftKey: false,
-    ...overrides,
-  });
-
-  it('Given key presses, when mapped, then Ctrl or Cmd plus T, W, Alt+W, Shift+T and Shift+A give the tab commands', () => {
-    expect(tabCommand(key({}))).toBe('newTab');
-    expect(tabCommand(key({ ctrlKey: false, metaKey: true }))).toBe('newTab');
-    expect(tabCommand(key({ key: 'w' }))).toBe('closeTab');
-    expect(tabCommand(key({ key: 'w', altKey: true }))).toBe('forceCloseTab');
-    expect(tabCommand(key({ key: 'T', shiftKey: true }))).toBe('reopenClosedTab');
-    expect(tabCommand(key({ key: 'a', shiftKey: true }))).toBe('searchTabs');
-    expect(tabCommand(key({ key: 'P', shiftKey: true }))).toBe('openPalette');
-    expect(tabCommand(key({ key: 'p' }))).toBeUndefined();
-    expect(tabCommand(key({ key: 'p', shiftKey: true, altKey: true }))).toBeUndefined();
-    expect(tabCommand(key({ key: 'Enter' }))).toBe('sendRequest');
-    expect(tabCommand(key({ key: 'Enter', ctrlKey: false, metaKey: true }))).toBe('sendRequest');
-  });
-
-  it('Given keys without Ctrl or Cmd or without a command, when mapped, then there is no command', () => {
-    expect(tabCommand(key({ ctrlKey: false }))).toBeUndefined();
-    expect(tabCommand(key({ key: 'a' }))).toBeUndefined();
-    expect(tabCommand(key({ key: 'x' }))).toBeUndefined();
   });
 });
 

@@ -160,12 +160,12 @@ describe('Send, Cancel and Send and Download', () => {
     expect(f.saved).toHaveLength(1);
   });
 
-  it('Given Ctrl or Cmd plus Enter, when pressed, then the active request is sent, unless it is already in flight', () => {
+  it('Given Ctrl plus Enter, when pressed, then the active request is sent, unless it is already in flight', () => {
     const f = fake();
     render(<MainWindow banner={null} execution={f.api} />);
     url('http://h.test/');
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
-    fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     expect(f.sent).toHaveLength(1);
   });
 

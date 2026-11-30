@@ -4,11 +4,14 @@ import type { AppSettingsApi } from './api.js';
 import { LATER, TABS, type TabId } from './copy.js';
 import { AboutTab, AddonsTab, DataTab, UpdateTab, type AboutState } from './info-tabs.js';
 import { OptionsTab } from './options-tab.js';
+import { ShortcutsTab } from './shortcuts-tab.js';
 import { useAppSettings } from './use-app-settings.js';
 
 export interface SettingsWindowProps {
   readonly api: AppSettingsApi;
   readonly onClose: () => void;
+  /** Called after an option changed, so that the features that follow it can read it again. */
+  readonly onChanged?: (() => void) | undefined;
 }
 
 /** The About data of the machine, loaded once when the window opens. */
@@ -32,9 +35,9 @@ function useAbout(api: AppSettingsApi): AboutState {
 }
 
 /** The settings window (Ctrl or Cmd and comma): General, Themes, Shortcuts, Data, Add-ons, Certificates, Proxy, Update, About. */
-export function SettingsWindow({ api, onClose }: SettingsWindowProps): ReactNode {
+export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps): ReactNode {
   const [tab, setTab] = useState<TabId>('general');
-  const settings = useAppSettings(api);
+  const settings = useAppSettings(api, onChanged);
   const about = useAbout(api);
   const later = LATER[tab];
   return (
@@ -62,6 +65,7 @@ export function SettingsWindow({ api, onClose }: SettingsWindowProps): ReactNode
       </div>
       <div role="tabpanel" id="settings-panel" aria-labelledby={`settings-tab-${tab}`}>
         {tab === 'general' ? <OptionsTab tab="general" settings={settings} title="General options" /> : null}
+        {tab === 'shortcuts' ? <ShortcutsTab settings={settings} /> : null}
         {tab === 'data' ? <DataTab about={about} /> : null}
         {tab === 'addons' ? <AddonsTab /> : null}
         {tab === 'update' ? <UpdateTab about={about} settings={settings} /> : null}

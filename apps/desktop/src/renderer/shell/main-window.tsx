@@ -44,7 +44,8 @@ import { useConsoleDrawer } from './use-console-drawer.js';
 import { useTrashDrawer, type TrashSupport } from './use-trash-drawer.js';
 import { footerCommands, type FooterHandler } from './footer-commands.js';
 import { FooterItems, PaletteHost } from './footer-items.js';
-import { useShortcuts } from './use-shortcuts.js';
+import { type ShortcutConfig } from './use-shortcuts.js';
+import { useWindowShortcuts } from './use-window-shortcuts.js';
 import { HomeOr, useHome, type HomeSupport } from './use-home.js';
 
 export interface MainWindowProps {
@@ -78,6 +79,10 @@ export interface MainWindowProps {
   readonly collectionPage?: ReactNode;
   /** Called when New > Collection is chosen. */
   readonly onCreateCollection?: () => void;
+  /** The shortcuts of the window (Settings > Shortcuts); the defaults when absent. */
+  readonly shortcuts?: ShortcutConfig | undefined;
+  /** Opens the settings window (the Settings shortcut); absent when there are no settings to show. */
+  readonly onOpenSettings?: (() => void) | undefined;
   /** The request history; without it the History panel of the sidebar stays empty. */
   readonly history?: HistoryApi;
   /** The console of the requests sent; without it the Console button of the footer does nothing. */
@@ -642,6 +647,8 @@ export function MainWindow({
   collectionPage,
   saving,
   onCreateCollection,
+  shortcuts,
+  onOpenSettings,
   history,
   requestConsole,
   examples,
@@ -746,21 +753,28 @@ export function MainWindow({
     },
     newCollection: onCreateCollection,
   });
-  useShortcuts({
+  useWindowShortcuts({
+    shortcuts,
     apply,
-    search: () => {
+    active,
+    send: (tab) => {
+      if (executions.runOf(tab.id).status === 'sending') return;
+      executions.send(tab.id, drafts[tab.id] ?? requestOfTab(tab), false);
+    },
+    save: saved.save,
+    saveAs: saved.saveAs,
+    searchTabs: () => {
       setSearching(true);
     },
-    send: () => {
-      if (active === undefined || executions.runOf(active.id).status === 'sending') return;
-      executions.send(active.id, drafts[active.id] ?? requestOfTab(active), false);
-    },
-    save: () => {
-      if (active !== undefined) saved.save(active);
-    },
-    palette: () => {
+    openPalette: () => {
       setPalette(true);
     },
+    toggleSidebar: () => {
+      setSidebarVisible((visible) => !visible);
+    },
+    console: requestConsoleDrawer.handler,
+    openSettings: onOpenSettings,
+    newCollection: onCreateCollection,
   });
   const pending = state.tabs.find((tab) => tab.id === state.pendingClose);
   return (

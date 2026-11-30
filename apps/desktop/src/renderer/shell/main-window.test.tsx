@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setCompactViewport } from '../../../../../tests/vitest.setup.js';
 import type { ConsoleApi } from '../features/console/api.js';
+import { defaultShortcuts } from './use-shortcuts.js';
 import { MainWindow } from './main-window.js';
 import type { ElementRef } from './tab-store.js';
 
@@ -96,14 +97,20 @@ describe('layout', () => {
 });
 
 describe('tabs', () => {
-  it('Given the window, when it opens, then one new request tab is active; + and Ctrl or Cmd+T open more', () => {
+  it('Given the window, when it opens, then one new request tab is active; + and Ctrl+T open more', () => {
     render(<MainWindow banner={null} />);
     expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
     press({ key: 't', ctrlKey: true });
-    press({ key: 't', metaKey: true });
     press({ key: 'x', ctrlKey: true });
-    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(4);
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(3);
+  });
+
+  it('Given macOS, when Cmd+T is pressed, then a tab opens and Ctrl+T does nothing', () => {
+    render(<MainWindow banner={null} shortcuts={defaultShortcuts(true)} />);
+    press({ key: 't', metaKey: true });
+    press({ key: 't', ctrlKey: true });
+    expect(screen.getAllByRole('tab', { name: /Untitled Request/ })).toHaveLength(2);
   });
 
   it('Given sidebar items, when one is clicked, then it opens in the italic preview tab and the next click replaces it', () => {

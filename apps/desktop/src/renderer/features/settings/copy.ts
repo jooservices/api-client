@@ -16,7 +16,6 @@ export type TabId = (typeof TABS)[number]['id'];
 /** The tabs whose content arrives with a later story, and the story that delivers it. */
 export const LATER: Readonly<Partial<Record<TabId, string>>> = {
   themes: 'Themes arrive with the appearance settings.',
-  shortcuts: 'Keyboard shortcuts arrive with the shortcut settings.',
   certificates: 'CA and client certificates arrive with the network settings.',
   proxy: 'Proxy settings arrive with the network settings.',
 };
@@ -101,3 +100,30 @@ export const ADDONS = [
     how: 'It arrives with the editor extension; install it from the editor marketplace when it is published.',
   },
 ] as const;
+
+/** The text of Settings > Shortcuts. */
+export const SHORTCUT_COPY = {
+  title: 'Keyboard shortcuts',
+  loading: 'Loading shortcuts',
+  failed: 'Shortcuts could not be loaded.',
+  toggle: 'Keyboard shortcuts are on',
+  search: 'Search shortcuts',
+  command: 'Command',
+  shortcut: 'Shortcut',
+  actions: 'Actions',
+  notSet: 'Not set',
+  noMatch: 'No shortcut matches the search.',
+  restore: 'Restore Defaults',
+  editButton: 'Edit',
+  removeButton: 'Remove',
+  resetOneButton: 'Reset',
+  capturePlaceholder: 'Press the new combination',
+  needsModifier: 'Use at least one of Ctrl, Alt or Shift.',
+  needsModifierMac: 'Use at least one of Control, Option, Shift or Command.',
+  system: 'This combination is reserved by the operating system.',
+  capture: (label: string): string => `New shortcut for ${label}`,
+  edit: (label: string): string => `Edit the shortcut of ${label}`,
+  remove: (label: string): string => `Remove the shortcut of ${label}`,
+  resetOne: (label: string): string => `Reset the shortcut of ${label}`,
+  inUse: (label: string): string => `Already used by ${label}.`,
+} as const;

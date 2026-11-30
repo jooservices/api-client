@@ -58,14 +58,14 @@ test('Given the footer, when it is shown, then it has Console and a Tools menu w
 
 test('Given the command palette, when it is opened with the keyboard, then every footer item is reachable from it', async () => {
   const { app, page } = await guest();
-  await page.keyboard.press('Control+Shift+P');
+  await page.keyboard.press('ControlOrMeta+Shift+P');
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await expect(palette.getByRole('option')).toHaveText(['Console', 'Globals', 'Trash', 'Settings']);
   await palette.getByRole('textbox', { name: 'Search commands' }).fill('trash');
   await page.keyboard.press('Enter');
   await expect(palette).toBeHidden();
   await expect(page.getByRole('region', { name: 'Trash' })).toBeVisible();
-  await page.keyboard.press('Control+Shift+P');
+  await page.keyboard.press('ControlOrMeta+Shift+P');
   await page.getByRole('option', { name: 'Console' }).click();
   await expect(page.getByRole('region', { name: 'Console' })).toBeVisible();
   await exit(app);

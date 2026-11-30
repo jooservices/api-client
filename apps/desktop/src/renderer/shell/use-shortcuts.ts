@@ -1,38 +1,36 @@
+import { commandOfEvent, resolveBindings, type Binding } from '@api-client/settings';
 import { useEffect, useRef } from 'react';
-import { tabCommand, type TabCommand } from './commands.js';
-import * as store from './tab-store.js';
+import { isMac } from './platform.js';
 
-export interface ShortcutActions {
-  readonly apply: (change: (s: store.TabState) => store.TabState) => void;
-  readonly search: () => void;
-  readonly send: () => void;
-  readonly save: () => void;
-  readonly palette: () => void;
+export interface ShortcutConfig {
+  /** The global toggle of Settings > Shortcuts: with it off no shortcut works. */
+  readonly enabled: boolean;
+  readonly bindings: ReadonlyMap<string, Binding>;
 }
 
-/** Runs the command of a key press (tabs, search, Send); the handlers used are always the latest ones. */
-function runCommand(command: TabCommand, actions: ShortcutActions): void {
-  if (command === 'searchTabs') actions.search();
-  else if (command === 'sendRequest') actions.send();
-  else if (command === 'saveRequest') actions.save();
-  else if (command === 'openPalette') actions.palette();
-  else if (command === 'newTab') actions.apply(store.openNew);
-  else if (command === 'reopenClosedTab') actions.apply((s) => store.reopenClosed(s));
-  else actions.apply((s) => (s.activeId === undefined ? s : store.close(s, s.activeId, command === 'forceCloseTab')));
+/** The shortcuts before the settings are loaded, and for windows without settings: the defaults of the system. */
+export function defaultShortcuts(mac: boolean = isMac()): ShortcutConfig {
+  return { enabled: true, bindings: resolveBindings({}, mac) };
 }
 
-/** Listens for the keyboard shortcuts of the window while it is mounted. */
-export function useShortcuts(actions: ShortcutActions): void {
-  const latest = useRef(actions);
+/** What each command does in this window, by command id; a command without an action does nothing. */
+export type ShortcutActions = Readonly<Partial<Record<string, () => void>>>;
+
+/** Listens for the keyboard shortcuts of the window while it is mounted; the latest config and actions always apply. */
+export function useShortcuts(config: ShortcutConfig, actions: ShortcutActions): void {
+  const latest = useRef({ config, actions });
   useEffect(() => {
-    latest.current = actions;
+    latest.current = { config, actions };
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      const command = tabCommand(event);
-      if (command === undefined) return;
+      const { config: current, actions: handlers } = latest.current;
+      if (!current.enabled) return;
+      const id = commandOfEvent(event, current.bindings);
+      const run = id === undefined ? undefined : handlers[id];
+      if (run === undefined) return;
       event.preventDefault();
-      runCommand(command, latest.current);
+      run();
     };
     window.addEventListener('keydown', onKey);
     return () => {

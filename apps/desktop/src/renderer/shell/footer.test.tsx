@@ -5,6 +5,7 @@ import type { ChangelogApi } from '../features/changelog/api.js';
 import type { ConsoleApi } from '../features/console/api.js';
 import { footerCommands } from './footer-commands.js';
 import { FooterItems } from './footer-items.js';
+import { defaultShortcuts } from './use-shortcuts.js';
 import { MainWindow } from './main-window.js';
 
 afterEach(cleanup);
@@ -127,7 +128,7 @@ describe('footer and command palette in the window', () => {
   });
 
   it('Given the command palette, when Escape is pressed, then it closes without running anything', async () => {
-    render(<MainWindow banner={null} requestConsole={requestConsole} />);
+    render(<MainWindow banner={null} requestConsole={requestConsole} shortcuts={defaultShortcuts(true)} />);
     press({ key: 'p', metaKey: true, shiftKey: true });
     fireEvent.keyDown(await screen.findByRole('textbox', { name: 'Search commands' }), { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();

@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NodeView, Outcome } from '../features/collections/api.js';
 import type { SavedApi, SavedContent } from '../features/request/saved-api.js';
+import { defaultShortcuts } from './use-shortcuts.js';
 import { MainWindow } from './main-window.js';
 import type { SaveSupport } from './use-saved-requests.js';
 
@@ -142,7 +143,7 @@ describe('saving a new request', () => {
 
   it('Given the dialog, when a name and a place are chosen and Save is pressed, then the request is saved there and the tab shows the breadcrumb', async () => {
     const f = fake();
-    render(<MainWindow banner={null} saving={f} />);
+    render(<MainWindow banner={null} saving={f} shortcuts={defaultShortcuts(true)} />);
     type('https://example.com/orders');
     fireEvent.keyDown(window, { key: 's', metaKey: true });
     const dialog = await screen.findByRole('dialog', { name: 'Save request' });
@@ -409,12 +410,13 @@ describe('autosave and closing', () => {
     expect(screen.queryByRole('button', { name: 'Save As' })).toBeNull();
   });
 
-  it('Given Ctrl+Shift+S or Alt+S, when pressed, then they are not the save command', () => {
+  it('Given Ctrl+Alt+S, when pressed, then it is not a shortcut; Ctrl+Shift+S is Save as', async () => {
     const f = fake();
     render(<MainWindow banner={null} saving={f} />);
-    fireEvent.keyDown(window, { key: 's', ctrlKey: true, shiftKey: true });
     fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true });
     expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true, shiftKey: true });
+    expect(await screen.findByRole('dialog', { name: 'Save request' })).toBeTruthy();
   });
 });
 

@@ -1,4 +1,5 @@
 import { definitionOf, type SettingDefinition, type SettingKind, type SettingValue } from './definitions.js';
+import { SHORTCUT_PREFIX, isBindingValue } from './shortcuts.js';
 
 export type SettingProblem = 'UNKNOWN_SETTING' | 'WRONG_TYPE' | 'NOT_ALLOWED' | 'OUT_OF_RANGE' | 'TOO_LONG';
 
@@ -38,7 +39,10 @@ const CHECKERS: {
 /** The problem with a value for the definition, or undefined when the value is valid. */
 export function problemWith(definition: SettingDefinition, value: unknown): SettingProblem | undefined {
   const check = CHECKERS[definition.kind.kind] as Checker;
-  return check(definition.kind as never, value);
+  const problem = check(definition.kind as never, value);
+  if (problem !== undefined) return problem;
+  const isShortcut = definition.key.startsWith(SHORTCUT_PREFIX);
+  return isShortcut && !isBindingValue(value as string) ? 'NOT_ALLOWED' : undefined;
 }
 
 /** The value for a key, or the reason it is refused. */
