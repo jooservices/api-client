@@ -15,6 +15,7 @@ import type { PresetsApi } from '../request/presets-api.js';
 import type { VariablesApi } from '../variables/api.js';
 import type { AppSettingsApi } from '../settings/api.js';
 import { useSettingsWindow } from '../settings/use-settings-window.js';
+import { useShortcutConfig } from '../settings/use-shortcut-config.js';
 import { MainWindow } from '../../shell/main-window.js';
 import { parseLayout, type Layout } from '../../shell/layout.js';
 import { useIdleLock } from '../../shell/use-idle-lock.js';
@@ -181,7 +182,8 @@ export function Workbench({
     setChanges((count) => count + 1);
   }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const appSettingsWindow = useSettingsWindow(appSettings, locked);
+  const shortcutConfig = useShortcutConfig(appSettings);
+  const appSettingsWindow = useSettingsWindow(appSettings, locked, shortcutConfig.refresh);
   const [tree, actions] = useCollections(collections, workspaceId, `${String(profile?.id)}:${String(changes)}`);
   const saveLayout = useCallback(
     (layout: string): void => {
@@ -226,6 +228,8 @@ export function Workbench({
           banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
           sessionLabel={sessionLabel(snapshot)}
           extraFooter={appSettingsWindow.footer}
+          shortcuts={shortcutConfig.config}
+          onOpenSettings={appSettingsWindow.open}
           saving={{
             api: saved,
             nodes: tree.nodes,

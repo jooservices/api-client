@@ -228,6 +228,13 @@ export function resolveConflict(state: TabState, id: string, choice: ConflictCho
   return update(state, id, choice === 'keepMine' ? { conflict: false } : { conflict: false, dirty: false });
 }
 
+/** The tab `step` places after the active one (negative steps go back), wrapping around; no active tab, no change. */
+export function selectAdjacent(state: TabState, step: number): TabState {
+  const index = state.tabs.findIndex((tab) => tab.id === state.activeId);
+  if (index < 0) return state;
+  return select(state, String(state.tabs.at((index + step) % state.tabs.length)?.id));
+}
+
 /** Open tabs whose method or title contains the query, in tab order. */
 export function searchTabs(state: TabState, query: string): readonly Tab[] {
   const needle = query.trim().toLowerCase();
