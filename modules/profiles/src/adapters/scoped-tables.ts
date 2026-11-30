@@ -9,6 +9,7 @@ export const PROFILE_SCOPED_TABLES = [
   'custom_method',
   'history_entry',
   'history_setting',
+  'app_setting',
 ] as const;
 
 /** Tables whose rows belong to a workspace; they follow the workspace or are merged into the receiving one. */

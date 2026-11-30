@@ -190,5 +190,7 @@ export function moveGuestSession(env: MoveEnvironment, request: MoveRequest): vo
   connection
     .prepare('UPDATE OR IGNORE history_setting SET profile_id = ? WHERE profile_id = ?')
     .run(profileId, guestId);
+  // The same for the application settings: the guest's choices are kept only for options the profile never changed.
+  connection.prepare('UPDATE OR IGNORE app_setting SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
   connection.prepare('DELETE FROM profile WHERE id = ? AND is_temporary = 1').run(guestId);
 }

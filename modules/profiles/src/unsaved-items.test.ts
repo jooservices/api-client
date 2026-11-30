@@ -1,4 +1,5 @@
 import { networkMigrations } from '@api-client/network/adapters';
+import { settingsMigrations } from '@api-client/settings/adapters';
 import { requestMigrations } from '@api-client/requests/adapters';
 import { FakeKeychain, createTestDatabase } from '@api-client/testing';
 import { workspaceMigrations } from '@api-client/workspaces';
@@ -26,7 +27,13 @@ const FAST = (): { algorithm: 'scrypt'; salt: string; n: number; r: number; p: n
   r: 8,
   p: 1,
 });
-const MIGRATIONS = [...profileMigrations, ...requestMigrations, ...workspaceMigrations, ...networkMigrations];
+const MIGRATIONS = [
+  ...profileMigrations,
+  ...requestMigrations,
+  ...workspaceMigrations,
+  ...networkMigrations,
+  ...settingsMigrations,
+];
 
 const sequence = (prefix: string): IdGenerator => {
   let n = 0;

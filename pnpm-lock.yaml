@@ -281,6 +281,9 @@ importers:
       '@api-client/scripting':
         specifier: workspace:*
         version: link:../../modules/scripting
+      '@api-client/settings':
+        specifier: workspace:*
+        version: link:../../modules/settings
       '@api-client/storage':
         specifier: workspace:*
         version: link:../../platform/storage
@@ -404,6 +407,9 @@ importers:
       '@api-client/requests':
         specifier: workspace:*
         version: link:../requests
+      '@api-client/settings':
+        specifier: workspace:*
+        version: link:../settings
       '@api-client/testing':
         specifier: workspace:*
         version: link:../../platform/testing
@@ -452,7 +458,18 @@ importers:
 
   modules/security: {}
 
-  modules/settings: {}
+  modules/settings:
+    dependencies:
+      '@api-client/storage':
+        specifier: workspace:*
+        version: link:../../platform/storage
+    devDependencies:
+      '@api-client/profiles':
+        specifier: workspace:*
+        version: link:../profiles
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
 
   modules/variables:
     devDependencies:

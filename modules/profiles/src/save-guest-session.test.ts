@@ -1,5 +1,6 @@
 import { decryptField, encryptField, generateDataKey, type KdfParams } from '@api-client/crypto';
 import { networkMigrations } from '@api-client/network/adapters';
+import { settingsMigrations } from '@api-client/settings/adapters';
 import { requestMigrations } from '@api-client/requests/adapters';
 import { FakeKeychain, createTestDatabase } from '@api-client/testing';
 import { workspaceMigrations } from '@api-client/workspaces';
@@ -29,7 +30,13 @@ import {
 const FAST = (): KdfParams => ({ algorithm: 'scrypt', salt: 'c2FsdA==', n: 1024, r: 8, p: 1 });
 const PASSWORD = 'correct horse battery';
 const FORM = { displayName: 'Ann', username: 'ann', password: PASSWORD, staySignedIn: false };
-const MIGRATIONS = [...profileMigrations, ...requestMigrations, ...workspaceMigrations, ...networkMigrations];
+const MIGRATIONS = [
+  ...profileMigrations,
+  ...requestMigrations,
+  ...workspaceMigrations,
+  ...networkMigrations,
+  ...settingsMigrations,
+];
 const NOW = new Date('2026-11-29T09:00:00Z');
 const AT = '2026-11-29T09:00:00.000Z';
 const clock: Clock = { now: () => NOW };
@@ -196,6 +203,21 @@ describe('saving a guest session into a new profile', () => {
       r.db.connection.prepare('SELECT profile_id AS owner, workspace_id AS workspace FROM history_entry').all(),
     ).toEqual([{ owner: profile, workspace: 'ws-Work' }]);
     expect(count(r.db, `SELECT count(*) AS n FROM history_setting WHERE profile_id = '${profile}'`)).toBe(1);
+    r.db.dispose();
+  });
+
+  it('Given application settings changed in the guest session, when it is saved into a new profile, then the settings move with it (GR-09)', async () => {
+    const r = await rig();
+    const guest = r.session.startGuest().profile?.id ?? '';
+    seedGuest(r.db, guest);
+    r.db.connection
+      .prepare("INSERT INTO app_setting (profile_id, key, value) VALUES (?, 'editor.fontSize', '18')")
+      .run(guest);
+    await r.session.saveIntoNewProfile(FORM);
+    const profile = r.session.snapshot().profile?.id ?? '';
+    expect(r.db.connection.prepare('SELECT profile_id AS owner, key, value FROM app_setting').all()).toEqual([
+      { owner: profile, key: 'editor.fontSize', value: '18' },
+    ]);
     r.db.dispose();
   });
 
