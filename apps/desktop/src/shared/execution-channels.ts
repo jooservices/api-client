@@ -36,6 +36,8 @@ const sendInput = z.object({
   workspaceId: z.string().optional(),
   /** The saved request this was sent from: its collection supplies the collection variables. */
   elementId: z.string().optional(),
+  /** The environment the selector shows; the one pinned to the request's collection takes its place. */
+  environmentId: z.string().optional(),
 });
 
 const network = z.object({

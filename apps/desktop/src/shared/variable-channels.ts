@@ -2,7 +2,11 @@ import { defineChannel } from '@api-client/ipc';
 import { z } from 'zod';
 
 /** What identifies the scopes of a request: its workspace and the saved request it belongs to (if it is saved). */
-const where = z.object({ workspaceId: z.string().optional(), elementId: z.string().optional() });
+const where = z.object({
+  workspaceId: z.string().optional(),
+  elementId: z.string().optional(),
+  environmentId: z.string().optional(),
+});
 
 const variable = z.object({
   name: z.string(),

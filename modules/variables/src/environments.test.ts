@@ -152,7 +152,7 @@ describe('environments', () => {
     const { environments, store } = rig();
     const created = environments.create('w1', 'A');
     environments.pin('c1', created.id);
-    environments.remove(created.id);
+    expect(environments.remove(created.id)).toEqual(created);
     expect(environments.get(created.id)).toBeUndefined();
     expect(store.pins.size).toBe(0);
     expect(problem(() => environments.remove(created.id))).toBe('NOT_FOUND');

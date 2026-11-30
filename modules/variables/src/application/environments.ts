@@ -66,9 +66,11 @@ export class Environments {
     return copy;
   }
 
-  public remove(id: string): void {
-    this.require(id);
+  /** Deletes the environment and returns it as it was. */
+  public remove(id: string): Environment {
+    const removed = this.require(id);
     this.deps.store.remove(id);
+    return removed;
   }
 
   /** Replaces the variables of the environment; the table must have valid names that no two rows share. */
