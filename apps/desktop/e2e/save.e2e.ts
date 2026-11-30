@@ -29,7 +29,7 @@ test('Given a saved request, when the app is reopened on it, then the saved cont
   await urlBox(page).fill('https://example.com/a');
   await saveInto(page, 'Orders', 'Get a');
   await urlBox(page).fill('https://example.com/b');
-  await urlBox(page).press('Control+s');
+  await urlBox(page).press('ControlOrMeta+s');
   await expect(page.getByRole('dialog', { name: 'Save request' })).toBeHidden();
   await expect
     .poll(() => JSON.stringify(rows(databasePath, 'SELECT content FROM request_content')))

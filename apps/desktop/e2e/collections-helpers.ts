@@ -26,7 +26,7 @@ export async function newCollection(page: Page, name: string): Promise<void> {
 
 /** Saves the open unsaved request with Ctrl+S into the collection, under the name. */
 export async function saveInto(page: Page, place: string, name: string): Promise<void> {
-  await page.getByRole('textbox', { name: 'Request URL' }).press('Control+s');
+  await page.getByRole('textbox', { name: 'Request URL' }).press('ControlOrMeta+s');
   const dialog = page.getByRole('dialog', { name: 'Save request' });
   await dialog.getByRole('textbox', { name: 'Request name' }).fill(name);
   await dialog.getByRole('searchbox', { name: 'Search places' }).fill(place);

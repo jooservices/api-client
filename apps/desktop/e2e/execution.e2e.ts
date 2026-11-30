@@ -66,11 +66,11 @@ test('Given Ctrl+Enter and two tabs, when both requests are sent, then both are 
   const local = await server();
   const { app, page } = await guestWindow();
   await urlBox(page).fill(`${local.base}/slow`);
-  await urlBox(page).press('Control+Enter');
+  await urlBox(page).press('ControlOrMeta+Enter');
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
-  await page.keyboard.press('Control+t');
+  await page.keyboard.press('ControlOrMeta+t');
   await urlBox(page).fill(`${local.base}/hello`);
-  await urlBox(page).press('Control+Enter');
+  await urlBox(page).press('ControlOrMeta+Enter');
   await expect(page.getByRole('status')).toHaveText(/^200 OK/);
   await page
     .getByRole('tab', { name: /Untitled Request/ })

@@ -95,7 +95,7 @@ test('Given a response, when Clear response is clicked, then the pane is empty a
 test('Given a tab with a response, when another tab is opened and the first is chosen again, then its last response is still there; the option to keep it with the request exists', async () => {
   await withServer(async (server, page) => {
     await send(page, `${server.baseUrl}/echo`);
-    await page.keyboard.press('Control+t');
+    await page.keyboard.press('ControlOrMeta+t');
     await expect(page.getByText('Enter the URL and click Send to get a response')).toBeVisible();
     await page
       .getByRole('tab', { name: /Untitled Request/ })
