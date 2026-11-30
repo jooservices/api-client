@@ -135,7 +135,7 @@ describe('environment channels', () => {
   });
 
   it('Given a collection, when an environment is pinned, read back and unpinned, then the pin follows; an unknown environment is refused', async () => {
-    const { h, collectionId } = await setup();
+    const { h, collectionId, requestId } = await setup();
     const created = (await h.call('environments.change', {
       action: 'create',
       workspaceId: h.workspaceId,
@@ -147,11 +147,14 @@ describe('environment channels', () => {
       ok: true,
       pin: { environmentId: created.changedId, isDefault: true },
     });
-    expect(await h.call('environments.pinOf', { collectionId })).toEqual({
-      pin: { environmentId: created.changedId, isDefault: true },
-    });
+    for (const elementId of [requestId, collectionId]) {
+      expect(await h.call('environments.pinOf', { elementId })).toEqual({
+        pin: { environmentId: created.changedId, isDefault: true },
+      });
+    }
     expect(await h.call('environments.pin', { collectionId })).toEqual({ ok: true });
-    expect(await h.call('environments.pinOf', { collectionId })).toEqual({});
+    expect(await h.call('environments.pinOf', { elementId: requestId })).toEqual({});
+    expect(await h.call('environments.pinOf', { elementId: 'nope' })).toEqual({});
     expect(await h.call('environments.pin', { collectionId, environmentId: 'nope' })).toEqual({
       ok: false,
       problem: 'NOT_FOUND',

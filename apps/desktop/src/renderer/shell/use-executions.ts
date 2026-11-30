@@ -47,6 +47,8 @@ export function useExecutions(
   execution?: ExecutionApi,
   workspaceId?: string,
   elementOf?: (tabId: string) => string | undefined,
+  /** The environment the selector holds; the main process lets the pin of the collection take its place. */
+  environmentOf?: () => string | undefined,
 ): Executions {
   const api = execution ?? unavailableExecution;
   const [runs, setRuns] = useState<Readonly<Record<string, RunState>>>({});
@@ -80,6 +82,7 @@ export function useExecutions(
       requestOfTab.current.set(tabId, requestId);
       set(tabId, { status: 'sending', requestId });
       const elementId = elementOf?.(tabId);
+      const environmentId = environmentOf?.();
       const url = urlToSend(request);
       const settings = settingsOf(request);
       const { entries } = resolveHeaders(request, {
@@ -104,6 +107,7 @@ export function useExecutions(
           ...(settings.timeoutMs > 0 ? { timeoutMs: settings.timeoutMs } : {}),
           ...(workspaceId === undefined ? {} : { workspaceId }),
           ...(elementId === undefined ? {} : { elementId }),
+          ...(environmentId === undefined ? {} : { environmentId }),
         })
         .then(async (outcome) => {
           tabOfRequest.current.delete(requestId);

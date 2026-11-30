@@ -1,0 +1,188 @@
+import { Dialog } from '@api-client/ui';
+import { useState, type ReactNode } from 'react';
+import { ENVIRONMENT_COLOR_NAMES, type EnvironmentView, type VariableRow } from './api.js';
+import { colorOf } from './colors.js';
+import { VariablesTable } from './variables-table.js';
+
+type Save = (variables: readonly VariableRow[]) => Promise<string | undefined>;
+
+export function ColorDot({ color }: { readonly color: EnvironmentView['color'] }): ReactNode {
+  const css = colorOf(color);
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: 'inline-block',
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        marginRight: 6,
+        background: css ?? 'transparent',
+        border: `1px solid ${css ?? 'var(--color-border)'}`,
+      }}
+    />
+  );
+}
+
+export interface EditorProps {
+  readonly environment: EnvironmentView;
+  readonly onRename: (name: string) => Promise<string | undefined>;
+  readonly onColor: (color: string) => void;
+  readonly onSave: Save;
+  readonly onPersistAll: () => Promise<void>;
+  readonly onResetAll: () => Promise<void>;
+  readonly onClose: () => void;
+}
+
+/** One environment: its name, its colour and the table of its variables. */
+export function EnvironmentEditor({
+  environment,
+  onRename,
+  onColor,
+  onSave,
+  onPersistAll,
+  onResetAll,
+  onClose,
+}: EditorProps): ReactNode {
+  const [name, setName] = useState(environment.name);
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  return (
+    <Dialog title={`Environment ${environment.name}`} onEscape={onClose}>
+      <label>
+        Name
+        <input
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+          onBlur={() => {
+            if (name === environment.name) return;
+            void onRename(name).then((refused) => {
+              setProblem(refused);
+            });
+          }}
+        />
+      </label>
+      <label>
+        Colour
+        <select
+          value={environment.color}
+          onChange={(event) => {
+            onColor(event.target.value);
+          }}
+        >
+          {ENVIRONMENT_COLOR_NAMES.map((color) => (
+            <option key={color} value={color}>
+              {color}
+            </option>
+          ))}
+        </select>
+      </label>
+      {problem === undefined ? null : <p role="alert">{problem}</p>}
+      <VariablesTable
+        key={JSON.stringify(environment.variables)}
+        label={`Environment ${environment.name}`}
+        variables={environment.variables}
+        onSave={onSave}
+        onPersistAll={onPersistAll}
+        onResetAll={onResetAll}
+      />
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
+    </Dialog>
+  );
+}
+
+export interface GlobalsEditorProps {
+  readonly variables: readonly VariableRow[];
+  readonly onSave: Save;
+  readonly onPersistAll: () => Promise<void>;
+  readonly onResetAll: () => Promise<void>;
+  readonly onClose: () => void;
+}
+
+/** The globals of the workspace, edited like an environment. */
+export function GlobalsEditor({ variables, onSave, onPersistAll, onResetAll, onClose }: GlobalsEditorProps): ReactNode {
+  return (
+    <Dialog title="Globals" onEscape={onClose}>
+      <VariablesTable
+        key={JSON.stringify(variables)}
+        label="Globals"
+        variables={variables}
+        onSave={onSave}
+        onPersistAll={onPersistAll}
+        onResetAll={onResetAll}
+      />
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
+    </Dialog>
+  );
+}
+
+function QuickRows({
+  title,
+  rows,
+  onSave,
+}: {
+  readonly title: string;
+  readonly rows: readonly VariableRow[];
+  readonly onSave: Save;
+}): ReactNode {
+  const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
+  return (
+    <section aria-label={title}>
+      <h3>{title}</h3>
+      {rows.length === 0 ? <p>No variables.</p> : null}
+      {rows.map((row) => (
+        <label key={row.name} style={{ display: 'block' }}>
+          {row.name}
+          <input
+            aria-label={`${title} ${row.name}`}
+            value={drafts[row.name] ?? row.currentValue}
+            onChange={(event) => {
+              setDrafts((current) => ({ ...current, [row.name]: event.target.value }));
+            }}
+            onBlur={() => {
+              const value = drafts[row.name];
+              if (value === undefined || value === row.currentValue) return;
+              void onSave(rows.map((other) => (other.name === row.name ? { ...other, currentValue: value } : other)));
+            }}
+          />
+        </label>
+      ))}
+    </section>
+  );
+}
+
+export interface QuickLookProps {
+  readonly environment: EnvironmentView | undefined;
+  readonly globals: readonly VariableRow[];
+  readonly onSaveEnvironment: Save;
+  readonly onSaveGlobals: Save;
+  readonly onClose: () => void;
+}
+
+/** The active environment and the globals at a glance, with the current values editable in place. */
+export function QuickLook({
+  environment,
+  globals,
+  onSaveEnvironment,
+  onSaveGlobals,
+  onClose,
+}: QuickLookProps): ReactNode {
+  return (
+    <Dialog title="Environment quick look" onEscape={onClose}>
+      {environment === undefined ? (
+        <p>No environment is active.</p>
+      ) : (
+        <QuickRows title={`Environment ${environment.name}`} rows={environment.variables} onSave={onSaveEnvironment} />
+      )}
+      <QuickRows title="Globals" rows={globals} onSave={onSaveGlobals} />
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
+    </Dialog>
+  );
+}

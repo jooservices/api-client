@@ -60,9 +60,10 @@ export const environmentPinChannel = defineChannel(
   ]),
 );
 
+/** The pin of the collection that a saved request or the collection itself belongs to. */
 export const environmentPinOfChannel = defineChannel(
   'environments.pinOf',
-  z.object({ collectionId: z.string() }),
+  z.object({ elementId: z.string() }),
   z.object({ pin: pin.optional() }),
 );
 

@@ -99,6 +99,8 @@ export interface CollectionPageProps {
   readonly onTags: (tags: readonly string[]) => void;
   readonly onStatus: (status: string) => void;
   readonly onAddRequest: () => void;
+  /** The Variables tab of a collection; without it the tab says so. */
+  readonly variables?: ReactNode;
 }
 
 /** The page of a collection or a folder: its tabs; tabs of later features show an empty state until then. */
@@ -108,6 +110,7 @@ export function CollectionPage({
   onTags,
   onStatus,
   onAddRequest,
+  variables,
 }: CollectionPageProps): ReactNode {
   const tabs = overview.node.kind === 'collection' ? COLLECTION_TABS : FOLDER_TABS;
   const [chosen, setChosen] = useState<string>('Overview');
@@ -140,6 +143,8 @@ export function CollectionPage({
             onStatus={onStatus}
             onAddRequest={onAddRequest}
           />
+        ) : active === 'Variables' && variables !== undefined ? (
+          variables
         ) : (
           <p>{LATER[active]}</p>
         )}

@@ -120,8 +120,9 @@ export function registerEnvironmentChannels(router: Router, services: VariableSe
       }),
     ),
   );
-  router.register(environmentPinOfChannel, ({ collectionId }) => {
-    const pin = environments.pinOf(collectionId);
+  router.register(environmentPinOfChannel, ({ elementId }) => {
+    const collectionId = services.collectionOf(elementId);
+    const pin = collectionId === undefined ? undefined : environments.pinOf(collectionId);
     return Promise.resolve(pin === undefined ? {} : { pin });
   });
   router.register(scopeVariablesChannel, ({ scope, action, ...where }) => {
