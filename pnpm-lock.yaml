@@ -501,6 +501,9 @@ importers:
 
   modules/workspaces:
     dependencies:
+      '@api-client/requests':
+        specifier: workspace:*
+        version: link:../requests
       '@api-client/storage':
         specifier: workspace:*
         version: link:../../platform/storage

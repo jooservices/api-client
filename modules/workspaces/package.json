@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@api-client/requests": "workspace:*",
     "@api-client/storage": "workspace:*",
     "@api-client/variables": "workspace:*"
   },

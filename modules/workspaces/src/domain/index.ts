@@ -14,6 +14,17 @@ export {
   type States,
 } from './changelog.js';
 export { WorkspaceError, type WorkspaceErrorCode } from './errors.js';
+export {
+  FindError,
+  REPLACE_FIELDS,
+  compilePattern,
+  countMatches,
+  replaceText,
+  sampleOf,
+  type FindProblem,
+  type FindSpec,
+  type ReplaceField,
+} from './find-replace.js';
 export { MAX_NAME_LENGTH, cleanName, cleanTags, copyName } from './rules.js';
 export {
   COLLECTION_STATUSES,
