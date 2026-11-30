@@ -6,6 +6,7 @@ import { exampleChannels } from './example-channels.js';
 import { executionChannels } from './execution-channels.js';
 import { historyChannels } from './history-channels.js';
 import { homeChannels } from './home-channels.js';
+import { searchChannels } from './search-channels.js';
 import { manageProfileChannels } from './manage-profile-channels.js';
 import { networkChannels } from './network-channels.js';
 import { environmentChannels } from './environment-channels.js';
@@ -54,6 +55,7 @@ export const channels = [
   ...exampleChannels,
   ...changelogChannels,
   ...homeChannels,
+  ...searchChannels,
   ...variableChannels,
   ...settingsChannels,
   ...environmentChannels,

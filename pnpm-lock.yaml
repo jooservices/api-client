@@ -284,6 +284,9 @@ importers:
       '@api-client/scripting':
         specifier: workspace:*
         version: link:../../modules/scripting
+      '@api-client/search':
+        specifier: workspace:*
+        version: link:../../modules/search
       '@api-client/settings':
         specifier: workspace:*
         version: link:../../modules/settings
