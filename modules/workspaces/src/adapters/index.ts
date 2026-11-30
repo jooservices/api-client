@@ -17,3 +17,4 @@ export {
   SqliteWorkspaceRepository,
 } from './sqlite-repositories.js';
 export { SqliteScopeVariables, UnknownScopeError } from './sqlite-scope-variables.js';
+export { SqliteEnvironments } from './sqlite-environments.js';

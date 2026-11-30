@@ -1,5 +1,6 @@
 import type { Router } from '@api-client/ipc';
 import {
+  Environments,
   InvalidVariableError,
   type Resolved,
   type ScopeContext,
@@ -13,6 +14,7 @@ import { variablesCheckChannel, variablesCreateChannel, variablesScopesChannel }
 /** The variables of the profile's workspaces, and how a saved request finds its collection. */
 export interface VariableServices {
   readonly variables: Variables;
+  readonly environments: Environments;
   /** The collection that a saved request belongs to; undefined for a request that is not saved. */
   readonly collectionOf: (elementId: string) => string | undefined;
 }
@@ -20,13 +22,17 @@ export interface VariableServices {
 interface Where {
   readonly workspaceId?: string | undefined;
   readonly elementId?: string | undefined;
+  /** The environment the selector shows; the one pinned to the collection takes its place. */
+  readonly environmentId?: string | undefined;
 }
 
 /** The scopes of a request that was sent from the given workspace and saved request. */
 function contextOf(services: VariableServices, where: Where): ScopeContext {
+  const collectionId = where.elementId === undefined ? undefined : services.collectionOf(where.elementId);
   return {
     workspaceId: where.workspaceId,
-    collectionId: where.elementId === undefined ? undefined : services.collectionOf(where.elementId),
+    collectionId,
+    environment: services.environments.effective(where.environmentId, collectionId)?.variables,
   };
 }
 

@@ -31,6 +31,7 @@ import {
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { registerNetworkChannels } from './network-ipc.js';
+import { registerEnvironmentChannels } from './environments-ipc.js';
 import { createMessageResolver, registerVariableChannels } from './variables-ipc.js';
 import type { CollectionServices } from './composition.js';
 import { registerCollectionChannels } from './collections-ipc.js';
@@ -135,6 +136,7 @@ export function registerIpc(
     createMessageResolver(collections.variableServices),
   );
   registerVariableChannels(router, collections.variableServices);
+  registerEnvironmentChannels(router, collections.variableServices);
   registerConsoleChannels(router, requestConsole);
   registerHistoryChannels(router, history, profile, bodies, execution.host);
   const author = (): string => session.snapshot().profile?.name ?? 'Guest';

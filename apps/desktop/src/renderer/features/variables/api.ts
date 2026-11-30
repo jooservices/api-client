@@ -9,6 +9,8 @@ import {
 export interface Where {
   readonly workspaceId?: string | undefined;
   readonly elementId?: string | undefined;
+  /** The environment the selector holds; the pin of the collection takes its place. */
+  readonly environmentId?: string | undefined;
 }
 
 export type ScopeChoice = 'global' | 'collection';
@@ -29,9 +31,10 @@ export interface VariablesApi {
   create(where: Where, scope: ScopeChoice, name: string, value: string): Promise<CreateOutcome>;
 }
 
-const present = (where: Where): { workspaceId?: string; elementId?: string } => ({
+const present = (where: Where): { workspaceId?: string; elementId?: string; environmentId?: string } => ({
   ...(where.workspaceId === undefined ? {} : { workspaceId: where.workspaceId }),
   ...(where.elementId === undefined ? {} : { elementId: where.elementId }),
+  ...(where.environmentId === undefined ? {} : { environmentId: where.environmentId }),
 });
 
 export function createVariablesApi(invoke: Invoke): VariablesApi {

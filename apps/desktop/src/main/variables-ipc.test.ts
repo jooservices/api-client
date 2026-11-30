@@ -1,6 +1,6 @@
 import type { SendInput } from '@api-client/execution';
 import { Router } from '@api-client/ipc';
-import { Variables, type ScopeVariableStore } from '@api-client/variables';
+import { Environments, Variables, type EnvironmentStore, type ScopeVariableStore } from '@api-client/variables';
 import { describe, expect, it, vi } from 'vitest';
 import type { SendInputMessage } from '../shared/execution-channels.js';
 import { collectionHarness, type CollectionHarness } from './collections-harness.js';
@@ -9,6 +9,19 @@ import { registerExecution, type ExecutionHost, type SendNotes } from './executi
 import type { ExecutorClient } from './executor/client.js';
 import { ResponseBodies } from './response-bodies.js';
 import { createMessageResolver, registerVariableChannels } from './variables-ipc.js';
+
+/** No environment exists; for the tests that build their own services. */
+const noEnvironments = new Environments({
+  store: {
+    list: () => [],
+    get: () => undefined,
+    save: () => undefined,
+    remove: () => undefined,
+    pinOf: () => undefined,
+    setPin: () => undefined,
+  } satisfies EnvironmentStore,
+  newId: () => 'e',
+});
 
 interface Setup {
   readonly h: CollectionHarness;
@@ -98,7 +111,11 @@ describe('variable channels', () => {
       },
     };
     const router = new Router({ isTrustedSender: () => true, onRejected: vi.fn() });
-    registerVariableChannels(router, { variables: new Variables(ghost), collectionOf: () => 'ghost' });
+    registerVariableChannels(router, {
+      variables: new Variables(ghost),
+      environments: noEnvironments,
+      collectionOf: () => 'ghost',
+    });
     const reply = (await router.handle('variables.create', 'app://bundle/', {
       elementId: 'e',
       scope: 'collection',
@@ -116,7 +133,11 @@ describe('variable channels', () => {
       },
     };
     const router = new Router({ isTrustedSender: () => true, onRejected: vi.fn() });
-    registerVariableChannels(router, { variables: new Variables(broken), collectionOf: () => undefined });
+    registerVariableChannels(router, {
+      variables: new Variables(broken),
+      environments: noEnvironments,
+      collectionOf: () => undefined,
+    });
     const reply = (await router.handle('variables.create', 'app://bundle/', {
       workspaceId: 'w',
       scope: 'global',

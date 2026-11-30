@@ -12,6 +12,8 @@ import type { ChangelogApi } from '../changelog/api.js';
 import type { HomeApi } from '../home/api.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
 import type { PresetsApi } from '../request/presets-api.js';
+import type { EnvironmentsApi } from '../environments/api.js';
+import { CollectionVariables } from '../environments/collection-variables.js';
 import type { VariablesApi } from '../variables/api.js';
 import type { AppSettingsApi } from '../settings/api.js';
 import { useSettingsWindow } from '../settings/use-settings-window.js';
@@ -62,7 +64,7 @@ function SessionBanner({
 }
 
 /** The page of the selected collection or folder, shown below the open tab. */
-function collectionPage(tree: CollectionsState, actions: CollectionsActions): ReactNode {
+function collectionPage(tree: CollectionsState, actions: CollectionsActions, environments: EnvironmentsApi): ReactNode {
   const page = tree.overview;
   if (page === undefined || page.node.kind === 'request') return null;
   return (
@@ -81,6 +83,11 @@ function collectionPage(tree: CollectionsState, actions: CollectionsActions): Re
       onAddRequest={() => {
         void actions.add(page.node.id, 'request');
       }}
+      variables={
+        page.node.kind === 'collection' ? (
+          <CollectionVariables api={environments} workspaceId={page.node.workspaceId} collectionId={page.node.id} />
+        ) : undefined
+      }
     />
   );
 }
@@ -138,6 +145,7 @@ export function Workbench({
   engine,
   presets,
   variables,
+  environments,
   collections,
   saved,
   profiles,
@@ -163,6 +171,8 @@ export function Workbench({
   readonly presets: PresetsApi;
   /** The variables of the open workspace; without it undefined variables are not flagged. */
   readonly variables?: VariablesApi | undefined;
+  /** The environments and the variable tables of the open workspace; without it they are not offered. */
+  readonly environments: EnvironmentsApi;
   readonly collections: CollectionsApi;
   readonly history: HistoryApi;
   readonly saved: SavedApi;
@@ -208,6 +218,7 @@ export function Workbench({
           engine={engine}
           presets={presets}
           variables={variables}
+          environments={{ api: environments }}
           history={history}
           requestConsole={requestConsole}
           examples={examples}
@@ -253,7 +264,7 @@ export function Workbench({
               }}
             />
           )}
-          collectionPage={collectionPage(tree, actions)}
+          collectionPage={collectionPage(tree, actions, environments)}
           onCreateCollection={() => {
             void actions.createCollection();
           }}

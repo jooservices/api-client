@@ -83,4 +83,45 @@ describe('collections in the window', () => {
       );
     });
   });
+
+  it('Given a collection page, when its Variables tab is opened, then its variables and the pinned environment are shown', async () => {
+    const { bridge: b, calls } = bridge({
+      'variables.scope': () => ({ ok: true, variables: [] }),
+      'environments.list': () => ({ environments: [] }),
+    });
+    render(<App bridge={b} />);
+    const panel = await screen.findByRole('tabpanel', { name: 'Collections' });
+    fireEvent.click(await within(panel).findByText('Orders'));
+    const page = await screen.findByRole('region', { name: 'Collection Orders' });
+    fireEvent.click(within(page).getByRole('tab', { name: 'Variables' }));
+    expect(await within(page).findByRole('combobox', { name: 'Pinned environment' })).toBeTruthy();
+    expect(calls.some((c) => c.startsWith('variables.scope ') && c.includes('"scope":"collection"'))).toBe(true);
+  });
+
+  it('Given a folder page, when it is shown, then it has no Variables tab', async () => {
+    const folder = {
+      id: 'f1',
+      workspaceId: 'w1',
+      kind: 'folder',
+      name: 'Docs',
+      position: 0,
+      description: '',
+      tags: [],
+      status: 'draft',
+      createdAt: '2026-11-28T10:00:00.000Z',
+      modifiedAt: '2026-11-28T10:00:00.000Z',
+    };
+    const { bridge: b } = bridge({
+      'collections.tree': () => ({ nodes: [folder] }),
+      'collections.overview': () => ({
+        ok: true,
+        value: { node: folder, requestCount: 0, folderCount: 0, recentRuns: [] },
+      }),
+    });
+    render(<App bridge={b} />);
+    const panel = await screen.findByRole('tabpanel', { name: 'Collections' });
+    fireEvent.click(await within(panel).findByText('Docs'));
+    const page = await screen.findByRole('region', { name: 'Folder Docs' });
+    expect(within(page).queryByRole('tab', { name: 'Variables' })).toBeNull();
+  });
 });

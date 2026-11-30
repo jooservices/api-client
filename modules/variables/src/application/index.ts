@@ -1,2 +1,8 @@
-export type { ScopeContext, ScopeRef, ScopeVariableStore } from './ports.js';
+export type { EnvironmentStore, ScopeContext, ScopeRef, ScopeVariableStore } from './ports.js';
+export {
+  Environments,
+  InvalidEnvironmentError,
+  type EnvironmentDependencies,
+  type InvalidEnvironment,
+} from './environments.js';
 export { InvalidVariableError, Variables, type InvalidVariable } from './variables.js';
