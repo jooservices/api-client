@@ -14,6 +14,7 @@
   "devDependencies": {
     "@api-client/network": "workspace:*",
     "@api-client/requests": "workspace:*",
+    "@api-client/settings": "workspace:*",
     "@api-client/testing": "workspace:*",
     "@api-client/workspaces": "workspace:*"
   }

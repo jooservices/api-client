@@ -1,5 +1,6 @@
 import { Router } from '@api-client/ipc';
 import { networkMigrations } from '@api-client/network/adapters';
+import { settingsMigrations } from '@api-client/settings/adapters';
 import {
   CryptoKeyWrapper,
   CryptoPasswordHasher,
@@ -28,6 +29,7 @@ async function harness(): Promise<{
     ...requestMigrations,
     ...workspaceMigrations,
     ...networkMigrations,
+    ...settingsMigrations,
   ]);
   let n = 0;
   const ids = { next: () => `id${String((n += 1))}` };

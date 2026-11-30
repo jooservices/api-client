@@ -9,6 +9,7 @@
     "@api-client/execution": "workspace:*",
     "@api-client/ipc": "workspace:*",
     "@api-client/network": "workspace:*",
+    "@api-client/settings": "workspace:*",
     "@api-client/profiles": "workspace:*",
     "@api-client/protocols": "workspace:*",
     "@api-client/requests": "workspace:*",

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { exit, launch } from './launch.js';
+import { requestsSeen, watchRequests } from './network-watch.js';
 
 test('Given the development build, when it starts, then one window shows the shell regions and Help > About lists the versions', async () => {
   const { app, page } = await launch();
@@ -71,16 +72,8 @@ test('Given a second launch, when it starts, then the single-instance lock makes
 
 test('Given the app at rest, when its network is observed for one minute, then no request leaves the app', async () => {
   const { app, page } = await launch();
-  await app.evaluate(({ session }) => {
-    const seen: string[] = [];
-    (globalThis as { __requests?: string[] }).__requests = seen;
-    session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
-      if (!details.url.startsWith('app://') && !details.url.startsWith('devtools://')) seen.push(details.url);
-      callback({});
-    });
-  });
+  await watchRequests(app);
   await page.waitForTimeout(60_000);
-  const requests = await app.evaluate(() => (globalThis as { __requests?: string[] }).__requests ?? []);
-  expect(requests).toEqual([]);
+  expect(await requestsSeen(app)).toEqual([]);
   await exit(app);
 });

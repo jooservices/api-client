@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   menuTemplate: undefined as { role?: string; submenu?: { click: () => void }[] }[] | undefined,
   shown: [] as unknown[],
   external: [] as string[],
+  openedPaths: [] as string[],
   quit: 0,
   restored: 0,
   focused: 0,
@@ -162,6 +163,10 @@ vi.mock('electron', () => {
         state.external.push(url);
         return Promise.resolve();
       },
+      openPath: (path: string) => {
+        state.openedPaths.push(path);
+        return Promise.resolve('');
+      },
     },
   };
 });
@@ -180,6 +185,7 @@ function fresh(): string {
   state.windowEvents.clear();
   state.shown = [];
   state.external = [];
+  state.openedPaths = [];
   state.quit = 0;
   state.restored = 0;
   state.focused = 0;
@@ -709,6 +715,22 @@ describe('accounts', () => {
     expect(await ipcCall('history.settings')).toMatchObject({ ok: true, value: { saveResponses: true } });
     await ipcCall('session.lock');
     expect(await ipcCall('history.settings')).toMatchObject({ ok: false, code: 'HANDLER_FAILED' });
+  });
+
+  it('Given an open session, when the settings channels are called, then options are kept for the profile, the logs folder opens and a locked session is refused', async () => {
+    await start();
+    await ipcCall('profiles.create', { ...form, staySignedIn: false });
+    expect(await ipcCall('settings.update', { key: 'editor.fontSize', value: 20 })).toMatchObject({
+      value: { ok: true, values: { 'editor.fontSize': 20 } },
+    });
+    expect(await ipcCall('settings.get')).toMatchObject({ value: { values: { 'application.telemetry': false } } });
+    expect(await ipcCall('settings.about')).toMatchObject({
+      value: { databasePath: process.env['APICLIENT_DB'], logsFolder: state.appPath },
+    });
+    expect(await ipcCall('settings.openLogs')).toEqual({ ok: true, value: { opened: true } });
+    expect(state.openedPaths).toEqual([state.appPath]);
+    await ipcCall('session.lock');
+    expect(await ipcCall('settings.get')).toMatchObject({ ok: false, code: 'HANDLER_FAILED' });
   });
 
   it('Given the recovery key of a profile, when a new password is set, then the profile opens with it', async () => {

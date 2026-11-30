@@ -13,6 +13,8 @@ import type { HomeApi } from '../home/api.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import type { VariablesApi } from '../variables/api.js';
+import type { AppSettingsApi } from '../settings/api.js';
+import { useSettingsWindow } from '../settings/use-settings-window.js';
 import { MainWindow } from '../../shell/main-window.js';
 import { parseLayout, type Layout } from '../../shell/layout.js';
 import { useIdleLock } from '../../shell/use-idle-lock.js';
@@ -145,7 +147,10 @@ export function Workbench({
   examples,
   changelog,
   home,
+  appSettings,
 }: Machine & {
+  /** The application settings (Ctrl or Cmd and comma); without it the settings window is not offered. */
+  readonly appSettings?: AppSettingsApi | undefined;
   /** The examples of saved requests; without it Save as example and the Examples panel are not offered. */
   readonly examples?: ExamplesApi | undefined;
   readonly profiles: ProfilesApi;
@@ -176,6 +181,7 @@ export function Workbench({
     setChanges((count) => count + 1);
   }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const appSettingsWindow = useSettingsWindow(appSettings, locked);
   const [tree, actions] = useCollections(collections, workspaceId, `${String(profile?.id)}:${String(changes)}`);
   const saveLayout = useCallback(
     (layout: string): void => {
@@ -219,6 +225,7 @@ export function Workbench({
           chip={<SessionChip state={state} send={send} session={session} />}
           banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
           sessionLabel={sessionLabel(snapshot)}
+          extraFooter={appSettingsWindow.footer}
           saving={{
             api: saved,
             nodes: tree.nodes,
@@ -268,6 +275,7 @@ export function Workbench({
           send({ type: 'RELOAD' });
         }}
       />
+      {appSettingsWindow.window}
       <LockOverlay locked={locked} profile={profile} failure={state.context.signInFailure} send={send} />
       {state.matches({ workbench: 'closing' }) ? (
         <CloseDialog

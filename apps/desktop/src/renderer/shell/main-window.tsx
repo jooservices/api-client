@@ -40,7 +40,7 @@ import { useExamples } from './use-examples.js';
 import { useSavedRequests, type SavedRequests, type SaveSupport } from './use-saved-requests.js';
 import { useConsoleDrawer } from './use-console-drawer.js';
 import { useTrashDrawer, type TrashSupport } from './use-trash-drawer.js';
-import { footerCommands } from './footer-commands.js';
+import { footerCommands, type FooterHandler } from './footer-commands.js';
 import { FooterItems, PaletteHost } from './footer-items.js';
 import { useShortcuts } from './use-shortcuts.js';
 import { HomeOr, useHome, type HomeSupport } from './use-home.js';
@@ -52,6 +52,8 @@ export interface MainWindowProps {
   readonly chip?: ReactNode;
   /** What the footer says about the session: "Guest session" or the profile name. */
   readonly sessionLabel?: string;
+  /** Footer and Tools items the window hosts for other features (Settings), by catalogue id. */
+  readonly extraFooter?: Readonly<Partial<Record<string, FooterHandler>>> | undefined;
   /** Elements the sidebar lists; opening one uses the preview tab. */
   readonly elements?: readonly store.ElementRef[];
   /** Subscribes to changes of elements made elsewhere; returns the function that stops listening. */
@@ -608,6 +610,7 @@ export function MainWindow({
   banner,
   chip,
   sessionLabel = 'Guest session',
+  extraFooter,
   elements = [],
   onExternalChange,
   methods,
@@ -640,7 +643,11 @@ export function MainWindow({
   const [palette, setPalette] = useState(false);
   const requestConsoleDrawer = useConsoleDrawer(requestConsole);
   const trashDrawer = useTrashDrawer(trash);
-  const commands = footerCommands({ console: requestConsoleDrawer.handler, trash: trashDrawer.handler });
+  const commands = footerCommands({
+    console: requestConsoleDrawer.handler,
+    trash: trashDrawer.handler,
+    ...extraFooter,
+  });
   const compact = useCompact();
   const apply = (change: (s: store.TabState) => store.TabState): void => {
     setState(change);

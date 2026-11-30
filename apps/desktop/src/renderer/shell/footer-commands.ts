@@ -21,6 +21,7 @@ const CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'find-and-replace', title: 'Find and replace', placement: 'tools' },
   { id: 'terminal', title: 'Terminal', placement: 'tools' },
   { id: 'trash', title: 'Trash', placement: 'tools' },
+  { id: 'settings', title: 'Settings', placement: 'tools' },
   { id: 'troubleshooting', title: 'Troubleshooting', placement: 'tools' },
 ];
 

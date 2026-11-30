@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { decryptField, encryptField, type KdfParams } from '@api-client/crypto';
 import { networkMigrations } from '@api-client/network/adapters';
+import { settingsMigrations } from '@api-client/settings/adapters';
 import { requestMigrations } from '@api-client/requests/adapters';
 import { FakeKeychain, createTestDatabase } from '@api-client/testing';
 import { workspaceMigrations } from '@api-client/workspaces';
@@ -30,7 +31,13 @@ const FAST = (): KdfParams => ({ algorithm: 'scrypt', salt: 'c2FsdA==', n: 1024,
 const PASSWORD = 'correct horse battery';
 const NEXT = 'another long password';
 const FORM = { displayName: 'Ann', username: 'ann', password: PASSWORD, staySignedIn: false };
-const MIGRATIONS = [...profileMigrations, ...requestMigrations, ...workspaceMigrations, ...networkMigrations];
+const MIGRATIONS = [
+  ...profileMigrations,
+  ...requestMigrations,
+  ...workspaceMigrations,
+  ...networkMigrations,
+  ...settingsMigrations,
+];
 const AT = '2026-11-29T09:00:00.000Z';
 
 class MovingClock {
