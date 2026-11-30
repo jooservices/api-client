@@ -94,9 +94,9 @@ test('Given requests with a text in their URLs, when it is found and replaced, t
   await dialog.getByRole('textbox', { name: 'Find' }).fill('staging');
   await dialog.getByRole('textbox', { name: 'Replace with' }).fill('production');
   await expect(dialog.getByText('2 matches in 2 elements.')).toBeVisible();
-  await expect(dialog.getByRole('region', { name: 'List orders' })).toContainText('url');
+  await expect(dialog.getByRole('region', { name: 'List orders' })).toContainText('URL');
   await expect(dialog.getByRole('note')).toContainText('Draft call');
-  await dialog.getByLabel('Replace in Create invoice url').uncheck();
+  await dialog.getByLabel('Replace in Create invoice URL').uncheck();
   await dialog.getByRole('button', { name: 'Replace selected' }).click();
   await expect(dialog.getByText('Replaced 1 in 1 elements.')).toBeVisible();
   const stored = (): string => JSON.stringify(rows(databasePath, 'SELECT content FROM request_content'));

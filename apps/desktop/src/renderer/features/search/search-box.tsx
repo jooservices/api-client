@@ -1,7 +1,7 @@
-import { CommandResults, Dialog, matchCommands, moveSelection, type PaletteCommand } from '@api-client/ui';
+import { CommandResults, Dialog, matchCommands, moveSelection, useI18n, type PaletteCommand } from '@api-client/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { SearchApi, SearchGroup, SearchHit, SearchScope } from './api.js';
-import { commandText, fieldTitle, flattenHits, groupsOf, groupTitle } from './search-model.js';
+import { commandText, fieldTitleKey, flattenHits, groupsOf, groupTitleKey } from './search-model.js';
 
 export interface SearchBoxProps {
   readonly api: SearchApi;
@@ -23,6 +23,7 @@ function Hit({
   readonly selected: boolean;
   readonly onChoose: (hit: SearchHit) => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
     <button
       type="button"
@@ -46,7 +47,7 @@ function Hit({
         <>
           {' '}
           <em>
-            {fieldTitle(hit.field)}: {hit.snippet}
+            {t(fieldTitleKey(hit.field))}: {hit.snippet}
           </em>
         </>
       )}
@@ -63,11 +64,12 @@ function Results({
   readonly selectedId: string | undefined;
   readonly onChoose: (hit: SearchHit) => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <div role="listbox" aria-label="Results">
+    <div role="listbox" aria-label={t('search.results')}>
       {groups.map((group) => (
-        <div key={group.kind} role="group" aria-label={groupTitle(group.kind)}>
-          <h3>{groupTitle(group.kind)}</h3>
+        <div key={group.kind} role="group" aria-label={t(groupTitleKey(group.kind))}>
+          <h3>{t(groupTitleKey(group.kind))}</h3>
           {group.hits.map((hit) => (
             <Hit key={`${hit.id}:${hit.field}`} hit={hit} selected={hit.id === selectedId} onChoose={onChoose} />
           ))}
@@ -84,6 +86,7 @@ function ScopeToggles({
   readonly scope: SearchScope;
   readonly onChange: (scope: SearchScope) => void;
 }): ReactNode {
+  const { t } = useI18n();
   const toggle = (key: keyof SearchScope, label: string): ReactNode => (
     <label>
       <input
@@ -97,10 +100,10 @@ function ScopeToggles({
     </label>
   );
   return (
-    <div role="group" aria-label="Also search in">
-      {toggle('bodies', 'Bodies')}
-      {toggle('headers', 'Headers')}
-      {toggle('scripts', 'Scripts')}
+    <div role="group" aria-label={t('search.scope')}>
+      {toggle('bodies', t('search.bodies'))}
+      {toggle('headers', t('search.headers'))}
+      {toggle('scripts', t('search.scripts'))}
     </div>
   );
 }
@@ -133,6 +136,7 @@ function useResults(
  * starts with a greater-than sign lists the commands instead.
  */
 export function SearchBox({ api, workspaceId, commands, onOpen, onClose }: SearchBoxProps): ReactNode {
+  const { t } = useI18n();
   const [text, setText] = useState('');
   const [scope, setScope] = useState<SearchScope>({ bodies: false, headers: false, scripts: false });
   const [selected, setSelected] = useState(0);
@@ -153,11 +157,11 @@ export function SearchBox({ api, workspaceId, commands, onOpen, onClose }: Searc
     command.run();
   };
   return (
-    <Dialog title="Search" onEscape={onClose}>
+    <Dialog title={t('search.title')} onEscape={onClose}>
       <input
         type="search"
-        aria-label="Search elements"
-        placeholder="Search, or type > for commands"
+        aria-label={t('search.input')}
+        placeholder={t('search.placeholder')}
         value={text}
         data-autofocus
         onChange={(event) => {
@@ -178,7 +182,7 @@ export function SearchBox({ api, workspaceId, commands, onOpen, onClose }: Searc
         <>
           <ScopeToggles scope={scope} onChange={setScope} />
           <Results groups={groups} selectedId={hits[selected]?.id} onChoose={open} />
-          {searching && hits.length === 0 ? <p role="status">Nothing found.</p> : null}
+          {searching && hits.length === 0 ? <p role="status">{t('search.empty')}</p> : null}
         </>
       ) : (
         <CommandResults commands={found} selected={selected} onChoose={run} />

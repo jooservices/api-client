@@ -1,6 +1,7 @@
-import { Dialog } from '@api-client/ui';
+import { Dialog, useI18n } from '@api-client/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { FindPreview, FindReplaced, FindSelection, FindSpecView, SearchApi } from './api.js';
+import { fieldTitleKey } from './search-model.js';
 import {
   emptyForm,
   FIELD_CHOICES,
@@ -72,6 +73,7 @@ function Checks<T extends string>({
   readonly chosen: readonly T[];
   readonly onToggle: (id: T) => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
     <fieldset>
       <legend>{label}</legend>
@@ -84,7 +86,7 @@ function Checks<T extends string>({
               onToggle(choice.id);
             }}
           />
-          {choice.label}
+          {t(choice.label)}
         </label>
       ))}
     </fieldset>
@@ -100,6 +102,7 @@ function Options({
   readonly scopes: readonly ScopeOption[];
   readonly onChange: (form: FindForm) => void;
 }): ReactNode {
+  const { t } = useI18n();
   const flag = (key: 'regex' | 'caseSensitive' | 'wholeWord', label: string): ReactNode => (
     <label>
       <input
@@ -114,21 +117,21 @@ function Options({
   );
   return (
     <>
-      <div role="group" aria-label="Options">
-        {flag('regex', 'Regular expression')}
-        {flag('caseSensitive', 'Match case')}
-        {flag('wholeWord', 'Whole word')}
+      <div role="group" aria-label={t('findReplace.options')}>
+        {flag('regex', t('findReplace.regex'))}
+        {flag('caseSensitive', t('findReplace.matchCase'))}
+        {flag('wholeWord', t('findReplace.wholeWord'))}
       </div>
       <label>
-        Scope
+        {t('findReplace.scope')}
         <select
-          aria-label="Scope"
+          aria-label={t('findReplace.scope')}
           value={form.scopeId}
           onChange={(event) => {
             onChange({ ...form, scopeId: event.target.value });
           }}
         >
-          <option value="">Whole workspace</option>
+          <option value="">{t('findReplace.wholeWorkspace')}</option>
           {scopes.map((scope) => (
             <option key={scope.id} value={scope.id}>
               {scope.label}
@@ -137,7 +140,7 @@ function Options({
         </select>
       </label>
       <Checks
-        label="Only in these fields (none ticked: every field)"
+        label={t('findReplace.fieldsLegend')}
         choices={FIELD_CHOICES}
         chosen={form.fields}
         onToggle={(id) => {
@@ -145,7 +148,7 @@ function Options({
         }}
       />
       <Checks
-        label="Only these elements (none ticked: every kind)"
+        label={t('findReplace.kindsLegend')}
         choices={KIND_CHOICES}
         chosen={form.kinds}
         onToggle={(id) => {
@@ -165,8 +168,9 @@ function Matches({
   readonly unticked: ReadonlySet<string>;
   readonly onToggle: (key: string) => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
-    <div aria-label="Preview">
+    <div role="group" aria-label={t('findReplace.preview')}>
       {groupByElement(preview.matches).map((group) => (
         <section key={group.elementId} aria-label={group.name}>
           <h3>{group.name}</h3>
@@ -175,19 +179,20 @@ function Matches({
               <input
                 type="checkbox"
                 checked={!unticked.has(matchKey(match))}
-                aria-label={`Replace in ${group.name} ${match.field}`}
+                aria-label={t('findReplace.replaceIn', { name: group.name, field: t(fieldTitleKey(match.field)) })}
                 onChange={() => {
                   onToggle(matchKey(match));
                 }}
               />
-              {match.field} ({String(match.count)}): <del>{match.before}</del> <ins>{match.after}</ins>
+              {t('findReplace.matchLine', { field: t(fieldTitleKey(match.field)), count: String(match.count) })}{' '}
+              <del>{match.before}</del> <ins>{match.after}</ins>
             </label>
           ))}
         </section>
       ))}
       {preview.skipped.length === 0 ? null : (
         <p role="note">
-          Skipped, they have unsaved changes: {preview.skipped.map((element) => element.name).join(', ')}
+          {t('findReplace.skipped', { names: preview.skipped.map((element) => element.name).join(', ') })}
         </p>
       )}
     </div>
@@ -203,6 +208,7 @@ function Actions({
   readonly unticked: ReadonlySet<string>;
   readonly onReplace: (selection: FindSelection | undefined) => void;
 }): ReactNode {
+  const { t } = useI18n();
   const selection = selectionOf(preview.matches, unticked);
   return (
     <>
@@ -213,7 +219,7 @@ function Actions({
           onReplace(selection);
         }}
       >
-        Replace selected
+        {t('findReplace.replaceSelected')}
       </button>
       <button
         type="button"
@@ -221,7 +227,7 @@ function Actions({
           onReplace(undefined);
         }}
       >
-        Replace all
+        {t('findReplace.replaceAll')}
       </button>
     </>
   );
@@ -236,9 +242,12 @@ function Done({
   readonly undone: boolean;
   readonly onUndo: (entryIds: readonly string[]) => void;
 }): ReactNode {
+  const { t } = useI18n();
   return (
     <p role="status">
-      {undone ? 'The replace was undone.' : `Replaced ${String(done.replaced)} in ${String(done.elements)} elements.`}{' '}
+      {undone
+        ? t('findReplace.undone')
+        : t('findReplace.replaced', { replaced: String(done.replaced), elements: String(done.elements) })}{' '}
       {undone ? null : (
         <button
           type="button"
@@ -246,7 +255,7 @@ function Done({
             onUndo(done.entryIds);
           }}
         >
-          Undo
+          {t('findReplace.undo')}
         </button>
       )}
     </p>
@@ -320,13 +329,14 @@ function usePanel(props: FindReplacePanelProps): {
  * listed and left alone.
  */
 export function FindReplacePanel(props: FindReplacePanelProps): ReactNode {
+  const { t } = useI18n();
   const panel = usePanel(props);
   const { form, shown } = panel;
   const preview = shown.preview;
   return (
-    <Dialog title="Find and replace" onEscape={props.onClose}>
+    <Dialog title={t('findReplace.title')} onEscape={props.onClose}>
       <input
-        aria-label="Find"
+        aria-label={t('findReplace.find')}
         value={form.find}
         data-autofocus
         onChange={(event) => {
@@ -334,7 +344,7 @@ export function FindReplacePanel(props: FindReplacePanelProps): ReactNode {
         }}
       />
       <input
-        aria-label="Replace with"
+        aria-label={t('findReplace.replaceWith')}
         value={form.replace}
         onChange={(event) => {
           panel.setForm({ ...form, replace: event.target.value });
@@ -345,7 +355,7 @@ export function FindReplacePanel(props: FindReplacePanelProps): ReactNode {
       {panel.problem === '' ? null : <p role="alert">{panel.problem}</p>}
       {preview === undefined ? null : (
         <p role="status">
-          {String(preview.total)} matches in {String(preview.elements)} elements.
+          {t('findReplace.summary', { total: String(preview.total), elements: String(preview.elements) })}
         </p>
       )}
       {preview === undefined ? null : (
@@ -356,7 +366,7 @@ export function FindReplacePanel(props: FindReplacePanelProps): ReactNode {
       )}
       {panel.done === undefined ? null : <Done done={panel.done} undone={panel.undone} onUndo={panel.undo} />}
       <button type="button" onClick={props.onClose}>
-        Close
+        {t('findReplace.close')}
       </button>
     </Dialog>
   );

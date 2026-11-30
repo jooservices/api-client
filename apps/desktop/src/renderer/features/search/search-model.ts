@@ -16,27 +16,12 @@ export function flattenHits(groups: readonly SearchGroup[]): readonly SearchHit[
   return groups.flatMap((group) => group.hits);
 }
 
-const KIND_TITLES: Readonly<Record<SearchGroup['kind'], string>> = {
-  collection: 'Collections',
-  folder: 'Folders',
-  request: 'Requests',
-};
-
-/** The heading of a group of results. */
-export function groupTitle(kind: SearchGroup['kind']): string {
-  return KIND_TITLES[kind];
+/** The catalogue key of the heading of a group of results. */
+export function groupTitleKey(kind: SearchGroup['kind']): string {
+  return `search.group.${kind}`;
 }
 
-const FIELD_TITLES: Readonly<Record<SearchHit['field'], string>> = {
-  name: 'name',
-  description: 'description',
-  url: 'URL',
-  headers: 'headers',
-  body: 'body',
-  scripts: 'scripts',
-};
-
-/** Where in the element the text was found. */
-export function fieldTitle(field: SearchHit['field']): string {
-  return FIELD_TITLES[field];
+/** The catalogue key of the name of the field the text was found in. */
+export function fieldTitleKey(field: SearchHit['field']): string {
+  return `search.field.${field}`;
 }

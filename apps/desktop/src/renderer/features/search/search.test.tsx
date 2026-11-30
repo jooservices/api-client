@@ -13,7 +13,7 @@ import {
 import { emptyForm, groupByElement, selectionOf, specOf, toggled } from './find-model.js';
 import { FindReplacePanel } from './find-replace-panel.js';
 import { SearchBox } from './search-box.js';
-import { commandText, fieldTitle, flattenHits, groupsOf, groupTitle } from './search-model.js';
+import { commandText, fieldTitleKey, flattenHits, groupsOf, groupTitleKey } from './search-model.js';
 
 afterEach(cleanup);
 
@@ -82,18 +82,18 @@ describe('the model of the search', () => {
     expect(groupsOf(answer)).toHaveLength(2);
     expect(groupsOf({ mode: 'command', text: 'x' })).toEqual([]);
     expect(flattenHits(groupsOf(answer)).map((h) => h.id)).toEqual(['c1', 'r1', 'r2']);
-    expect(['collection', 'folder', 'request'].map((kind) => groupTitle(kind as SearchHit['kind']))).toEqual([
-      'Collections',
-      'Folders',
-      'Requests',
+    expect(['collection', 'folder', 'request'].map((kind) => groupTitleKey(kind as SearchHit['kind']))).toEqual([
+      'search.group.collection',
+      'search.group.folder',
+      'search.group.request',
     ]);
-    expect((['name', 'description', 'url', 'headers', 'body', 'scripts'] as const).map(fieldTitle)).toEqual([
-      'name',
-      'description',
-      'URL',
-      'headers',
-      'body',
-      'scripts',
+    expect((['name', 'description', 'url', 'headers', 'body', 'scripts'] as const).map(fieldTitleKey)).toEqual([
+      'search.field.name',
+      'search.field.description',
+      'search.field.url',
+      'search.field.headers',
+      'search.field.body',
+      'search.field.scripts',
     ]);
   });
 });
@@ -333,7 +333,7 @@ describe('the find and replace panel', () => {
     api.undo.mockResolvedValue({ ok: true, value: {} });
     const { onChanged } = panel(api);
     type('Find', 'staging');
-    fireEvent.click(await screen.findByLabelText('Replace in name-r1 url'));
+    fireEvent.click(await screen.findByLabelText('Replace in name-r1 URL'));
     fireEvent.click(screen.getByRole('button', { name: 'Replace selected' }));
     await screen.findByText(/Replaced 1 in 1 elements\./);
     expect(api.replace).toHaveBeenCalledWith(
@@ -356,7 +356,7 @@ describe('the find and replace panel', () => {
     api.replace.mockResolvedValue({ ok: true, value: { replaced: 1, elements: 1, skipped: [], entryIds: ['e1'] } });
     panel(api);
     type('Find', 'staging');
-    const only = await screen.findByLabelText('Replace in name-r1 url');
+    const only = await screen.findByLabelText('Replace in name-r1 URL');
     fireEvent.click(only);
     expect(screen.getByRole('button', { name: 'Replace selected' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(only);

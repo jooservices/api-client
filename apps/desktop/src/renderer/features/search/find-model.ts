@@ -28,17 +28,17 @@ export const emptyForm: FindForm = {
 };
 
 export const FIELD_CHOICES: readonly { readonly id: FindField; readonly label: string }[] = [
-  { id: 'name', label: 'Names' },
-  { id: 'description', label: 'Descriptions' },
-  { id: 'url', label: 'URLs' },
-  { id: 'headers', label: 'Headers' },
-  { id: 'body', label: 'Bodies' },
+  { id: 'name', label: 'findReplace.fields.name' },
+  { id: 'description', label: 'findReplace.fields.description' },
+  { id: 'url', label: 'findReplace.fields.url' },
+  { id: 'headers', label: 'findReplace.fields.headers' },
+  { id: 'body', label: 'findReplace.fields.body' },
 ];
 
 export const KIND_CHOICES: readonly { readonly id: FindKind; readonly label: string }[] = [
-  { id: 'collection', label: 'Collections' },
-  { id: 'folder', label: 'Folders' },
-  { id: 'request', label: 'Requests' },
+  { id: 'collection', label: 'search.group.collection' },
+  { id: 'folder', label: 'search.group.folder' },
+  { id: 'request', label: 'search.group.request' },
 ];
 
 /** The spec the main process is asked about. */
