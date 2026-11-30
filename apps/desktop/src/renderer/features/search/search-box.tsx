@@ -66,13 +66,15 @@ function Results({
 }): ReactNode {
   const { t } = useI18n();
   return (
-    <div role="listbox" aria-label={t('search.results')}>
+    <div>
       {groups.map((group) => (
         <div key={group.kind} role="group" aria-label={t(groupTitleKey(group.kind))}>
           <h3>{t(groupTitleKey(group.kind))}</h3>
-          {group.hits.map((hit) => (
-            <Hit key={`${hit.id}:${hit.field}`} hit={hit} selected={hit.id === selectedId} onChoose={onChoose} />
-          ))}
+          <div role="listbox" aria-label={t(groupTitleKey(group.kind))}>
+            {group.hits.map((hit) => (
+              <Hit key={`${hit.id}:${hit.field}`} hit={hit} selected={hit.id === selectedId} onChoose={onChoose} />
+            ))}
+          </div>
         </div>
       ))}
     </div>

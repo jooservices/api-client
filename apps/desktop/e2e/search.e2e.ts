@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { guest, newCollection, saveInto } from './collections-helpers.js';
+import { expectNoSeriousViolations } from './axe.js';
 import { change, rows } from './database.js';
 import { exit, killAll, urlBox } from './launch.js';
 
@@ -36,6 +37,7 @@ test('Given saved elements, when Ctrl or Cmd and K is pressed, then the results 
   await expect(page.getByRole('option')).not.toHaveCount(0);
   await box.fill('order');
   await expect(page.getByRole('option', { selected: true })).toContainText('Orders');
+  await expectNoSeriousViolations(page, 'Search box');
   await box.press('ArrowDown');
   await expect(page.getByRole('option', { selected: true })).toContainText('List orders');
   await box.press('Enter');
@@ -94,6 +96,7 @@ test('Given requests with a text in their URLs, when it is found and replaced, t
   await dialog.getByRole('textbox', { name: 'Find' }).fill('staging');
   await dialog.getByRole('textbox', { name: 'Replace with' }).fill('production');
   await expect(dialog.getByText('2 matches in 2 elements.')).toBeVisible();
+  await expectNoSeriousViolations(page, 'Find and replace');
   await expect(dialog.getByRole('region', { name: 'List orders' })).toContainText('URL');
   await expect(dialog.getByRole('note')).toContainText('Draft call');
   await dialog.getByLabel('Replace in Create invoice URL').uncheck();

@@ -47,8 +47,8 @@ test('Given the footer, when it is shown, then it has Console and a Tools menu w
   }
   await footer.getByRole('button', { name: 'Tools' }).click();
   const menu = page.getByRole('menu', { name: 'Tools' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['Globals', 'Trash', 'Settings']);
-  for (const hidden of ['Capture traffic', 'Find and replace', 'Terminal', 'Troubleshooting']) {
+  await expect(menu.getByRole('menuitem')).toHaveText(['Globals', 'Find and replace', 'Trash', 'Settings']);
+  for (const hidden of ['Capture traffic', 'Terminal', 'Troubleshooting']) {
     await expect(menu.getByRole('menuitem', { name: hidden })).toHaveCount(0);
   }
   await menu.getByRole('menuitem', { name: 'Trash' }).click();
@@ -60,13 +60,15 @@ test('Given the command palette, when it is opened with the keyboard, then every
   const { app, page } = await guest();
   await page.keyboard.press('ControlOrMeta+Shift+P');
   const palette = page.getByRole('dialog', { name: 'Command palette' });
-  await expect(palette.getByRole('option')).toHaveText(['Console', 'Globals', 'Trash', 'Settings']);
+  for (const title of ['Toggle console', 'Globals', 'Find and replace', 'Trash', 'Settings']) {
+    await expect(palette.getByRole('option', { name: new RegExp(`^${title}`) })).toBeVisible();
+  }
   await palette.getByRole('textbox', { name: 'Search commands' }).fill('trash');
   await page.keyboard.press('Enter');
   await expect(palette).toBeHidden();
   await expect(page.getByRole('region', { name: 'Trash' })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+Shift+P');
-  await page.getByRole('option', { name: 'Console' }).click();
+  await page.getByRole('option', { name: /^Toggle console/ }).click();
   await expect(page.getByRole('region', { name: 'Console' })).toBeVisible();
   await exit(app);
 });

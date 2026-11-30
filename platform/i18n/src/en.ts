@@ -636,7 +636,6 @@ export const EN_CATALOGUE: Catalogue = {
   'search.headers': 'Headers',
   'search.input': 'Search elements',
   'search.placeholder': 'Search, or type > for commands',
-  'search.results': 'Results',
   'search.scope': 'Also search in',
   'search.scripts': 'Scripts',
   'search.title': 'Search',
