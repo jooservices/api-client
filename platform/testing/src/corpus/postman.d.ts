@@ -25,9 +25,3 @@ declare module 'postman-runtime' {
   const runtime: { Runner: typeof Runner };
   export default runtime;
 }
-
-declare module 'postman-collection' {
-  export type Collection = object;
-  const collection: { Collection: new (definition: unknown) => Collection };
-  export default collection;
-}

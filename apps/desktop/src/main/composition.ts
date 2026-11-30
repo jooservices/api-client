@@ -56,6 +56,7 @@ import {
   type RecentElements,
 } from '@api-client/workspaces';
 import { Variables } from '@api-client/variables';
+import { PostmanDynamicVariableProvider } from '@api-client/variables/adapters';
 import { randomUUID } from 'node:crypto';
 
 import type { VariableServices } from './variables-ipc.js';
@@ -142,7 +143,10 @@ export function createCollections(env: Env): CollectionServices {
     trash,
     recent: new SqliteRecentElements(connection),
     variableServices: {
-      variables: new Variables(new SqliteScopeVariables(connection, () => randomUUID())),
+      variables: new Variables(
+        new SqliteScopeVariables(connection, () => randomUUID()),
+        new PostmanDynamicVariableProvider(),
+      ),
       collectionOf: (elementId) => rootCollectionId(nodes, elementId),
     },
   };

@@ -202,6 +202,27 @@ describe('sending with variables', () => {
     });
     expect(new TextDecoder().decode(input.body)).toBe('file:/tmp/a.bin');
   });
+
+  it('Given {{$randomEmail}} in a raw body, when sent twice, then two different valid emails are generated and nothing is undefined', async () => {
+    const message: SendInputMessage = {
+      requestId: 'r3',
+      method: 'POST',
+      url: 'https://x.test',
+      headers: [],
+      body: {
+        schemaVersion: 1,
+        mode: 'raw',
+        language: 'json',
+        text: '{"email":"{{$randomEmail}}"}',
+        allowComments: false,
+      },
+    };
+    const first = JSON.parse(new TextDecoder().decode((await send(message)).input.body)) as { email: string };
+    const second = JSON.parse(new TextDecoder().decode((await send(message)).input.body)) as { email: string };
+    expect(first.email).toMatch(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+    expect(second.email).toMatch(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+    expect(first.email).not.toBe(second.email);
+  });
 });
 
 describe('sending without a variables service', () => {

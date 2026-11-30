@@ -4,6 +4,7 @@ import {
   newVariable,
   resolveText,
   resolveTree,
+  type DynamicVariableProvider,
   type Resolved,
   type Variable,
 } from '../domain/index.js';
@@ -20,7 +21,10 @@ export class InvalidVariableError extends Error {
 
 /** The variables of every scope of a request, and the resolving of what the request holds. */
 export class Variables {
-  public constructor(private readonly store: ScopeVariableStore) {}
+  public constructor(
+    private readonly store: ScopeVariableStore,
+    private readonly dynamic?: DynamicVariableProvider,
+  ) {}
 
   /** The scopes of a request in order of precedence; a stored scope without an id in the context is empty. */
   public chainFor(context: ScopeContext): ScopeChain {
@@ -41,17 +45,17 @@ export class Variables {
 
   /** Substitutes every `{{name}}` in the strings of a request (URL, headers, body, file paths, settings). */
   public resolveRequest<T>(request: T, context: ScopeContext): Resolved<T> {
-    return resolveTree(request, this.chainFor(context));
+    return resolveTree(request, this.chainFor(context), this.dynamic);
   }
 
   /** Substitutes the references of one text. */
   public resolveText(text: string, context: ScopeContext): Resolved<string> {
-    return resolveText(text, this.chainFor(context));
+    return resolveText(text, this.chainFor(context), this.dynamic);
   }
 
   /** The names in the texts that no scope defines, once each, in the order they first appear. */
   public undefinedIn(texts: readonly string[], context: ScopeContext): string[] {
-    return [...this.resolveRequest(texts, context).report.undefinedNames];
+    return [...resolveTree(texts, this.chainFor(context)).report.undefinedNames];
   }
 
   public list(scope: ScopeRef): Variable[] {
