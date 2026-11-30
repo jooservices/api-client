@@ -1,4 +1,6 @@
-export type ErrorKind = 'dns' | 'refused' | 'timeout' | 'tls' | 'network' | 'invalid';
+import type { Protection } from './protection.js';
+
+export type ErrorKind = 'dns' | 'refused' | 'timeout' | 'tls' | 'network' | 'invalid' | 'protected';
 
 /** A typed failure: the response pane shows its kind and message. */
 export class ExecutionError extends Error {
@@ -87,6 +89,8 @@ export interface ExecutionContext {
   readonly verifyTls?: boolean;
   /** Redirects, cookies, version and TLS handshake; missing options take `DEFAULT_HTTP_OPTIONS`. */
   readonly http?: Partial<HttpOptions>;
+  /** Set when the request is sent in a protected environment; the protection stage decides on it. */
+  readonly protection?: Protection;
 }
 
 export type ExecutionEvent =

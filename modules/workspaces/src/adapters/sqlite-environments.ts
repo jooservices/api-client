@@ -6,16 +6,18 @@ interface Row {
   workspace_id: string;
   name: string;
   color: string;
+  protected: number;
   variables: string;
 }
 
-const COLUMNS = 'id, workspace_id, name, color, variables';
+const COLUMNS = 'id, workspace_id, name, color, protected, variables';
 
 const toEnvironment = (row: Row): Environment => ({
   id: row.id,
   workspaceId: row.workspace_id,
   name: row.name,
   color: row.color as EnvironmentColor,
+  protected: row.protected === 1,
   variables: JSON.parse(row.variables) as Variable[],
 });
 
@@ -44,19 +46,20 @@ export class SqliteEnvironments implements EnvironmentStore {
   public save(environment: Environment): void {
     const variables = JSON.stringify(environment.variables);
     const updated = this.connection
-      .prepare('UPDATE environment SET name = ?, color = ?, variables = ? WHERE id = ?')
-      .run(environment.name, environment.color, variables, environment.id);
+      .prepare('UPDATE environment SET name = ?, color = ?, protected = ?, variables = ? WHERE id = ?')
+      .run(environment.name, environment.color, environment.protected ? 1 : 0, variables, environment.id);
     if (updated.changes > 0) return;
     this.connection
       .prepare(
         `INSERT INTO environment (${COLUMNS}, position)
-         VALUES (?, ?, ?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM environment WHERE workspace_id = ?))`,
+         VALUES (?, ?, ?, ?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM environment WHERE workspace_id = ?))`,
       )
       .run(
         environment.id,
         environment.workspaceId,
         environment.name,
         environment.color,
+        environment.protected ? 1 : 0,
         variables,
         environment.workspaceId,
       );
@@ -96,7 +99,7 @@ export class SqliteEnvironments implements EnvironmentStore {
     this.connection
       .prepare(
         `INSERT INTO environment (${COLUMNS}, position)
-         SELECT id, workspace_id, name, 'none', '[]', rowid FROM workspace_element
+         SELECT id, workspace_id, name, 'none', 0, '[]', rowid FROM workspace_element
          WHERE workspace_id = ? AND kind = 'environment'
            AND NOT EXISTS (SELECT 1 FROM environment e WHERE e.workspace_id = workspace_element.workspace_id
                            AND lower(e.name) = lower(workspace_element.name))`,

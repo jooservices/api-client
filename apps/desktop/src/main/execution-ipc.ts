@@ -1,4 +1,10 @@
-import { suggestedFileName, type ExecutionEvent, type ExecutionResult, type SendInput } from '@api-client/execution';
+import {
+  suggestedFileName,
+  type ExecutionEvent,
+  type ExecutionResult,
+  type Protection,
+  type SendInput,
+} from '@api-client/execution';
 import type { Router } from '@api-client/ipc';
 import type { BodyIo } from '@api-client/requests';
 import {
@@ -47,6 +53,11 @@ export type InputSendObserver = (
 /** Puts the values of the variables into a message of the window. */
 export type MessageResolver = (message: SendInputMessage) => Resolved<SendInputMessage>;
 
+/** What the pipeline must know about the protection of the environment a message is sent in; none when not protected. */
+export type ProtectionResolver = (message: SendInputMessage) => Protection | undefined;
+
+const NOT_PROTECTED: ProtectionResolver = () => undefined;
+
 const NO_VARIABLES: MessageResolver = (message) => ({ value: message, report: { undefinedNames: [], cycles: [] } });
 
 /** Registers send, cancel and save-body behind the router; bodies stay in the temp folder until they are saved. */
@@ -57,6 +68,7 @@ export function registerExecution(
   bodies: ResponseBodies,
   observe: InputSendObserver,
   resolveVariables: MessageResolver = NO_VARIABLES,
+  protect: ProtectionResolver = NOT_PROTECTED,
 ): void {
   router.register(executionSendChannel, async (message) => {
     const { value: resolved, report } = resolveVariables(message);
@@ -66,7 +78,8 @@ export function registerExecution(
       host.emit(message.requestId, { type: 'error', ...failed });
       return { requestId: message.requestId, outcome: 'failed' as const, error: failed };
     }
-    const { input } = prepared;
+    const protection = protect(message);
+    const input = protection === undefined ? prepared.input : { ...prepared.input, protection };
     const result = await executor.send(input, (event) => {
       host.emit(input.requestId, event);
     });

@@ -24,6 +24,7 @@ import { RequestDetails } from '../features/request/request-details.js';
 import { RequestEditor } from '../features/request/request-editor.js';
 import { PinChanged } from '../features/environments/pin-context.js';
 import { useEnvironments, type EnvironmentSupport } from '../features/environments/use-environments.js';
+import { ProtectionLayer } from '../features/request/protection-dialog.js';
 import type { VariablesApi } from '../features/variables/api.js';
 import { useCreateVariable } from '../features/variables/create-variable.js';
 import { localEngine, type Engine } from '../features/response/engine.js';
@@ -780,6 +781,7 @@ export function MainWindow({
   return (
     <PinChanged.Provider value={env.onPinChanged}>
       <div {...env.frame}>
+        {env.bar}
         <AppShell
           header={
             <Header
@@ -953,6 +955,7 @@ export function MainWindow({
           />
         ) : null}
         {env.dialogs}
+        <ProtectionLayer prompt={executions.protection} onAnswer={executions.answerProtection} />
       </div>
     </PinChanged.Provider>
   );

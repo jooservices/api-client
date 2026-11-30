@@ -49,6 +49,7 @@ class Fake implements EnvironmentsApi {
       workspaceId: 'w1',
       name,
       color,
+      protected: false,
       variables,
     };
     this.environments.push(environment);
@@ -139,6 +140,7 @@ class Fake implements EnvironmentsApi {
   private apply(environment: EnvironmentView, change: Change): EnvironmentView {
     if (change.action === 'rename') return { ...environment, name: change.name };
     if (change.action === 'color') return { ...environment, color: change.color as EnvironmentView['color'] };
+    if (change.action === 'protected') return { ...environment, protected: change.value };
     if (change.action === 'saveVariables') return { ...environment, variables: change.variables };
     if (change.action === 'persistAll')
       return { ...environment, variables: environment.variables.map((r) => ({ ...r, initialValue: r.currentValue })) };
@@ -154,6 +156,12 @@ describe('colours', () => {
     expect(container.querySelector('span')?.getAttribute('style')).toContain('rgb(24, 128, 56)');
     const none = render(<ColorDot color="none" />);
     expect(none.container.querySelector('span')?.getAttribute('style')).not.toContain('rgb(24, 128, 56)');
+  });
+
+  it('Given a protected environment, when its dot is shown, then it is red whatever colour the environment has', () => {
+    const { container } = render(<ColorDot color="green" protectedEnv />);
+    expect(container.querySelector('span')?.getAttribute('style')).toContain('rgb(217, 48, 37)');
+    expect(container.querySelector('span')?.getAttribute('style')).not.toContain('rgb(24, 128, 56)');
   });
 });
 
@@ -377,6 +385,45 @@ describe('environments in the window', () => {
     fireEvent.click(within(group).getByRole('button', { name: /No environment/ }));
     fireEvent.click(await screen.findByRole('option', { name: 'Staging' }));
     expect(container.querySelector('[data-environment-color]')?.getAttribute('data-environment-color')).toBe('#188038');
+  });
+
+  it('Given an environment marked protected in its editor, when it is active, then the window has a red frame and a bar and the list says Protected', async () => {
+    const { api, ui } = setup();
+    const { container } = render(ui());
+    const frame = (): string | null | undefined =>
+      container.querySelector('[data-environment-protected]')?.getAttribute('data-environment-protected');
+    expect(frame()).toBe('false');
+    expect(screen.queryByRole('status', { name: 'Protected environment' })).toBeNull();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Environments' }));
+    const panel = await screen.findByRole('region', { name: 'Environments' });
+    fireEvent.click(await within(panel).findByRole('button', { name: 'Edit Staging' }));
+    const editor = await screen.findByRole('dialog', { name: 'Environment Staging' });
+    fireEvent.click(within(editor).getByRole('checkbox', { name: /Protected environment/ }));
+    await waitFor(() => {
+      expect(api.environments[0]?.protected).toBe(true);
+    });
+    fireEvent.click(within(editor).getByRole('button', { name: 'Close' }));
+    expect(within(panel).getByText('Protected')).toBeTruthy();
+    expect(frame()).toBe('false');
+    fireEvent.click(await within(panel).findByRole('button', { name: /^Staging/ }));
+    const bar = await screen.findByRole('status', { name: 'Protected environment' });
+    expect(bar.textContent).toContain('Staging');
+    expect(frame()).toBe('true');
+    expect(container.querySelector('[data-environment-protected="true"]')?.getAttribute('style')).toContain(
+      'border: 4px solid rgb(217, 48, 37)',
+    );
+    const group = screen.getByRole('group', { name: 'Environment' });
+    expect(within(group).getByText('Protected')).toBeTruthy();
+    fireEvent.click(await within(panel).findByRole('button', { name: 'Edit Staging' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Environment Staging' })).getByRole('checkbox', {
+        name: /Protected environment/,
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole('status', { name: 'Protected environment' })).toBeNull();
+    });
+    expect(frame()).toBe('false');
   });
 
   it('Given the Environments panel, when environments are created, duplicated, edited and deleted, then each change shows in the list', async () => {
@@ -712,7 +759,14 @@ describe('collection variables', () => {
 });
 
 describe('environment views', () => {
-  const staging: EnvironmentView = { id: 'e1', workspaceId: 'w1', name: 'Staging', color: 'green', variables: [] };
+  const staging: EnvironmentView = {
+    id: 'e1',
+    workspaceId: 'w1',
+    name: 'Staging',
+    color: 'green',
+    protected: false,
+    variables: [],
+  };
 
   it('Given a pin on the open collection, when the selector is shown, then it says the environment is pinned', () => {
     render(

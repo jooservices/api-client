@@ -45,7 +45,9 @@ import { registerSettingsChannels, type AboutSource } from './settings-ipc.js';
 import type { SettingsService } from '@api-client/settings';
 import { registerHomeChannels } from './home-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
+import { SkipToday } from '@api-client/execution';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
+import { createProtectionResolver, registerProtectionChannels, type ProtectionServices } from './protection-ipc.js';
 import { createSendObserver, registerHistoryChannels } from './history-ipc.js';
 import { ResponseBodies } from './response-bodies.js';
 import type { ExecutorClient } from './executor/client.js';
@@ -122,6 +124,11 @@ export function registerIpc(
   registerHomeChannels(router, new HomeService({ elements: collections.recent, workspaces, providers: [] }), profile);
   const bodies = new ResponseBodies();
   const requestConsole = new ConsoleService();
+  const protection: ProtectionServices = {
+    variables: collections.variableServices,
+    skip: new SkipToday(),
+    now: () => new Date(),
+  };
   const recordHistory = createSendObserver(history, profile, execution.host);
   const recordConsole = createConsoleObserver(requestConsole, execution.host);
   registerExecution(
@@ -134,7 +141,9 @@ export function registerIpc(
       await recordConsole(message, result, input, notes);
     },
     createMessageResolver(collections.variableServices),
+    createProtectionResolver(protection),
   );
+  registerProtectionChannels(router, protection);
   registerVariableChannels(router, collections.variableServices);
   registerEnvironmentChannels(router, collections.variableServices);
   registerConsoleChannels(router, requestConsole);

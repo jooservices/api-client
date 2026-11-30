@@ -41,7 +41,14 @@ export class Environments {
 
   public create(workspaceId: string, name: string, color: EnvironmentColor = 'none'): Environment {
     this.requireFreeName(workspaceId, name);
-    const environment: Environment = { id: this.deps.newId(), workspaceId, name: name.trim(), color, variables: [] };
+    const environment: Environment = {
+      id: this.deps.newId(),
+      workspaceId,
+      name: name.trim(),
+      color,
+      protected: false,
+      variables: [],
+    };
     this.deps.store.save(environment);
     return environment;
   }
@@ -57,7 +64,11 @@ export class Environments {
     return this.replace({ ...this.require(id), color: color as EnvironmentColor });
   }
 
-  /** A copy with the same colour and variables and a name that is free. */
+  public setProtected(id: string, value: boolean): Environment {
+    return this.replace({ ...this.require(id), protected: value });
+  }
+
+  /** A copy with the same colour, protection and variables and a name that is free. */
   public duplicate(id: string): Environment {
     const current = this.require(id);
     const taken = new Set(this.deps.store.list(current.workspaceId).map((other) => other.name.toLowerCase()));

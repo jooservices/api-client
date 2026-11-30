@@ -25,6 +25,25 @@ export interface Executions {
   readonly clear: (tabId: string) => void;
   /** Asks the user for files (form-data parts and binary bodies). */
   readonly chooseFiles: (multiple: boolean) => Promise<readonly string[]>;
+  /** The question of a write in a protected environment that waits for the person; undefined when there is none. */
+  readonly protection: ProtectionPrompt | undefined;
+  /** The person's answer: send (and maybe not ask again today for this request) or do not send. */
+  readonly answerProtection: (send: boolean, skipToday: boolean) => void;
+}
+
+/** What the confirmation dialog shows: the method, the URL and the environment. */
+export interface ProtectionPrompt {
+  readonly method: string;
+  readonly url: string;
+  readonly environmentName: string;
+}
+
+/** A send that waits for the answer to the protection question. */
+interface Waiting extends ProtectionPrompt {
+  readonly tabId: string;
+  readonly request: HttpRequest;
+  readonly download: boolean;
+  readonly protectionKey: string;
 }
 
 /** Used when the window has no way to execute requests: Send reports that instead of doing nothing. */
@@ -56,6 +75,7 @@ export function useExecutions(
   const requestOfTab = useRef(new Map<string, string>());
   const counter = useRef(0);
   const [finished, setFinished] = useState(0);
+  const [waiting, setWaiting] = useState<Waiting | undefined>(undefined);
   const set = (tabId: string, run: RunState): void => {
     setRuns((current) => ({ ...current, [tabId]: run }));
   };
@@ -69,53 +89,109 @@ export function useExecutions(
       }),
     [api],
   );
+  const dispatch = (
+    tabId: string,
+    request: HttpRequest,
+    download: boolean,
+    confirmation: { readonly confirmed: boolean; readonly protectionKey: string },
+  ): void => {
+    counter.current += 1;
+    const requestId = `${tabId}-${String(counter.current)}`;
+    tabOfRequest.current.set(requestId, tabId);
+    requestOfTab.current.set(tabId, requestId);
+    set(tabId, { status: 'sending', requestId });
+    const elementId = elementOf?.(tabId);
+    const environmentId = environmentOf?.();
+    const url = urlToSend(request);
+    const settings = settingsOf(request);
+    const { entries } = resolveHeaders(request, {
+      url,
+      token: globalThis.crypto.randomUUID(),
+      body: bodyHeaderInfo(request.body),
+    });
+    const sentEntries = entries.filter((entry) => entry.status === 'sent');
+    // The main process makes the Content-Type (with the multipart boundary) and the Content-Length of the body.
+    const generated = (name: string): boolean =>
+      sentEntries.some((entry) => entry.origin === 'body' && entry.name === name);
+    void api
+      .send({
+        requestId,
+        method: request.method,
+        url,
+        headers: sentEntries.filter((entry) => entry.origin !== 'body').map(({ name, value }) => ({ name, value })),
+        body: request.body,
+        generated: { contentType: generated('Content-Type'), contentLength: generated('Content-Length') },
+        verifyTls: request.verifyTls,
+        http: httpSendOptions(settings),
+        ...(settings.timeoutMs > 0 ? { timeoutMs: settings.timeoutMs } : {}),
+        ...(workspaceId === undefined ? {} : { workspaceId }),
+        ...(elementId === undefined ? {} : { elementId }),
+        ...(environmentId === undefined ? {} : { environmentId }),
+        protectionKey: confirmation.protectionKey,
+        ...(confirmation.confirmed ? { protectionConfirmed: true } : {}),
+      })
+      .then(async (outcome) => {
+        tabOfRequest.current.delete(requestId);
+        set(tabId, { status: 'finished', outcome });
+        setFinished((count) => count + 1);
+        if (download && outcome.outcome === 'completed') await api.saveBody(requestId);
+      });
+  };
+  /** Asks the main process whether the send needs the person's confirmation, then sends or waits for the answer. */
+  const send = (tabId: string, request: HttpRequest, download: boolean): void => {
+    const protectionKey = elementOf?.(tabId) ?? tabId;
+    if (api.checkProtection === undefined) {
+      dispatch(tabId, request, download, { confirmed: false, protectionKey });
+      return;
+    }
+    const elementId = elementOf?.(tabId);
+    const environmentId = environmentOf?.();
+    void api
+      .checkProtection({
+        method: request.method,
+        protectionKey,
+        ...(workspaceId === undefined ? {} : { workspaceId }),
+        ...(elementId === undefined ? {} : { elementId }),
+        ...(environmentId === undefined ? {} : { environmentId }),
+      })
+      .then((answer) => {
+        if (answer.ask) {
+          setWaiting({
+            tabId,
+            request,
+            download,
+            protectionKey,
+            method: request.method,
+            url: urlToSend(request),
+            environmentName: answer.environmentName ?? '',
+          });
+          return;
+        }
+        dispatch(tabId, request, download, { confirmed: false, protectionKey });
+      });
+  };
+  const answerProtection = (confirmed: boolean, skipToday: boolean): void => {
+    const pending = waiting;
+    setWaiting(undefined);
+    if (pending === undefined || !confirmed) return;
+    if (skipToday) void api.skipProtectionToday?.(pending.protectionKey);
+    dispatch(pending.tabId, pending.request, pending.download, {
+      confirmed: true,
+      protectionKey: pending.protectionKey,
+    });
+  };
   return {
     finished,
     restore: (tabId, outcome) => {
       set(tabId, { status: 'finished', outcome });
     },
     runOf: (tabId) => runs[tabId] ?? IDLE,
-    send: (tabId, request, download) => {
-      counter.current += 1;
-      const requestId = `${tabId}-${String(counter.current)}`;
-      tabOfRequest.current.set(requestId, tabId);
-      requestOfTab.current.set(tabId, requestId);
-      set(tabId, { status: 'sending', requestId });
-      const elementId = elementOf?.(tabId);
-      const environmentId = environmentOf?.();
-      const url = urlToSend(request);
-      const settings = settingsOf(request);
-      const { entries } = resolveHeaders(request, {
-        url,
-        token: globalThis.crypto.randomUUID(),
-        body: bodyHeaderInfo(request.body),
-      });
-      const sentEntries = entries.filter((entry) => entry.status === 'sent');
-      // The main process makes the Content-Type (with the multipart boundary) and the Content-Length of the body.
-      const generated = (name: string): boolean =>
-        sentEntries.some((entry) => entry.origin === 'body' && entry.name === name);
-      void api
-        .send({
-          requestId,
-          method: request.method,
-          url,
-          headers: sentEntries.filter((entry) => entry.origin !== 'body').map(({ name, value }) => ({ name, value })),
-          body: request.body,
-          generated: { contentType: generated('Content-Type'), contentLength: generated('Content-Length') },
-          verifyTls: request.verifyTls,
-          http: httpSendOptions(settings),
-          ...(settings.timeoutMs > 0 ? { timeoutMs: settings.timeoutMs } : {}),
-          ...(workspaceId === undefined ? {} : { workspaceId }),
-          ...(elementId === undefined ? {} : { elementId }),
-          ...(environmentId === undefined ? {} : { environmentId }),
-        })
-        .then(async (outcome) => {
-          tabOfRequest.current.delete(requestId);
-          set(tabId, { status: 'finished', outcome });
-          setFinished((count) => count + 1);
-          if (download && outcome.outcome === 'completed') await api.saveBody(requestId);
-        });
-    },
+    send,
+    protection:
+      waiting === undefined
+        ? undefined
+        : { method: waiting.method, url: waiting.url, environmentName: waiting.environmentName },
+    answerProtection,
     cancel: (tabId) => {
       void api.cancel(String(requestOfTab.current.get(tabId)));
     },

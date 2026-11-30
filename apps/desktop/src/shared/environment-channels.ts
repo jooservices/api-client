@@ -17,6 +17,7 @@ const environment = z.object({
   workspaceId: z.string(),
   name: z.string(),
   color: z.enum(ENVIRONMENT_COLOR_NAMES),
+  protected: z.boolean(),
   variables: z.array(variable),
 });
 
@@ -38,6 +39,7 @@ export const environmentsChangeChannel = defineChannel(
     z.object({ action: z.literal('create'), workspaceId: z.string(), name: z.string(), color: z.string().optional() }),
     z.object({ action: z.literal('rename'), id: z.string(), name: z.string() }),
     z.object({ action: z.literal('color'), id: z.string(), color: z.string() }),
+    z.object({ action: z.literal('protected'), id: z.string(), value: z.boolean() }),
     z.object({ action: z.literal('duplicate'), id: z.string() }),
     z.object({ action: z.literal('remove'), id: z.string() }),
     z.object({ action: z.literal('saveVariables'), id: z.string(), variables: z.array(variable) }),

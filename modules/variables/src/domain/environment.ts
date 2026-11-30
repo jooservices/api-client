@@ -10,6 +10,8 @@ export interface Environment {
   readonly workspaceId: string;
   readonly name: string;
   readonly color: EnvironmentColor;
+  /** A protected environment asks before a request that writes data is sent (FR-SAFE-01). */
+  readonly protected: boolean;
   readonly variables: readonly Variable[];
 }
 

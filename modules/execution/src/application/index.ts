@@ -3,6 +3,7 @@ export {
   RequestPipeline,
   STAGE_ORDER,
   policyStage,
+  protectionStage,
   scopeStage,
   snapshotOf,
   valueStage,
@@ -13,3 +14,4 @@ export {
 export type { BodySink, BodySinks, CookieJar, ProtocolAdapter, ResultRecorder } from './ports.js';
 export { ProtocolRegistry } from './registry.js';
 export { SendRequest, type SendRequestDependencies } from './send-request.js';
+export { SkipToday } from './skip-today.js';

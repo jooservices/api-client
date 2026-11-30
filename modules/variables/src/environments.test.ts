@@ -110,7 +110,14 @@ describe('environments', () => {
   it('Given a new environment, when listed, then it has the trimmed name, the colour and no variables', () => {
     const { environments } = rig();
     const created = environments.create('w1', '  Staging ', 'green');
-    expect(created).toEqual({ id: 'e1', workspaceId: 'w1', name: 'Staging', color: 'green', variables: [] });
+    expect(created).toEqual({
+      id: 'e1',
+      workspaceId: 'w1',
+      name: 'Staging',
+      color: 'green',
+      protected: false,
+      variables: [],
+    });
     expect(environments.list('w1')).toEqual([created]);
     expect(environments.list('w2')).toEqual([]);
     expect(environments.get('e1')).toEqual(created);
@@ -136,6 +143,17 @@ describe('environments', () => {
     expect(ENVIRONMENT_COLORS).toContain('red');
     expect(problem(() => environments.setColor(created.id, 'teal'))).toBe('COLOR_INVALID');
     expect(problem(() => environments.rename('nope', 'X'))).toBe('NOT_FOUND');
+  });
+
+  it('Given an environment, when it is marked protected and unmarked, then the flag is stored; a copy keeps it; an unknown id is refused', () => {
+    const { environments } = rig();
+    const created = environments.create('w1', 'Prod');
+    expect(created.protected).toBe(false);
+    expect(environments.setProtected(created.id, true).protected).toBe(true);
+    expect(environments.get(created.id)?.protected).toBe(true);
+    expect(environments.duplicate(created.id).protected).toBe(true);
+    expect(environments.setProtected(created.id, false).protected).toBe(false);
+    expect(problem(() => environments.setProtected('nope', true))).toBe('NOT_FOUND');
   });
 
   it('Given an environment with variables, when duplicated, then the copy has the same colour and variables and a free name', () => {
