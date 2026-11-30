@@ -110,6 +110,9 @@ body {
 .apic-var-undefined::before {
   content: '\26A0';
 }
+.apic-input .cm-placeholder {
+  color: var(--color-muted);
+}
 .apic-var-card {
   display: grid;
   gap: var(--space-1);

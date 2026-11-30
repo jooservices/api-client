@@ -6,6 +6,9 @@ import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RequestEditor } from './request-editor.js';
 import { createPresetsApi, type Preset, type PresetsApi } from './presets-api.js';
+import { currentCompletions, startCompletion } from '@codemirror/autocomplete';
+import { act } from '@testing-library/react';
+import { fieldValue, setField, viewOf } from '../../test-support/fields.js';
 
 afterEach(cleanup);
 
@@ -26,7 +29,20 @@ const openHeaders = (): void => {
   fireEvent.click(screen.getByRole('tab', { name: /^Headers/ }));
 };
 const type = (label: string, value: string): void => {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  setField(screen.getByLabelText(label), value);
+};
+
+/** The labels the open completion of a field offers once it has answered. */
+const offered = async (label: string): Promise<string[]> => {
+  const element = screen.getByLabelText(label);
+  const view = viewOf(element);
+  act(() => {
+    startCompletion(view);
+  });
+  await waitFor(() => {
+    expect(currentCompletions(view.state).length).toBeGreaterThan(0);
+  });
+  return currentCompletions(view.state).map((completion) => completion.label);
 };
 
 /** An in-memory presets API with the same answers as the real one. */
@@ -59,16 +75,19 @@ describe('Headers tab', () => {
     expect(screen.getByRole('tab', { name: 'Headers' })).toBeTruthy();
     openHeaders();
     expect(screen.getByRole('region', { name: 'Headers' })).toBeTruthy();
-    const names = [...document.querySelectorAll('#Headers-names option')].map((option) => option.getAttribute('value'));
-    expect(names).toContain('Content-Type');
   });
 
-  it('Given a Content-Type key, when its value is typed, then the media types are offered and the title counts enabled headers', () => {
+  it('Given the Key field, when completion is asked for, then header names are offered', async () => {
+    render(<Editor />);
+    openHeaders();
+    expect(await offered('Key 1')).toContain('Content-Type');
+  });
+
+  it('Given a Content-Type key, when its value is completed, then the media types are offered and the title counts enabled headers', async () => {
     render(<Editor />);
     openHeaders();
     type('Key 1', 'Content-Type');
-    const values = [...document.querySelectorAll('#Headers-values-0 option')].map((o) => o.getAttribute('value'));
-    expect(values).toContain('application/json');
+    expect(await offered('Value 1')).toContain('application/json');
     expect(screen.getByRole('tab', { name: 'Headers (1)' })).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Enable row 1'));
     expect(screen.getByRole('tab', { name: 'Headers' })).toBeTruthy();
@@ -142,7 +161,7 @@ describe('presets', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Presets' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Apply Json API' }));
     expect(screen.getByRole('tab', { name: 'Headers (3)' })).toBeTruthy();
-    expect(screen.getByLabelText<HTMLInputElement>('Key 2').value).toBe('X-One');
+    expect(fieldValue(screen.getByLabelText('Key 2'))).toBe('X-One');
   });
 
   it('Given a refused preset, when it is saved, then the reason is shown; an unknown reason is shown as it is', async () => {

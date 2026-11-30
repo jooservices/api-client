@@ -15,7 +15,7 @@ import {
 } from './variables.js';
 
 /** What the cards and the marks say; kept together so they can move to the message catalogue. */
-export const VARIABLE_TEXT = {
+const VARIABLE_TEXT = {
   scope: 'Scope',
   current: 'Current value',
   save: 'Save',
@@ -30,7 +30,7 @@ export const VARIABLE_TEXT = {
 } as const;
 
 /** Tells the editors that the variables changed, so the marks are drawn again. */
-export const refreshVariables = StateEffect.define<null>();
+export const refreshVariables = StateEffect.define();
 
 const mark = (view: VariableView): Decoration =>
   Decoration.mark({
@@ -117,6 +117,23 @@ export function tooltipAt(getSource: () => VariableSource | undefined) {
 
 const TYPED = /\{\{\s*[^{}\s]*$/;
 
+/** Asked for the whole text of a field: the values it could be completed to (header names, common values). */
+export type Suggest = (typed: string) => readonly string[];
+
+/** Completes a whole field from a list, like a browser's datalist, but only while no variable is being typed. */
+export function suggestionSource(getSuggest: () => Suggest | undefined) {
+  return (context: CompletionContext): CompletionResult | null => {
+    const suggest = getSuggest();
+    const typed = context.state.doc.toString();
+    if (suggest === undefined || context.matchBefore(TYPED) !== null || (typed === '' && !context.explicit))
+      return null;
+    const options = suggest(typed)
+      .filter((candidate) => candidate !== typed && candidate.toLowerCase().startsWith(typed.toLowerCase()))
+      .map((label) => ({ label }));
+    return options.length === 0 ? null : { from: 0, to: typed.length, options, filter: false };
+  };
+}
+
 /** The completion source: after `{{` the variables of the request, after `{{$` the dynamic ones. */
 export function completionSource(getSource: () => VariableSource | undefined) {
   return (context: CompletionContext): CompletionResult | null => {
@@ -143,7 +160,10 @@ export function completionSource(getSource: () => VariableSource | undefined) {
 }
 
 /** The marks, the hover cards and the completion of variables for an editor; `getSource` is read each time it is needed. */
-export function variableExtension(getSource: () => VariableSource | undefined): Extension {
+export function variableExtension(
+  getSource: () => VariableSource | undefined,
+  getSuggest: () => Suggest | undefined,
+): Extension {
   const marks = ViewPlugin.fromClass(
     class {
       public decorations: DecorationSet;
@@ -166,6 +186,6 @@ export function variableExtension(getSource: () => VariableSource | undefined): 
   return [
     marks,
     hoverTooltip(tooltipAt(getSource), { hideOnChange: true }),
-    autocompletion({ override: [completionSource(getSource)], icons: false }),
+    autocompletion({ override: [completionSource(getSource), suggestionSource(getSuggest)], icons: false }),
   ];
 }

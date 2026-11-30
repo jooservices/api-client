@@ -13,6 +13,7 @@ import {
 } from '@api-client/requests';
 import { CodeEditor, useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
+import { useFieldMenu } from '../variables/selection-menu.js';
 import { FormDataTable } from './form-data-table.js';
 import { KeyValueTable } from './key-value-table.js';
 
@@ -46,6 +47,7 @@ function RawEditor({
   const { t } = useI18n();
   const problem = bodyProblem(body);
   const isJson = body.language === 'json';
+  const menu = useFieldMenu();
   return (
     <div>
       <label>
@@ -89,6 +91,7 @@ function RawEditor({
         label={t('body.rawBody')}
         language={body.language}
         value={body.text}
+        onSelectionMenu={menu}
         onChange={(text) => {
           onChange({ ...body, text });
         }}
@@ -107,6 +110,7 @@ function GraphqlEditor({
   readonly onChange: (body: Body) => void;
 }): ReactNode {
   const { t } = useI18n();
+  const menu = useFieldMenu();
   return (
     <div>
       <h3>{t('body.graphqlQueryHeading')}</h3>
@@ -114,6 +118,7 @@ function GraphqlEditor({
         label={t('body.graphqlQueryLabel')}
         language="text"
         value={body.query}
+        onSelectionMenu={menu}
         onChange={(query) => {
           onChange({ ...body, query });
         }}
@@ -123,6 +128,7 @@ function GraphqlEditor({
         label={t('body.graphqlVariablesLabel')}
         language="json"
         value={body.variables}
+        onSelectionMenu={menu}
         onChange={(variables) => {
           onChange({ ...body, variables });
         }}

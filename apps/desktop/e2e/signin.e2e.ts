@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SLOW, createProfile, restart } from './accounts.js';
 import { rows } from './database.js';
-import { exit, keychainAvailable, launch } from './launch.js';
+import { exit, keychainAvailable, launch, fieldText } from './launch.js';
 
 const PASSWORD = 'correct horse battery staple';
 
@@ -88,13 +88,13 @@ test('Given a tab with unsaved edits, when Sign out is chosen, then Cancel keeps
   const question = page.getByRole('dialog', { name: 'Sign out with unsaved changes?' });
   await question.getByRole('button', { name: 'Cancel' }).click();
   await expect(question).toBeHidden();
-  await expect(page.getByLabel('Request URL')).toHaveValue('https://example.org/draft');
+  await expect.poll(() => fieldText(page.getByLabel('Request URL'))).toBe('https://example.org/draft');
   await menu(page, 'Switch profile');
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Continue as guest' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign in' }).click();
   await enterPassword(page, PASSWORD);
-  await expect(page.getByLabel('Request URL')).toHaveValue('https://example.org/draft', SLOW);
+  await expect.poll(() => fieldText(page.getByLabel('Request URL')), SLOW).toBe('https://example.org/draft');
   await exit(app);
 });
 

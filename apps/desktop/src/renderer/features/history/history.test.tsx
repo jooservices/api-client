@@ -16,6 +16,7 @@ import {
 import { EMPTY_FILTER, isFiltering, toFilter } from './filter-form.js';
 import { HistoryPanel } from './history-panel.js';
 import { statusText, toRows } from './history-rows.js';
+import { setField, fieldValue } from '../../test-support/fields.js';
 
 afterEach(cleanup);
 
@@ -430,7 +431,7 @@ describe('main window with history', () => {
       expect(screen.getAllByRole('tab', { name: /Untitled Request|POST/ }).length).toBeGreaterThan(1);
     });
     expect((await screen.findAllByText(/201 Created/)).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText<HTMLInputElement>('Request URL').value).toBe('https://api.test/a?x=1');
+    expect(fieldValue(screen.getByLabelText('Request URL'))).toBe('https://api.test/a?x=1');
   });
 
   it('Given an entry that no longer exists, when it is clicked, then nothing opens', async () => {
@@ -459,7 +460,7 @@ describe('main window with history', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'History' }));
     await screen.findByText('No requests sent yet.');
     const before = f.lists.length;
-    fireEvent.change(screen.getByRole('textbox', { name: 'Request URL' }), { target: { value: 'https://x.test' } });
+    setField(screen.getByRole('textbox', { name: 'Request URL' }), 'https://x.test');
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => {
       expect(sentMessages[0]?.workspaceId).toBe('w9');

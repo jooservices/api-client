@@ -10,6 +10,8 @@ import { MethodSelector } from './method-selector.js';
 import { NewDialog } from './new-dialog.js';
 import { RequestEditor } from './request-editor.js';
 import { UrlBar } from './url-bar.js';
+import { fieldValue, rightClick, selectInField, setField } from '../../test-support/fields.js';
+import { SelectionMenuHost } from '../variables/selection-menu.js';
 
 afterEach(cleanup);
 
@@ -44,7 +46,7 @@ describe('key-value table', () => {
   it('Given two rows, when rendered, then each has its cells and a new empty row is always last', () => {
     render(<Table initial={[row('a', '1'), row('b', '2', false)]} />);
     expect(screen.getAllByRole('textbox', { name: /^Key / })).toHaveLength(3);
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Key 3' }).value).toBe('');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Key 3' }))).toBe('');
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Enable row 2' }).checked).toBe(false);
   });
 
@@ -53,7 +55,7 @@ describe('key-value table', () => {
     render(<Table initial={[]} spy={(rows) => seen.push(rows)} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Enable row 1' }));
     expect(seen.at(-1)).toEqual([]);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Key 1' }), { target: { value: 'page' } });
+    setField(screen.getByRole('textbox', { name: 'Key 1' }), 'page');
     expect(seen.at(-1)).toEqual([row('page', '')]);
     expect(screen.getAllByRole('textbox', { name: /^Key / })).toHaveLength(2);
   });
@@ -61,7 +63,7 @@ describe('key-value table', () => {
   it('Given a row, when its value, description and checkbox are edited, then each change reaches the owner', () => {
     const seen: (readonly Param[])[] = [];
     render(<Table initial={[row('a', '1')]} spy={(rows) => seen.push(rows)} />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Value 1' }), { target: { value: '2' } });
+    setField(screen.getByRole('textbox', { name: 'Value 1' }), '2');
     fireEvent.change(screen.getByRole('textbox', { name: 'Description 1' }), { target: { value: 'note' } });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Enable row 1' }));
     expect(seen.at(-1)).toEqual([row('a', '2', false, 'note')]);
@@ -225,34 +227,49 @@ describe('URL bar', () => {
     onChange.mockClear();
     rerender(<UrlBar url="https://x.test" onChange={onChange} />);
     fireEvent.blur(screen.getByRole('textbox', { name: 'Request URL' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Request URL' }), { target: { value: 'https://y.test' } });
+    setField(screen.getByRole('textbox', { name: 'Request URL' }), 'https://y.test');
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith('https://y.test');
   });
 
   it('Given selected text, when the right-click menu runs EncodeURIComponent or DecodeURIComponent, then only the selection changes', () => {
     const onChange = vi.fn();
-    render(<UrlBar url="http://h.test/?q=a b&r=c%20d" onChange={onChange} />);
-    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' });
-    input.setSelectionRange(17, 20);
-    fireEvent.contextMenu(input);
+    render(
+      <SelectionMenuHost>
+        <UrlBar url="http://h.test/?q=a b&r=c%20d" onChange={onChange} />
+      </SelectionMenuHost>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Request URL' });
+    selectInField(input, 17, 20);
+    expect(rightClick(input)).toBe(false);
     fireEvent.click(screen.getByRole('menuitem', { name: 'EncodeURIComponent' }));
     expect(onChange).toHaveBeenLastCalledWith('http://h.test/?q=a%20b&r=c%20d');
-    input.setSelectionRange(23, 28);
-    fireEvent.contextMenu(input);
+    selectInField(input, 23, 28);
+    rightClick(input);
     fireEvent.click(screen.getByRole('menuitem', { name: 'DecodeURIComponent' }));
     expect(onChange).toHaveBeenLastCalledWith('http://h.test/?q=a b&r=c d');
   });
 
   it('Given no selection, when the right-click happens, then no menu opens; Escape closes an open menu', () => {
-    render(<UrlBar url="http://h.test" onChange={() => undefined} />);
-    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' });
-    fireEvent.contextMenu(input);
+    render(
+      <SelectionMenuHost>
+        <UrlBar url="http://h.test" onChange={() => undefined} />
+      </SelectionMenuHost>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Request URL' });
+    expect(rightClick(input)).toBe(true);
     expect(screen.queryByRole('menu')).toBeNull();
-    input.setSelectionRange(0, 4);
-    fireEvent.contextMenu(input);
+    selectInField(input, 0, 4);
+    rightClick(input);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('Given the URL bar outside a request, when text is selected and the right button is used, then the default menu stays', () => {
+    render(<UrlBar url="http://h.test" onChange={() => undefined} />);
+    const input = screen.getByRole('textbox', { name: 'Request URL' });
+    selectInField(input, 0, 4);
+    expect(rightClick(input)).toBe(true);
   });
 });
 
@@ -281,32 +298,32 @@ describe('request editor', () => {
     render(<Editor />);
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request name' }).value).toBe('Untitled Request');
     expect(screen.getByRole('button', { name: /HTTP method/ }).textContent).toBe('GET');
-    expect(url().value).toBe('');
+    expect(fieldValue(url())).toBe('');
   });
 
   it('Given the URL https://postman-echo.com/get?foo=bar, when typed, then the Params table shows foo=bar and an edit of the table updates the URL', () => {
     render(<Editor />);
-    fireEvent.change(url(), { target: { value: 'https://postman-echo.com/get?foo=bar' } });
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Key 1' }).value).toBe('foo');
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Value 1' }).value).toBe('bar');
+    setField(url(), 'https://postman-echo.com/get?foo=bar');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Key 1' }))).toBe('foo');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Value 1' }))).toBe('bar');
     expect(screen.getByRole('tab', { name: 'Params •' })).toBeTruthy();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Value 1' }), { target: { value: 'baz' } });
-    expect(url().value).toBe('https://postman-echo.com/get?foo=baz');
+    setField(screen.getByRole('textbox', { name: 'Value 1' }), 'baz');
+    expect(fieldValue(url())).toBe('https://postman-echo.com/get?foo=baz');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Enable row 1' }));
-    expect(url().value).toBe('https://postman-echo.com/get');
+    expect(fieldValue(url())).toBe('https://postman-echo.com/get');
     expect(screen.getByRole('tab', { name: 'Params' })).toBeTruthy();
   });
 
   it('Given a path variable in the URL, when typed, then the Path Variables tab lists it and its value can be edited', () => {
     render(<Editor />);
     expect(screen.queryByRole('tab', { name: 'Path Variables' })).toBeNull();
-    fireEvent.change(url(), { target: { value: 'https://h.test/users/:id' } });
+    setField(url(), 'https://h.test/users/:id');
     fireEvent.click(screen.getByRole('tab', { name: 'Path Variables' }));
     const table = screen.getByRole('table', { name: 'Path Variables' });
     expect(within(table).getByText('id')).toBeTruthy();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Value of id' }), { target: { value: '7' } });
+    setField(screen.getByRole('textbox', { name: 'Value of id' }), '7');
     fireEvent.change(screen.getByRole('textbox', { name: 'Description of id' }), { target: { value: 'user' } });
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Value of id' }).value).toBe('7');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Value of id' }))).toBe('7');
     fireEvent.click(screen.getByRole('tab', { name: 'Params' }));
     expect(screen.getByRole('region', { name: 'Query Params' })).toBeTruthy();
   });
@@ -314,25 +331,25 @@ describe('request editor', () => {
   it('Given only a value row, when the URL is typed, then the Params tab still carries the indicator; an empty table has none', () => {
     render(<Editor />);
     expect(screen.getByRole('tab', { name: 'Params' })).toBeTruthy();
-    fireEvent.change(url(), { target: { value: 'https://h.test/?=v' } });
+    setField(url(), 'https://h.test/?=v');
     expect(screen.getByRole('tab', { name: 'Params •' })).toBeTruthy();
   });
 
   it('Given two path variables, when the second is edited, then the first keeps its value', () => {
     render(<Editor />);
-    fireEvent.change(url(), { target: { value: 'https://h.test/:a/:b' } });
+    setField(url(), 'https://h.test/:a/:b');
     fireEvent.click(screen.getByRole('tab', { name: 'Path Variables' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Value of a' }), { target: { value: '1' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Value of b' }), { target: { value: '2' } });
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Value of a' }).value).toBe('1');
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Value of b' }).value).toBe('2');
+    setField(screen.getByRole('textbox', { name: 'Value of a' }), '1');
+    setField(screen.getByRole('textbox', { name: 'Value of b' }), '2');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Value of a' }))).toBe('1');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Value of b' }))).toBe('2');
   });
 
   it('Given the Path Variables tab is open, when the URL no longer has a path variable, then the Params table is shown again', () => {
     render(<Editor />);
-    fireEvent.change(url(), { target: { value: 'https://h.test/:id' } });
+    setField(url(), 'https://h.test/:id');
     fireEvent.click(screen.getByRole('tab', { name: 'Path Variables' }));
-    fireEvent.change(url(), { target: { value: 'https://h.test/' } });
+    setField(url(), 'https://h.test/');
     expect(screen.queryByRole('tab', { name: 'Path Variables' })).toBeNull();
     expect(screen.getByRole('region', { name: 'Query Params' })).toBeTruthy();
   });

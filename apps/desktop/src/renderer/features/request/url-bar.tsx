@@ -1,6 +1,7 @@
 import { decodeSelection, encodeSelection, ensureScheme } from '@api-client/requests';
-import { Menu, useI18n } from '@api-client/ui';
-import { useState, type ReactNode } from 'react';
+import { VariableInput, useI18n } from '@api-client/ui';
+import type { ReactNode } from 'react';
+import { useSelectionMenu } from '../variables/selection-menu.js';
 
 export interface UrlBarProps {
   readonly url: string;
@@ -9,59 +10,37 @@ export interface UrlBarProps {
 
 /**
  * The URL box. A missing scheme is completed with http:// when the box loses the focus (and shown), and the right-click
- * menu on selected text offers EncodeURIComponent and DecodeURIComponent.
+ * menu on selected text offers EncodeURIComponent and DecodeURIComponent (and Set as variable). `{{variables}}` in it
+ * are marked, explained on hover and completed while typing.
  */
 export function UrlBar({ url, onChange }: UrlBarProps): ReactNode {
   const { t } = useI18n();
-  const [selection, setSelection] = useState<{ start: number; end: number } | undefined>(undefined);
-  const convert = (range: { start: number; end: number }, convertText: (text: string) => string): void => {
-    onChange(url.slice(0, range.start) + convertText(url.slice(range.start, range.end)) + url.slice(range.end));
-  };
+  const menu = useSelectionMenu();
   return (
     <span style={{ position: 'relative', flex: 1 }}>
-      <input
-        type="text"
-        aria-label={t('request.url')}
+      <VariableInput
+        label={t('request.url')}
         placeholder={t('request.urlPlaceholder')}
-        spellCheck={false}
         value={url}
-        style={{ width: '100%' }}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
+        onChange={onChange}
         onBlur={() => {
           const completed = ensureScheme(url);
           if (completed !== url) onChange(completed);
         }}
-        onContextMenu={(event) => {
-          const { selectionStart, selectionEnd } = event.currentTarget;
-          if (selectionStart === null || selectionEnd === null || selectionStart === selectionEnd) return;
-          event.preventDefault();
-          setSelection({ start: selectionStart, end: selectionEnd });
-        }}
+        onSelectionMenu={
+          menu === undefined
+            ? undefined
+            : (request) => {
+                const convert = (convertText: (text: string) => string) => (): void => {
+                  onChange(url.slice(0, request.from) + convertText(request.text) + url.slice(request.to));
+                };
+                menu.open(request, [
+                  { label: 'EncodeURIComponent', onSelect: convert(encodeSelection) },
+                  { label: 'DecodeURIComponent', onSelect: convert(decodeSelection) },
+                ]);
+              }
+        }
       />
-      {selection === undefined ? null : (
-        <Menu
-          label={t('request.selectedText')}
-          items={[
-            {
-              label: 'EncodeURIComponent',
-              onSelect: () => {
-                convert(selection, encodeSelection);
-              },
-            },
-            {
-              label: 'DecodeURIComponent',
-              onSelect: () => {
-                convert(selection, decodeSelection);
-              },
-            },
-          ]}
-          onClose={() => {
-            setSelection(undefined);
-          }}
-        />
-      )}
     </span>
   );
 }

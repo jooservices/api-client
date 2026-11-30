@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { CompletionContext, type Completion } from '@codemirror/autocomplete';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
@@ -9,6 +11,7 @@ import { VariableInput } from './variable-input.js';
 import {
   buildCard,
   completionSource,
+  suggestionSource,
   decorate,
   isEditable,
   refreshVariables,
@@ -55,7 +58,16 @@ const SOURCE = sourceOf({
 function editorWith(doc: string, source: VariableSource | undefined): EditorView {
   const parent = document.createElement('div');
   document.body.append(parent);
-  return new EditorView({ doc, parent, extensions: [variableExtension(() => source)] });
+  return new EditorView({
+    doc,
+    parent,
+    extensions: [
+      variableExtension(
+        () => source,
+        () => undefined,
+      ),
+    ],
+  });
 }
 
 describe('references of a text', () => {
@@ -124,6 +136,18 @@ describe('marks in an editor', () => {
     editor.destroy();
   });
 
+  it('Given the three states, when their styles are read, then each has its own icon and line, so colour is never the only sign', () => {
+    const css = readFileSync(join(process.cwd(), 'ui/src/tokens.css'), 'utf8');
+    const rule = (state: string, part: string): string =>
+      new RegExp(`\\.apic-var-${state}${part} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+    const icons = ['resolved', 'empty', 'undefined'].map(
+      (state) => /content: '([^']+)'/.exec(rule(state, '::before'))?.[1],
+    );
+    const lines = ['resolved', 'empty', 'undefined'].map((state) => /underline (\w+)/.exec(rule(state, ''))?.[1]);
+    expect(icons).toEqual(['\\2713', '\\25CB', '\\26A0']);
+    expect(lines).toEqual(['solid', 'dotted', 'wavy']);
+  });
+
   it('Given no source, when drawn, then nothing is marked', () => {
     const editor = editorWith('{{ok}}', undefined);
     expect(editor.dom.querySelectorAll('.apic-var')).toHaveLength(0);
@@ -134,7 +158,16 @@ describe('marks in an editor', () => {
     let source = sourceOf({ a: view('a', { state: 'empty', value: '' }) });
     const parent = document.createElement('div');
     document.body.append(parent);
-    const editor = new EditorView({ doc: '{{a}}', parent, extensions: [variableExtension(() => source)] });
+    const editor = new EditorView({
+      doc: '{{a}}',
+      parent,
+      extensions: [
+        variableExtension(
+          () => source,
+          () => undefined,
+        ),
+      ],
+    });
     expect(editor.dom.querySelector('.apic-var')?.getAttribute('data-state')).toBe('empty');
     source = sourceOf({ a: view('a') });
     editor.dispatch({ effects: refreshVariables.of(null) });
@@ -226,7 +259,16 @@ describe('hover card', () => {
     let source = sourceOf({ ok: view('ok') }, [], () => Promise.resolve(true));
     const parent = document.createElement('div');
     document.body.append(parent);
-    const editor = new EditorView({ doc: '{{ok}}', parent, extensions: [variableExtension(() => source)] });
+    const editor = new EditorView({
+      doc: '{{ok}}',
+      parent,
+      extensions: [
+        variableExtension(
+          () => source,
+          () => undefined,
+        ),
+      ],
+    });
     const tooltip = tooltipAt(() => source)(editor, 3);
     const dom = tooltip?.create(editor).dom;
     source = sourceOf({ ok: view('ok', { state: 'empty', value: '' }) });
@@ -237,6 +279,12 @@ describe('hover card', () => {
     editor.destroy();
   });
 });
+
+const firstOf = (options: Completion[]): Completion => {
+  const [first] = options;
+  if (first === undefined) throw new Error('No option was offered.');
+  return first;
+};
 
 describe('completion', () => {
   const suggestions: VariableSuggestion[] = [
@@ -271,14 +319,44 @@ describe('completion', () => {
     const editor = new EditorView({ doc: '{{ho', parent });
     const options = resultFor('{{ho')?.options as Completion[];
     const apply = options[0]?.apply as (view: EditorView, completion: Completion, from: number, to: number) => void;
-    apply(editor, options[0] as Completion, 2, 4);
+    apply(editor, firstOf(options), 2, 4);
     expect(editor.state.doc.toString()).toBe('{{host}}');
     expect(editor.state.selection.main.head).toBe(8);
     editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: '{{ho}}' } });
-    apply(editor, options[0] as Completion, 2, 4);
+    apply(editor, firstOf(options), 2, 4);
     expect(editor.state.doc.toString()).toBe('{{host}}');
     expect(editor.state.selection.main.head).toBe(8);
     editor.destroy();
+  });
+});
+
+describe('field suggestions', () => {
+  const names = ['Accept', 'Accept-Language', 'Authorization'];
+  const suggest = (): readonly string[] => names;
+  const ask = (doc: string, explicit = false, getSuggest: typeof suggest | undefined = suggest) =>
+    suggestionSource(() => getSuggest)(new CompletionContext(EditorState.create({ doc }), doc.length, explicit));
+
+  it('Given part of a name typed, when completing, then the names that start with it are offered for the whole field', () => {
+    const result = ask('acc');
+    expect(result?.from).toBe(0);
+    expect(result?.to).toBe(3);
+    expect(result?.options.map((o) => o.label)).toEqual(['Accept', 'Accept-Language']);
+  });
+
+  it('Given an exact name, a variable being typed, an empty field or no match, when completing, then nothing is offered', () => {
+    expect(ask('Authorization')).toBeNull();
+    expect(ask('{{ho')).toBeNull();
+    expect(ask('')).toBeNull();
+    expect(ask('zzz')).toBeNull();
+  });
+
+  it('Given an empty field and an explicit request, when completing, then every name is offered', () => {
+    expect(ask('', true)?.options).toHaveLength(3);
+  });
+
+  it('Given no suggestions for the field, when completing, then nothing is offered', () => {
+    const none = suggestionSource(() => undefined);
+    expect(none(new CompletionContext(EditorState.create({ doc: 'a' }), 1, true))).toBeNull();
   });
 });
 
@@ -315,11 +393,13 @@ describe('single-line variable input', () => {
   });
 
   it('Given a new value from the owner, when rendered again, then the text follows and an equal value changes nothing', () => {
-    const { container, rerender } = render(<VariableInput label="L" value="a" onChange={() => undefined} />);
-    rerender(<VariableInput label="L" value="b" onChange={() => undefined} />);
+    const onChange = vi.fn();
+    const { container, rerender } = render(<VariableInput label="L" value="a" onChange={onChange} />);
+    rerender(<VariableInput label="L" value="b" onChange={onChange} />);
     expect(viewOf(container).state.doc.toString()).toBe('b');
-    rerender(<VariableInput label="L" value="b" onChange={() => undefined} />);
+    rerender(<VariableInput label="L" value="b" onChange={onChange} />);
     expect(viewOf(container).state.doc.toString()).toBe('b');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('Given a blur, when the field loses the focus, then the owner is told; without a handler nothing happens', () => {
@@ -347,7 +427,7 @@ describe('single-line variable input', () => {
     expect(onSelectionMenu).not.toHaveBeenCalled();
     viewOf(container).dispatch({ selection: { anchor: 0, head: 5 } });
     expect(menu()).toBe(false);
-    expect(onSelectionMenu).toHaveBeenCalledWith({ text: 'hello', x: 5, y: 6 });
+    expect(onSelectionMenu).toHaveBeenCalledWith({ text: 'hello', from: 0, to: 5, x: 5, y: 6 });
     rerender(<VariableInput label="L" value="hello" onChange={() => undefined} />);
     expect(menu()).toBe(true);
   });
@@ -402,7 +482,7 @@ describe('code editor with variables', () => {
       viewOf(container).dispatch({ selection: { anchor: 0, head: 5 } });
     });
     expect(menu()).toBe(false);
-    expect(onSelectionMenu).toHaveBeenCalledWith({ text: 'hello', x: 1, y: 2 });
+    expect(onSelectionMenu).toHaveBeenCalledWith({ text: 'hello', from: 0, to: 5, x: 1, y: 2 });
     rerender(<CodeEditor label="Body" language="text" value="hello" onChange={() => undefined} />);
     expect(menu()).toBe(true);
   });

@@ -6,13 +6,17 @@ import {
   type ProtocolType,
 } from '@api-client/requests';
 import { MenuButton, useI18n, type MenuItem } from '@api-client/ui';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { RequestParts } from './request-parts.js';
 import type { PresetsApi } from './presets-api.js';
 import { MethodSelector } from './method-selector.js';
 import { describeRun, IDLE, type RunState } from './run-status.js';
 import { UrlBar } from './url-bar.js';
 import type { VariablesApi, Where } from '../variables/api.js';
+import { VariablesPanel } from '../variables/panel.js';
+import { VariablesScope, type Scope } from '../variables/scope.js';
+import { SelectionMenuHost } from '../variables/selection-menu.js';
+import { EmptyVariablesDialog, emptyVariables } from '../variables/send-warning.js';
 import { UndefinedVariables } from '../variables/undefined-variables.js';
 import { variableTexts } from '../variables/texts.js';
 
@@ -39,6 +43,8 @@ interface VariablesNotice {
   readonly where: Where;
   readonly refreshKey: number;
   readonly onCreate: (name: string) => void;
+  /** Opens the dialog that makes the selected text a variable. */
+  readonly onSetAsVariable: (text: string) => void;
 }
 
 const LABELS: Readonly<Record<ProtocolType, string>> = {
@@ -57,8 +63,98 @@ const PROTOCOLS = Object.entries(LABELS) as [ProtocolType, string][];
 
 const labelOf = (protocol: ProtocolType): string => LABELS[protocol];
 
+/** The request builder, with the variables of the request known to every field in it. */
+export function RequestEditor(props: RequestEditorProps): ReactNode {
+  const { variables } = props;
+  return (
+    <SelectionMenuHost onSetAsVariable={variables?.onSetAsVariable}>
+      {variables === undefined ? (
+        <Builder {...props} scope={undefined} />
+      ) : (
+        <VariablesScope api={variables.api} where={variables.where} refreshKey={variables.refreshKey}>
+          {(scope) => <Builder {...props} scope={scope} />}
+        </VariablesScope>
+      )}
+    </SelectionMenuHost>
+  );
+}
+
+/** Send that first warns about the variables that have no value: it asks, and the choice goes on or stops. */
+function useSendGuard(
+  request: HttpRequest,
+  scope: Scope | undefined,
+  onSend: ((download: boolean) => void) | undefined,
+): { readonly send: (download: boolean) => void; readonly dialog: ReactNode } {
+  const [pending, setPending] = useState<boolean | undefined>();
+  const empties = scope === undefined ? [] : emptyVariables(variableTexts(request), scope.overview);
+  const send = (download: boolean): void => {
+    if (empties.length > 0) setPending(download);
+    else onSend?.(download);
+  };
+  const dialog =
+    scope === undefined || pending === undefined ? null : (
+      <EmptyVariablesDialog
+        names={empties}
+        onSetValue={scope.setValue}
+        onSendAnyway={() => {
+          setPending(undefined);
+          onSend?.(pending);
+        }}
+        onCancel={() => {
+          setPending(undefined);
+        }}
+      />
+    );
+  return { send, dialog };
+}
+
+/** Send and its options, or Cancel while the request is running. */
+function SendButtons({
+  run,
+  send,
+  onCancel,
+}: {
+  readonly run: RunState;
+  readonly send: (download: boolean) => void;
+  readonly onCancel: (() => void) | undefined;
+}): ReactNode {
+  const { t } = useI18n();
+  if (run.status === 'sending') {
+    return (
+      <button type="button" onClick={onCancel}>
+        {t('action.cancel')}
+      </button>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          send(false);
+        }}
+      >
+        {t('request.send')}
+      </button>
+      <MenuButton
+        label={t('request.sendOptions')}
+        items={[
+          {
+            label: 'Send and Download',
+            onSelect: () => {
+              send(true);
+            },
+          },
+        ]}
+      >
+        ▾
+      </MenuButton>
+    </>
+  );
+}
+
 /** The request builder: name, protocol, method, URL, Params and Path Variables. */
-export function RequestEditor({
+function Builder({
   request,
   customMethods,
   onChange,
@@ -69,8 +165,11 @@ export function RequestEditor({
   presets,
   chooseFiles,
   variables,
-}: RequestEditorProps): ReactNode {
+  scope,
+}: RequestEditorProps & { readonly scope: Scope | undefined }): ReactNode {
   const { t } = useI18n();
+  const [panel, setPanel] = useState(false);
+  const { send, dialog } = useSendGuard(request, scope, onSend);
   const edit = (change: DraftChange): void => {
     onChange(updateRequestDraft(request, change));
   };
@@ -81,87 +180,76 @@ export function RequestEditor({
     },
   }));
   return (
-    <div>
-      <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-        <span aria-label={t('history.protocol')}>{labelOf(request.protocol)}</span>
-        <input
-          aria-label={t('request.name')}
-          value={request.name}
-          onChange={(event) => {
-            edit({ kind: 'name', name: event.target.value });
-          }}
-        />
-        {request.saved ? null : (
-          <MenuButton label={t('request.switchTypeLabel')} items={switchItems}>
-            {t('request.switchType')}
-          </MenuButton>
+    <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+          <span aria-label={t('history.protocol')}>{labelOf(request.protocol)}</span>
+          <input
+            aria-label={t('request.name')}
+            value={request.name}
+            onChange={(event) => {
+              edit({ kind: 'name', name: event.target.value });
+            }}
+          />
+          {request.saved ? null : (
+            <MenuButton label={t('request.switchTypeLabel')} items={switchItems}>
+              {t('request.switchType')}
+            </MenuButton>
+          )}
+          {scope === undefined ? null : (
+            <button
+              type="button"
+              aria-pressed={panel}
+              onClick={() => {
+                setPanel(!panel);
+              }}
+            >
+              {t('variables.title')}
+            </button>
+          )}
+        </div>
+        {request.protocol === 'http' ? (
+          <>
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <MethodSelector
+                value={request.method}
+                custom={customMethods}
+                onChange={(method) => {
+                  edit({ kind: 'method', method });
+                }}
+                onRemember={onRememberMethod}
+              />
+              <UrlBar
+                url={request.url}
+                onChange={(url) => {
+                  edit({ kind: 'url', url });
+                }}
+              />
+              <SendButtons run={run} send={send} onCancel={onCancel} />
+            </div>
+            {variables === undefined ? null : <UndefinedVariables {...variables} texts={variableTexts(request)} />}
+            <p role="status">{describeRun(run)}</p>
+            {request.verifyTls ? null : <p role="status">{t('request.tlsOffNotice')}</p>}
+            <label>
+              <input
+                type="checkbox"
+                checked={request.persistLastResponse}
+                onChange={(event) => {
+                  edit({ kind: 'persistLastResponse', persistLastResponse: event.target.checked });
+                }}
+              />
+              {t('request.persistLastResponse')}
+            </label>
+            <RequestParts request={request} edit={edit} presets={presets} chooseFiles={chooseFiles} />
+          </>
+        ) : (
+          <p>{t('request.protocolLater', { protocol: labelOf(request.protocol) })}</p>
         )}
       </div>
-      {request.protocol === 'http' ? (
-        <>
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <MethodSelector
-              value={request.method}
-              custom={customMethods}
-              onChange={(method) => {
-                edit({ kind: 'method', method });
-              }}
-              onRemember={onRememberMethod}
-            />
-            <UrlBar
-              url={request.url}
-              onChange={(url) => {
-                edit({ kind: 'url', url });
-              }}
-            />
-            {run.status === 'sending' ? (
-              <button type="button" onClick={onCancel}>
-                {t('action.cancel')}
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSend?.(false);
-                  }}
-                >
-                  {t('request.send')}
-                </button>
-                <MenuButton
-                  label={t('request.sendOptions')}
-                  items={[
-                    {
-                      label: 'Send and Download',
-                      onSelect: () => {
-                        onSend?.(true);
-                      },
-                    },
-                  ]}
-                >
-                  ▾
-                </MenuButton>
-              </>
-            )}
-          </div>
-          {variables === undefined ? null : <UndefinedVariables {...variables} texts={variableTexts(request)} />}
-          <p role="status">{describeRun(run)}</p>
-          {request.verifyTls ? null : <p role="status">{t('request.tlsOffNotice')}</p>}
-          <label>
-            <input
-              type="checkbox"
-              checked={request.persistLastResponse}
-              onChange={(event) => {
-                edit({ kind: 'persistLastResponse', persistLastResponse: event.target.checked });
-              }}
-            />
-            {t('request.persistLastResponse')}
-          </label>
-          <RequestParts request={request} edit={edit} presets={presets} chooseFiles={chooseFiles} />
-        </>
-      ) : (
-        <p>{t('request.protocolLater', { protocol: labelOf(request.protocol) })}</p>
+      {scope === undefined || !panel ? null : (
+        <VariablesPanel texts={variableTexts(request)} overview={scope.overview} onSetValue={scope.setValue} />
       )}
+      {dialog}
     </div>
   );
 }

@@ -547,6 +547,9 @@ function TabPanel({
                   onCreate: (name) => {
                     create.open({ name, value: '' });
                   },
+                  onSetAsVariable: (text) => {
+                    create.open({ name: '', value: text });
+                  },
                 }
           }
         />

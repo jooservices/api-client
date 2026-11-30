@@ -61,6 +61,7 @@ import {
 import { Environments, Variables } from '@api-client/variables';
 import { randomUUID } from 'node:crypto';
 
+import { dynamicNames } from './dynamic-names.js';
 import type { VariableServices } from './variables-ipc.js';
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -153,6 +154,7 @@ export function createCollections(env: Env): CollectionServices {
       variables: new Variables(new SqliteScopeVariables(connection, () => randomUUID())),
       environments: new Environments({ store: new SqliteEnvironments(connection), newId: () => randomUUID() }),
       collectionOf: (elementId) => rootCollectionId(nodes, elementId),
+      dynamic: dynamicNames,
     },
   };
 }

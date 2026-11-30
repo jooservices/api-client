@@ -17,7 +17,7 @@ export interface CodeEditorProps {
   readonly language: EditorLanguage;
   readonly onChange: (value: string) => void;
   /** Asked for when the user right-clicks selected text. */
-  readonly onSelectionMenu?: (request: SelectionMenuRequest) => void;
+  readonly onSelectionMenu?: ((request: SelectionMenuRequest) => void) | undefined;
 }
 
 /** How long typing must pause before the text is handed to the owner; the document of a big body is not copied per key. */
@@ -69,7 +69,13 @@ export function CodeEditor({ label, value, language, onChange, onSelectionMenu }
             const range = view.state.selection.main;
             if (range.empty || menu.current === undefined) return false;
             event.preventDefault();
-            menu.current({ text: view.state.sliceDoc(range.from, range.to), x: event.clientX, y: event.clientY });
+            menu.current({
+              text: view.state.sliceDoc(range.from, range.to),
+              from: range.from,
+              to: range.to,
+              x: event.clientX,
+              y: event.clientY,
+            });
             return true;
           },
           blur: () => {

@@ -6,6 +6,7 @@ import type { ConsoleApi } from '../features/console/api.js';
 import { defaultShortcuts } from './use-shortcuts.js';
 import { MainWindow } from './main-window.js';
 import type { ElementRef } from './tab-store.js';
+import { setField } from '../test-support/fields.js';
 
 afterEach(() => {
   cleanup();
@@ -32,7 +33,7 @@ const choose = (button: string | RegExp, item: string | RegExp): void => {
   fireEvent.click(screen.getByRole('menuitem', { name: item }));
 };
 const type = (text: string): void => {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Request URL' }), { target: { value: text } });
+  setField(screen.getByRole('textbox', { name: 'Request URL' }), text);
 };
 
 describe('layout', () => {

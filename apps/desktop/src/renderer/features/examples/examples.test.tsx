@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Outcome } from '../collections/api.js';
 import { createExamplesApi, type ExampleDraftView, type ExampleView, type ExamplesApi } from './api.js';
 import { ExamplesPanel } from './examples-panel.js';
+import { setField, fieldValue } from '../../test-support/fields.js';
 
 vi.mock('@api-client/ui', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@api-client/ui')>();
@@ -179,9 +180,7 @@ describe('the examples panel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add example' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add example' });
     expect(within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Example name' }).value).toBe('Example');
-    expect(within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
-      'https://api.test/orders',
-    );
+    expect(fieldValue(within(dialog).getByRole('textbox', { name: 'Request URL' }))).toBe('https://api.test/orders');
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Example name' }), {
       target: { value: 'Created order' },
     });
@@ -190,14 +189,12 @@ describe('the examples panel', () => {
     });
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Status code' }), { target: { value: '201' } });
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Status text' }), { target: { value: 'Created' } });
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Request URL' }), {
-      target: { value: 'https://api.test/new' },
-    });
+    setField(within(dialog).getByRole('textbox', { name: 'Request URL' }), 'https://api.test/new');
     fireEvent.change(within(dialog).getByRole('combobox', { name: 'Body format' }), { target: { value: 'xml' } });
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Response body' }), { target: { value: '<a/>' } });
     const headers = within(screen.getByRole('region', { name: 'Response headers' }));
-    fireEvent.change(headers.getByRole('textbox', { name: 'Key 1' }), { target: { value: 'X-Id' } });
-    fireEvent.change(headers.getByRole('textbox', { name: 'Value 1' }), { target: { value: '7' } });
+    setField(headers.getByRole('textbox', { name: 'Key 1' }), 'X-Id');
+    setField(headers.getByRole('textbox', { name: 'Value 1' }), '7');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save example' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
@@ -280,7 +277,7 @@ describe('the examples panel', () => {
     renderPanel(memory([example('e1', { request: 'not a request' })]));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Created' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit example' });
-    expect(within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe('');
+    expect(fieldValue(within(dialog).getByRole('textbox', { name: 'Request URL' }))).toBe('');
   });
 
   it('Given an example, when it is renamed, then the new name is saved; Cancel rename and a refusal are handled', async () => {

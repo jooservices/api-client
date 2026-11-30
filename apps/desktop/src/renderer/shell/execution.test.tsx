@@ -9,6 +9,7 @@ import { describeRun } from '../features/request/run-status.js';
 import type { ConsoleApi } from '../features/console/api.js';
 import { MainWindow } from './main-window.js';
 import { unavailableExecution, useExecutions } from './use-executions.js';
+import { setField, fieldValue } from '../test-support/fields.js';
 
 afterEach(cleanup);
 
@@ -87,7 +88,7 @@ function fake(body?: string): Fake {
 }
 
 const url = (value: string): void => {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Request URL' }), { target: { value } });
+  setField(screen.getByRole('textbox', { name: 'Request URL' }), value);
 };
 
 describe('Send, Cancel and Send and Download', () => {
@@ -278,8 +279,8 @@ describe('sending a body', () => {
     render(<MainWindow banner={null} execution={f.api} />);
     url('http://h.test/items');
     fireEvent.click(screen.getByRole('tab', { name: /^Headers/ }));
-    fireEvent.change(screen.getByLabelText('Key 1'), { target: { value: 'Content-Type' } });
-    fireEvent.change(screen.getByLabelText('Value 1'), { target: { value: 'application/vnd.api+json' } });
+    setField(screen.getByLabelText('Key 1'), 'Content-Type');
+    setField(screen.getByLabelText('Value 1'), 'application/vnd.api+json');
     openBody();
     fireEvent.click(screen.getByRole('radio', { name: 'raw' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -396,9 +397,7 @@ describe('response in the window', () => {
       () => {
         const link = document.querySelector('.cm-link');
         if (link !== null) fireEvent.click(link);
-        expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
-          'https://example.com/next',
-        );
+        expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('https://example.com/next');
       },
       { timeout: 5000 },
     );
@@ -496,7 +495,7 @@ describe('Clear response and the last response of a tab', () => {
     await screen.findByRole('button', { name: 'Clear response' });
     fireEvent.click(screen.getByRole('button', { name: 'Clear response' }));
     expect(screen.getByText('Enter the URL and click Send to get a response')).toBeTruthy();
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe('http://h.test/x');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('http://h.test/x');
   });
 
   it('Given the request settings, when "Save the last response with the request" is ticked, then the option is on', () => {

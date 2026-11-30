@@ -7,15 +7,18 @@ import type { ExecutionApi } from '../features/request/execution-api.js';
 import {
   createVariablesApi,
   type CreateOutcome,
+  type Overview,
   type ScopeChoice,
   type Scopes,
   type VariablesApi,
   type Where,
 } from '../features/variables/api.js';
+import { sourceOf } from '../features/variables/scope.js';
 import { useCreateVariable } from '../features/variables/create-variable.js';
 import { variableTexts } from '../features/variables/texts.js';
 import { MainWindow } from './main-window.js';
 import { useExecutions } from './use-executions.js';
+import { fieldValue, rightClick, selectInField, setField } from '../test-support/fields.js';
 
 afterEach(() => {
   cleanup();
@@ -28,6 +31,9 @@ interface FakeVariables extends VariablesApi {
   undefinedNow: readonly string[];
   scopesNow: Scopes;
   outcome: CreateOutcome;
+  overviewNow: Overview;
+  readonly values: { where: Where; name: string; value: string }[];
+  valueOutcome: boolean;
 }
 
 function fakeVariables(): FakeVariables {
@@ -37,6 +43,14 @@ function fakeVariables(): FakeVariables {
     undefinedNow: [],
     scopesNow: { global: true, collection: true },
     outcome: { ok: true },
+    overviewNow: { effective: [], scopes: [], dynamic: [] },
+    values: [],
+    valueOutcome: true,
+    overview: () => Promise.resolve(f.overviewNow),
+    setValue: (where, name, value) => {
+      f.values.push({ where, name, value });
+      return Promise.resolve(f.valueOutcome);
+    },
     undefinedIn: (where, texts) => {
       f.checks.push({ where, texts });
       return Promise.resolve(f.undefinedNow);
@@ -52,7 +66,7 @@ function fakeVariables(): FakeVariables {
 }
 
 const url = (value: string): void => {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Request URL' }), { target: { value } });
+  setField(screen.getByRole('textbox', { name: 'Request URL' }), value);
 };
 
 const response = {
@@ -352,5 +366,263 @@ describe('useCreateVariable', () => {
     });
     expect(result.current.dialog).toBeNull();
     expect(result.current.created).toBe(0);
+  });
+});
+
+const overview = (): Overview => ({
+  effective: [
+    { name: 'host', scope: 'environment', state: 'resolved', value: 'api.test', secret: false },
+    { name: 'token', scope: 'global', state: 'resolved', value: '', secret: true },
+    { name: 'empty', scope: 'collection', state: 'empty', value: '', secret: false },
+  ],
+  scopes: [
+    {
+      scope: 'environment',
+      variables: [{ name: 'host', initialValue: 'a', currentValue: 'api.test', enabled: true, type: 'default' }],
+    },
+    {
+      scope: 'global',
+      variables: [
+        { name: 'token', initialValue: '', currentValue: '', enabled: true, type: 'secret' },
+        { name: 'blank', initialValue: '', currentValue: '', enabled: true, type: 'default' },
+      ],
+    },
+    { scope: 'custom', variables: [] },
+  ],
+  dynamic: [{ name: '$guid', description: 'A new UUID' }],
+});
+
+describe('the variables api: overview and values', () => {
+  it('Given the overview and the value change, when called, then each sends the place and answers', async () => {
+    const calls: { channel: string; request: unknown }[] = [];
+    const invoke: Invoke = (channel, request) => {
+      calls.push({ channel, request });
+      return Promise.resolve({
+        ok: true,
+        value: channel === 'variables.overview' ? { effective: [], scopes: [], dynamic: [] } : { ok: true },
+      });
+    };
+    const api = createVariablesApi(invoke);
+    expect(await api.overview({ workspaceId: 'w' })).toEqual({ effective: [], scopes: [], dynamic: [] });
+    expect(await api.setValue({ elementId: 'e', environmentId: 'env' }, 'host', 'x')).toBe(true);
+    expect(calls.map((c) => c.request)).toEqual([
+      { workspaceId: 'w' },
+      { elementId: 'e', environmentId: 'env', name: 'host', value: 'x' },
+    ]);
+  });
+});
+
+describe('the variables of the request in the window', () => {
+  const open = async (variables: FakeVariables): Promise<void> => {
+    render(<MainWindow banner={null} variables={variables} workspaceId="w1" />);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Variables' })).toBeTruthy();
+    });
+  };
+
+  it('Given names of the request, when the sidebar opens, then each shows its scope and an editable current value that is saved', async () => {
+    const variables = fakeVariables();
+    variables.overviewNow = overview();
+    await open(variables);
+    url('https://{{host}}/{{token}}/{{nowhere}}/{{$guid}}/{{empty}}');
+    expect(screen.queryByRole('complementary', { name: 'Variables' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Variables' }));
+    const panel = await screen.findByRole('complementary', { name: 'Variables' });
+    await waitFor(() => {
+      expect(within(panel).getByLabelText('Current value of host')).toBeTruthy();
+    });
+    expect(within(panel).getByText('Environment')).toBeTruthy();
+    expect(within(panel).getByText('(secret)')).toBeTruthy();
+    expect(within(panel).getByText('No value')).toBeTruthy();
+    expect(within(panel).getByText('Generated when sent')).toBeTruthy();
+    const save = within(panel).getByRole<HTMLButtonElement>('button', { name: 'Save host' });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(panel).getByLabelText('Current value of host'), { target: { value: 'b.test' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save host' }));
+    await waitFor(() => {
+      expect(variables.values).toEqual([
+        { where: { workspaceId: 'w1', elementId: undefined }, name: 'host', value: 'b.test' },
+      ]);
+    });
+    await waitFor(() => {
+      expect(within(panel).getByRole<HTMLButtonElement>('button', { name: 'Save host' }).disabled).toBe(true);
+    });
+  });
+
+  it('Given a value that cannot be saved, when Save is chosen, then the edit stays', async () => {
+    const variables = fakeVariables();
+    variables.overviewNow = overview();
+    variables.valueOutcome = false;
+    await open(variables);
+    url('{{host}}');
+    fireEvent.click(screen.getByRole('button', { name: 'Variables' }));
+    const field = await screen.findByLabelText('Current value of host');
+    fireEvent.change(field, { target: { value: 'z' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save host' }));
+    await waitFor(() => {
+      expect(variables.values.length).toBe(1);
+    });
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Current value of host' }).value).toBe('z');
+  });
+
+  it('Given the All variables view, when chosen, then every variable shows by scope; with none a note says so', async () => {
+    const variables = fakeVariables();
+    variables.overviewNow = overview();
+    await open(variables);
+    fireEvent.click(screen.getByRole('button', { name: 'Variables' }));
+    expect(await screen.findByText('This request uses no variables.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'All variables' }));
+    const environment = await screen.findByRole('region', { name: 'Environment variables' });
+    expect(within(environment).getByText('api.test')).toBeTruthy();
+    const global = screen.getByRole('region', { name: 'Global variables' });
+    expect(within(global).getByText('(secret)')).toBeTruthy();
+    expect(within(global).getByText('(empty)')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'custom variables' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Variables in request' }));
+    expect(screen.getByText('This request uses no variables.')).toBeTruthy();
+  });
+
+  it('Given no variable at all, when All variables is chosen, then it says there are none yet', async () => {
+    await open(fakeVariables());
+    fireEvent.click(screen.getByRole('button', { name: 'Variables' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'All variables' }));
+    expect(screen.getByText('No variables yet.')).toBeTruthy();
+  });
+
+  it('Given an overview that cannot be loaded, when the window opens, then the fields still work and the sidebar has no values', async () => {
+    const variables = fakeVariables();
+    variables.overview = () => Promise.reject(new Error('down'));
+    render(<MainWindow banner={null} variables={variables} />);
+    url('https://x.test/{{a}}');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('https://x.test/{{a}}');
+    fireEvent.click(screen.getByRole('button', { name: 'Variables' }));
+    expect(await screen.findByText('No value')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'All variables' }));
+    expect(screen.getByText('No variables yet.')).toBeTruthy();
+  });
+});
+
+describe('an overview that arrives late', () => {
+  it('Given a window that closes before the overview arrives, when it arrives, then it is dropped', async () => {
+    const variables = fakeVariables();
+    let arrive: (loaded: Overview) => void = () => undefined;
+    variables.overview = () =>
+      new Promise<Overview>((resolve) => {
+        arrive = resolve;
+      });
+    const { unmount } = render(<MainWindow banner={null} variables={variables} />);
+    unmount();
+    await act(async () => {
+      arrive(overview());
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole('textbox', { name: 'Request URL' })).toBeNull();
+  });
+});
+
+describe('what the editors know of a request', () => {
+  it('Given an overview, when a name is looked up, then dynamic names resolve, defined ones show their value and others are undefined', () => {
+    const source = sourceOf(overview(), () => Promise.resolve(true));
+    expect(source.lookup('$guid')).toMatchObject({ scope: 'dynamic', state: 'resolved' });
+    expect(source.lookup('host')).toMatchObject({ scope: 'environment', value: 'api.test' });
+    expect(source.lookup('nowhere')).toEqual({
+      name: 'nowhere',
+      scope: undefined,
+      state: 'undefined',
+      value: '',
+      secret: false,
+    });
+    expect(source.suggestions().map((suggestion) => suggestion.name)).toEqual(['host', 'token', 'empty', '$guid']);
+  });
+});
+
+describe('sending with empty variables', () => {
+  const start = async (variables: FakeVariables): Promise<ReturnType<typeof execution>> => {
+    const run = execution('ok');
+    render(<MainWindow banner={null} execution={run.api} variables={variables} workspaceId="w1" />);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Variables' })).toBeTruthy();
+    });
+    return run;
+  };
+
+  it('Given an empty variable, when Send is chosen, then the warning lists it; a value can be set and Send anyway sends', async () => {
+    const variables = fakeVariables();
+    variables.overviewNow = overview();
+    const run = await start(variables);
+    url('https://x.test/{{empty}}');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Some variables are empty' });
+    expect(run.sent).toEqual([]);
+    expect(within(dialog).getByText('{{empty}}')).toBeTruthy();
+    const set = within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Set empty' });
+    expect(set.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText('Value of empty'), { target: { value: 'now' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Set empty' }));
+    await waitFor(() => {
+      expect(variables.values).toEqual([
+        { where: { workspaceId: 'w1', elementId: undefined }, name: 'empty', value: 'now' },
+      ]);
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send anyway' }));
+    await waitFor(() => {
+      expect(run.sent.length).toBe(1);
+    });
+    expect(screen.queryByRole('dialog', { name: 'Some variables are empty' })).toBeNull();
+  });
+
+  it('Given the warning, when Cancel is chosen, then nothing is sent; Send and Download also warns', async () => {
+    const variables = fakeVariables();
+    variables.overviewNow = overview();
+    const run = await start(variables);
+    url('{{empty}}');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Some variables are empty' })).toBeNull();
+    expect(run.sent).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Send options' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Send and Download' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Send anyway' }));
+    await waitFor(() => {
+      expect(run.sent.length).toBe(1);
+    });
+  });
+
+  it('Given no empty variable, when Send is chosen, then it is sent at once', async () => {
+    const variables = fakeVariables();
+    variables.overviewNow = overview();
+    const run = await start(variables);
+    url('https://{{host}}/');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => {
+      expect(run.sent.length).toBe(1);
+    });
+    expect(screen.queryByRole('dialog', { name: 'Some variables are empty' })).toBeNull();
+  });
+});
+
+describe('Set as variable from a request field', () => {
+  it('Given selected text in the URL, when the right-click menu is used, then the create dialog opens with the text as the value', async () => {
+    const variables = fakeVariables();
+    render(<MainWindow banner={null} variables={variables} workspaceId="w1" />);
+    url('https://x.test/secret-part');
+    const field = screen.getByRole('textbox', { name: 'Request URL' });
+    selectInField(field, 15, 26);
+    expect(rightClick(field)).toBe(false);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Set as variable' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Create variable' });
+    expect(within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Value' }).value).toBe('secret-part');
+  });
+
+  it('Given selected text in the key of a header, when the right-click menu is used, then Set as variable is offered', async () => {
+    const variables = fakeVariables();
+    render(<MainWindow banner={null} variables={variables} workspaceId="w1" />);
+    fireEvent.click(screen.getByRole('tab', { name: /^Headers/ }));
+    const key = screen.getByRole('textbox', { name: 'Key 1' });
+    setField(key, 'X-Token');
+    selectInField(key, 0, 7);
+    rightClick(key);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Set as variable' }));
+    expect(await screen.findByRole('dialog', { name: 'Create variable' })).toBeTruthy();
   });
 });

@@ -2,7 +2,7 @@ import { startCorpusServer, type CorpusServer } from '@api-client/testing';
 import { expect, test, type Page } from '@playwright/test';
 import { guest, menuOf, newCollection, saveInto } from './collections-helpers.js';
 import { rows } from './database.js';
-import { exit, killAll, urlBox, type Launched } from './launch.js';
+import { exit, killAll, urlBox, type Launched, fieldText } from './launch.js';
 
 test.afterEach(killAll);
 
@@ -71,7 +71,9 @@ test('Given Add example, when the example is edited and saved, then it keeps its
   await withSavedRequest(async ({ databasePath }, server, page) => {
     await page.getByRole('button', { name: 'Add example' }).click();
     const dialog = page.getByRole('dialog', { name: 'Add example' });
-    await expect(dialog.getByRole('textbox', { name: 'Request URL' })).toHaveValue(`${server.baseUrl}/echo?x=1`);
+    await expect
+      .poll(() => fieldText(dialog.getByRole('textbox', { name: 'Request URL' })))
+      .toBe(`${server.baseUrl}/echo?x=1`);
     await dialog.getByRole('textbox', { name: 'Example name' }).fill('Created order');
     await dialog.getByRole('textbox', { name: 'Example description' }).fill('A new order was created');
     await dialog.getByRole('textbox', { name: 'Request URL' }).fill(`${server.baseUrl}/orders`);
@@ -152,7 +154,7 @@ test('Given an example, when Try is chosen, then its request opens in a new tab 
     await expect(dialog).toBeHidden();
     await page.getByRole('button', { name: 'Try Try me' }).click();
     await expect(page.getByRole('tab', { name: /Try me/ })).toBeVisible();
-    await expect(urlBox(page)).toHaveValue(`${server.baseUrl}/echo?from=example`);
+    await expect.poll(() => fieldText(urlBox(page))).toBe(`${server.baseUrl}/echo?from=example`);
     await expect(page.getByText('200 OK', { exact: true })).toBeVisible();
   });
 });

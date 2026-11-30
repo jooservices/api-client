@@ -1,11 +1,15 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { EditorState } from '@codemirror/state';
+import { EditorState, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder as placeholderOf } from '@codemirror/view';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Suggest } from './variable-extension.js';
 import { useVariableExtension } from './variables-context.js';
 
 export interface SelectionMenuRequest {
   readonly text: string;
+  /** Where the selection starts and ends in the field. */
+  readonly from: number;
+  readonly to: number;
   readonly x: number;
   readonly y: number;
 }
@@ -15,10 +19,12 @@ export interface VariableInputProps {
   readonly label: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
-  readonly placeholder?: string;
-  readonly onBlur?: () => void;
+  readonly placeholder?: string | undefined;
+  readonly onBlur?: (() => void) | undefined;
+  /** Values the field can be completed to while typing (header names, common values). */
+  readonly suggest?: Suggest | undefined;
   /** Asked for when the user right-clicks selected text. */
-  readonly onSelectionMenu?: (request: SelectionMenuRequest) => void;
+  readonly onSelectionMenu?: ((request: SelectionMenuRequest) => void) | undefined;
 }
 
 /** One line only: a change that would add a line is refused. */
@@ -36,11 +42,12 @@ export function VariableInput({
   onChange,
   placeholder,
   onBlur,
+  suggest,
   onSelectionMenu,
 }: VariableInputProps): ReactNode {
   const [host, setHost] = useState<HTMLSpanElement | null>(null);
   const [editor, setEditor] = useState<EditorView | null>(null);
-  const variables = useVariableExtension(editor);
+  const variables = useVariableExtension(editor, suggest);
   const callbacks = useRef({ onChange, onBlur, onSelectionMenu });
   const first = useRef({ value, label, placeholder, variables });
   useEffect(() => {
@@ -61,7 +68,8 @@ export function VariableInput({
         placeholderOf(initial.placeholder ?? ''),
         EditorView.contentAttributes.of({ 'aria-label': initial.label, 'aria-multiline': 'false' }),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) callbacks.current.onChange(update.state.doc.toString());
+          const typed = update.transactions.some((transaction) => transaction.annotation(Transaction.remote) !== true);
+          if (update.docChanged && typed) callbacks.current.onChange(update.state.doc.toString());
         }),
         EditorView.domEventHandlers({
           blur: () => {
@@ -73,6 +81,8 @@ export function VariableInput({
             event.preventDefault();
             callbacks.current.onSelectionMenu({
               text: view.state.sliceDoc(range.from, range.to),
+              from: range.from,
+              to: range.to,
               x: event.clientX,
               y: event.clientY,
             });
@@ -90,7 +100,10 @@ export function VariableInput({
 
   useEffect(() => {
     if (editor === null || editor.state.doc.toString() === value) return;
-    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: value } });
+    editor.dispatch({
+      changes: { from: 0, to: editor.state.doc.length, insert: value },
+      annotations: Transaction.remote.of(true),
+    });
   }, [editor, value]);
 
   return <span ref={setHost} className="apic-input" style={{ display: 'block' }} />;

@@ -1,7 +1,7 @@
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { refreshVariables, variableExtension } from './variable-extension.js';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { refreshVariables, variableExtension, type Suggest } from './variable-extension.js';
 import type { VariableSource } from './variables.js';
 
 const Context = createContext<VariableSource | undefined>(undefined);
@@ -17,17 +17,46 @@ export function VariablesProvider({ source, children }: VariablesProviderProps):
   return <Context.Provider value={source}>{children}</Context.Provider>;
 }
 
+/** What the extension of one editor reads when it needs the current source and suggestions. */
+class Latest {
+  source: VariableSource | undefined;
+  suggest: Suggest | undefined;
+
+  constructor(source: VariableSource | undefined, suggest: Suggest | undefined) {
+    this.source = source;
+    this.suggest = suggest;
+  }
+
+  /** Remembers the source the editor should use from now on. */
+  setSource(source: VariableSource | undefined): void {
+    this.source = source;
+  }
+
+  /** Remembers the suggestions the editor should offer from now on. */
+  setSuggest(suggest: Suggest | undefined): void {
+    this.suggest = suggest;
+  }
+}
+
 /**
  * The marks, hover cards and completion of variables for one editor. The extension is created once; when the source
  * changes the editor is told to draw its marks again.
  */
-export function useVariableExtension(editor: EditorView | null): Extension {
+export function useVariableExtension(editor: EditorView | null, suggest?: Suggest): Extension {
   const source = useContext(Context);
-  const current = useRef(source);
-  const [extension] = useState(() => variableExtension(() => current.current));
+  const [latest] = useState(() => new Latest(source, suggest));
+  const [extension] = useState(() =>
+    variableExtension(
+      () => latest.source,
+      () => latest.suggest,
+    ),
+  );
   useEffect(() => {
-    current.current = source;
+    latest.setSuggest(suggest);
+  }, [latest, suggest]);
+  useEffect(() => {
+    latest.setSource(source);
     editor?.dispatch({ effects: refreshVariables.of(null) });
-  }, [source, editor]);
+  }, [latest, source, editor]);
   return extension;
 }

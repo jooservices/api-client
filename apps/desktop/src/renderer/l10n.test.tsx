@@ -8,6 +8,7 @@ import { Row } from './features/history/history-rows.js';
 import { RequestDetails } from './features/request/request-details.js';
 import { RequestEditor } from './features/request/request-editor.js';
 import { ResponseSummary, type ResponseView } from './features/response/response-summary.js';
+import { fieldValue } from './test-support/fields.js';
 
 afterEach(cleanup);
 
@@ -79,8 +80,8 @@ describe('Locale formatting and request preservation', () => {
     expect(screen.getByText(formatTime(iso, 'de-DE', { hour: '2-digit', minute: '2-digit' }))).toBeTruthy();
     expect(screen.getAllByText('1.234 ms').length).toBeGreaterThan(0);
 
-    const urlInput = screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' });
-    expect(urlInput.value).toBe('https://example.com/items?amount=1234.5');
+    const urlInput = screen.getByRole('textbox', { name: 'Request URL' });
+    expect(fieldValue(urlInput)).toBe('https://example.com/items?amount=1234.5');
     expect(urlToSend(request)).toBe('https://example.com/items?amount=1234.5');
     expect(request.body.text).toBe('{"amount":1234.5}');
 

@@ -51,8 +51,8 @@ const scopeName = z.enum(['local', 'data', 'environment', 'collection', 'global'
 /** The winning value of a name, for highlighting, hover cards and the "Variables in request" list. */
 const info = z.object({
   name: z.string(),
-  scope: z.union([scopeName, z.literal('dynamic')]).optional(),
-  state: z.enum(['resolved', 'empty', 'undefined']),
+  scope: scopeName,
+  state: z.enum(['resolved', 'empty']),
   value: z.string(),
   secret: z.boolean(),
 });

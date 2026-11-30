@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { SLOW, createProfile } from './accounts.js';
 import { rows } from './database.js';
 import { guest, menuOf, newCollection, saveInto } from './collections-helpers.js';
-import { exit, killAll, launch, urlBox } from './launch.js';
+import { exit, killAll, launch, urlBox, fieldText } from './launch.js';
 
 test.afterEach(killAll);
 
@@ -36,7 +36,7 @@ test('Given a saved request, when the app is reopened on it, then the saved cont
     .toContain('https://example.com/b');
   await page.getByRole('button', { name: 'Close Get a' }).click();
   await page.getByRole('treeitem', { name: /Get a/ }).click();
-  await expect(urlBox(page)).toHaveValue('https://example.com/b');
+  await expect.poll(() => fieldText(urlBox(page))).toBe('https://example.com/b');
   await exit(app);
 });
 
@@ -112,6 +112,6 @@ test('Given unsaved edits of a profile, when the app crashes, then they are rest
   await second.page.getByRole('button', { name: 'Sign in' }).click();
   await second.page.getByLabel('Password').fill('correct horse battery staple');
   await second.page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(urlBox(second.page)).toHaveValue('https://example.com/unsaved', SLOW);
+  await expect.poll(() => fieldText(urlBox(second.page)), SLOW).toBe('https://example.com/unsaved');
   await exit(second.app);
 });

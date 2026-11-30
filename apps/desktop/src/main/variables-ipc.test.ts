@@ -289,6 +289,8 @@ describe('variables overview and value changes', () => {
 
   it('Given no dynamic provider, when the overview is asked, then no dynamic name is offered', async () => {
     const { h } = await setup();
+    const { variables, environments, collectionOf } = h.services.variableServices;
+    registerVariableChannels(h.router, { variables, environments, collectionOf });
     expect(await h.call('variables.overview', { workspaceId: h.workspaceId })).toEqual({
       effective: [],
       scopes: [],

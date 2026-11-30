@@ -27,7 +27,7 @@ const tree = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('tree
 test('Given a JSON response, when the Tree view is chosen, then nodes show types and counts and Expand all and Collapse all work', async () => {
   await withServer(async (server, { page }) => {
     await send(page, `${server.baseUrl}/fixture/json`);
-    await expect(page.locator('.cm-content')).toContainText('"other"');
+    await expect(page.locator('.cm-content[aria-multiline="true"]')).toContainText('"other"');
     await page.getByRole('tab', { name: 'Tree' }).click();
     await expect(tree(page)).toBeVisible();
     await expect(tree(page).getByRole('treeitem')).toHaveCount(3);
@@ -46,7 +46,7 @@ test('Given a JSON response, when the Tree view is chosen, then nodes show types
 test('Given a node that is hovered, when Copy JSONPath is used, then the path of the node is copied', async () => {
   await withServer(async (server, { page }) => {
     await send(page, `${server.baseUrl}/fixture/json`);
-    await expect(page.locator('.cm-content')).toContainText('"other"');
+    await expect(page.locator('.cm-content[aria-multiline="true"]')).toContainText('"other"');
     await page.getByRole('tab', { name: 'Tree' }).click();
     await body(page).getByRole('button', { name: 'Expand all' }).click();
     await page.evaluate(() => {
@@ -69,7 +69,7 @@ test('Given a node that is hovered, when Copy JSONPath is used, then the path of
 test('Given a body that is not JSON, when the viewer shows it, then the Tree view is not available', async () => {
   await withServer(async (server, { page }) => {
     await send(page, `${server.baseUrl}/fixture/xml`);
-    await expect(page.locator('.cm-content')).toContainText('<');
+    await expect(page.locator('.cm-content[aria-multiline="true"]')).toContainText('<');
     await expect(page.getByRole('tab', { name: 'Tree' })).toBeDisabled();
   });
 });
@@ -81,7 +81,7 @@ test.describe('large response', () => {
     await withServer(async (server, { page }) => {
       await send(page, `${server.baseUrl}/fixture/bigjson?mb=10`);
       await expect(page.locator('.cm-lineNumbers')).toBeVisible({ timeout: 60_000 });
-      await expect(page.locator('.cm-content')).toContainText('"id"', { timeout: 60_000 });
+      await expect(page.locator('.cm-content[aria-multiline="true"]')).toContainText('"id"', { timeout: 60_000 });
       const started = Date.now();
       await page.getByRole('tab', { name: 'Tree' }).click();
       await expect(tree(page)).toBeVisible({ timeout: 30_000 });

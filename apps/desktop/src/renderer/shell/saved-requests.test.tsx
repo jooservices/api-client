@@ -7,6 +7,7 @@ import type { SavedApi, SavedContent } from '../features/request/saved-api.js';
 import { defaultShortcuts } from './use-shortcuts.js';
 import { MainWindow } from './main-window.js';
 import type { SaveSupport } from './use-saved-requests.js';
+import { setField, fieldValue } from '../test-support/fields.js';
 
 afterEach(cleanup);
 
@@ -100,7 +101,7 @@ function fake(nodes: readonly NodeView[] = TREE, stored: Record<string, SavedCon
 }
 
 const type = (text: string): void => {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Request URL' }), { target: { value: text } });
+  setField(screen.getByRole('textbox', { name: 'Request URL' }), text);
 };
 
 const renderOpener = (support: SaveSupport, elementId = 'r1', title = 'List orders', method = 'GET'): void => {
@@ -225,9 +226,7 @@ describe('opening and saving a saved request', () => {
     renderOpener(f, 'r1', 'List orders', 'GET');
     fireEvent.click(screen.getByRole('button', { name: 'open r1' }));
     await waitFor(() => {
-      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
-        'https://x.test/orders',
-      );
+      expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('https://x.test/orders');
     });
   };
 
@@ -251,9 +250,7 @@ describe('opening and saving a saved request', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'open r1' }));
     await waitFor(() => {
-      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe(
-        'https://x.test/orders',
-      );
+      expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('https://x.test/orders');
     });
     expect(f.calls.filter((call) => call === 'read r1')).toHaveLength(2);
   });
@@ -330,7 +327,7 @@ describe('opening and saving a saved request', () => {
     fireEvent.click(screen.getByRole('button', { name: 'open r1' }));
     await screen.findByText('Documentation');
     expect(screen.getByText('Unknown')).toBeTruthy();
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe('');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('');
   });
 });
 
@@ -473,7 +470,7 @@ describe('requests without content', () => {
     renderOpener(f);
     fireEvent.click(screen.getByRole('button', { name: 'open r1' }));
     await screen.findByText('Documentation');
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Request URL' }).value).toBe('');
+    expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('');
     expect(screen.getByRole('tab', { name: /List orders/ })).toBeTruthy();
   });
 });
