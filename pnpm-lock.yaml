@@ -284,6 +284,9 @@ importers:
       '@api-client/scripting':
         specifier: workspace:*
         version: link:../../modules/scripting
+      '@api-client/search':
+        specifier: workspace:*
+        version: link:../../modules/search
       '@api-client/settings':
         specifier: workspace:*
         version: link:../../modules/settings
@@ -466,7 +469,21 @@ importers:
         specifier: workspace:*
         version: link:../../platform/logging
 
-  modules/search: {}
+  modules/search:
+    dependencies:
+      '@api-client/storage':
+        specifier: workspace:*
+        version: link:../../platform/storage
+    devDependencies:
+      '@api-client/profiles':
+        specifier: workspace:*
+        version: link:../profiles
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
+      '@api-client/workspaces':
+        specifier: workspace:*
+        version: link:../workspaces
 
   modules/security: {}
 
@@ -493,6 +510,9 @@ importers:
 
   modules/workspaces:
     dependencies:
+      '@api-client/requests':
+        specifier: workspace:*
+        version: link:../requests
       '@api-client/storage':
         specifier: workspace:*
         version: link:../../platform/storage

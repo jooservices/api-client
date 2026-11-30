@@ -3,9 +3,11 @@ export { GuestBanner, type GuestBannerProps } from './banner.js';
 export { CHANGE_DELAY_MS, CodeEditor, type CodeEditorProps, type EditorLanguage } from './code-editor.js';
 export {
   CommandPalette,
+  CommandResults,
   matchCommands,
   moveSelection,
   type CommandPaletteProps,
+  type CommandResultsProps,
   type PaletteCommand,
 } from './command-palette.js';
 export { Dialog, focusInitial, type DialogProps } from './dialog.js';

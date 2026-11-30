@@ -44,6 +44,7 @@ import { registerSaveSessionChannels } from './save-session-ipc.js';
 import { registerSettingsChannels, type AboutSource } from './settings-ipc.js';
 import type { SettingsService } from '@api-client/settings';
 import { registerHomeChannels } from './home-ipc.js';
+import { registerSearchChannels } from './search-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
 import { SkipToday } from '@api-client/execution';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
@@ -153,6 +154,7 @@ export function registerIpc(
   registerSavedRequestChannels(router, collections, author);
   registerExampleChannels(router, collections.examples);
   registerChangelogChannels(router, collections, author);
+  registerSearchChannels(router, collections, author);
   registerSettingsChannels(router, account.settings, profile, account.about);
   registerSaveSessionChannels(router, session);
   registerManageProfileChannels(router, session, account.manage, account.files);

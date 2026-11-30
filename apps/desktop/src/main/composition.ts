@@ -17,6 +17,8 @@ import {
 } from '@api-client/profiles';
 import { HeaderPresets } from '@api-client/network';
 import { SqliteHeaderPresetRepository, networkMigrations } from '@api-client/network/adapters';
+import { SearchService } from '@api-client/search';
+import { SqliteSearchIndex, searchMigrations } from '@api-client/search/adapters';
 import { SettingsService } from '@api-client/settings';
 import { SqliteSettingsRepository, settingsMigrations } from '@api-client/settings/adapters';
 import { CustomMethods, History } from '@api-client/requests';
@@ -36,6 +38,7 @@ import {
   ChangelogService,
   CollectionService,
   ExampleService,
+  FindReplaceService,
   SavedRequestService,
   SqliteActivityLog,
   SqliteChangelogRepository,
@@ -117,6 +120,10 @@ export interface CollectionServices {
   readonly examples: ExampleService;
   readonly changelog: ChangelogService;
   readonly trash: TrashService;
+  /** The search box over the elements of a workspace. */
+  readonly search: SearchService;
+  /** Find and replace over the elements of a workspace, with its undo. */
+  readonly findReplace: FindReplaceService;
   /** The elements that changed last, for the Home page. */
   readonly recent: RecentElements;
   /** The variables of the global and the collection scopes, and how a saved request finds its collection. */
@@ -149,6 +156,8 @@ export function createCollections(env: Env): CollectionServices {
     examples: new ExampleService({ nodes, contents, examples, activity, clock, ids }),
     changelog,
     trash,
+    search: new SearchService(new SqliteSearchIndex(connection)),
+    findReplace: new FindReplaceService({ nodes, contents, changelog, clock }),
     recent: new SqliteRecentElements(connection),
     variableServices: {
       variables: new Variables(new SqliteScopeVariables(connection, () => randomUUID())),
@@ -183,6 +192,7 @@ export async function createSession(env: Env, keychain: KeychainStore): Promise<
     ...profileMigrations,
     ...requestMigrations,
     ...workspaceMigrations,
+    ...searchMigrations,
     ...networkMigrations,
     ...settingsMigrations,
   ]);

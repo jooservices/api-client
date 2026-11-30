@@ -9,6 +9,15 @@ export {
 export { rootCollectionId } from './collection-root.js';
 export { CollectionService, type CollectionDependencies, type CollectionOverview } from './collection-service.js';
 export { ExampleService, type ExampleDependencies, type ExampleReader, type TryExample } from './example-service.js';
+export {
+  FindReplaceService,
+  type FieldMatch,
+  type FindPreview,
+  type FindReplaceDependencies,
+  type ReplaceResult,
+  type Selection,
+  type SkippedElement,
+} from './find-replace-service.js';
 export { HomeService, type HomeDependencies, type HomeView } from './home-service.js';
 export {
   SavedRequestService,

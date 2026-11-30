@@ -3,5 +3,17 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Search index and queries"
+  "description": "Search index and queries",
+  "exports": {
+    ".": "./src/index.ts",
+    "./adapters": "./src/adapters/index.ts"
+  },
+  "dependencies": {
+    "@api-client/storage": "workspace:*"
+  },
+  "devDependencies": {
+    "@api-client/profiles": "workspace:*",
+    "@api-client/testing": "workspace:*",
+    "@api-client/workspaces": "workspace:*"
+  }
 }

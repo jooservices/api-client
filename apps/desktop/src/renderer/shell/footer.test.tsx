@@ -114,11 +114,14 @@ describe('footer and command palette in the window', () => {
     render(<MainWindow banner={null} requestConsole={requestConsole} trash={trash} />);
     press({ key: 'P', ctrlKey: true, shiftKey: true });
     const dialog = await screen.findByRole('dialog', { name: 'Command palette' });
-    expect(
-      within(dialog)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Console', 'Trash']);
+    const listed = within(dialog)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(listed).toContain('New tabCtrl+T');
+    expect(listed).toContain('Command paletteCtrl+Shift+P');
+    expect(listed).toContain('Toggle consoleCtrl+Alt+C');
+    expect(listed).toContain('Trash');
+    expect(listed.filter((text) => text.startsWith('Console'))).toEqual([]);
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Search commands' }), {
       target: { value: 'trash' },
     });

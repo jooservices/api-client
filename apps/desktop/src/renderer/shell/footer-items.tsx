@@ -1,4 +1,4 @@
-import { CommandPalette, MenuButton, useI18n, type MenuItem } from '@api-client/ui';
+import { CommandPalette, MenuButton, useI18n, type MenuItem, type PaletteCommand } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { FooterCommand } from './footer-commands.js';
 
@@ -33,9 +33,9 @@ export function PaletteHost({
   onClose,
 }: {
   readonly open: boolean;
-  readonly commands: readonly FooterCommand[];
+  readonly commands: readonly PaletteCommand[];
   readonly onClose: () => void;
 }): ReactNode {
   if (!open) return null;
-  return <CommandPalette commands={commands.map(({ id, title, run }) => ({ id, title, run }))} onClose={onClose} />;
+  return <CommandPalette commands={commands} onClose={onClose} />;
 }

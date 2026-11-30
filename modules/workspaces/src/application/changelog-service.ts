@@ -133,6 +133,15 @@ export class ChangelogService {
 
   /** Returns the collection to the state right after the entry; the revert is itself recorded as a new entry. */
   public revert(entryId: string, author: string): void {
+    this.returnTo(entryId, author, false);
+  }
+
+  /** Returns the collection to the state right before the entry, undoing that entry and everything after it. */
+  public undo(entryId: string, author: string): void {
+    this.returnTo(entryId, author, true);
+  }
+
+  private returnTo(entryId: string, author: string, before: boolean): void {
     const entry = this.deps.entries.find(entryId);
     if (entry === undefined) throw new WorkspaceError('NOT_FOUND', 'The change does not exist.');
     const root = this.deps.nodes.find(entry.collectionId);
@@ -141,12 +150,12 @@ export class ChangelogService {
     const current = this.statesOfRoot(this.deps.nodes.list(entry.workspaceId), root.id);
     const target = undoChanges(
       current,
-      newer.flatMap((item) => item.changes),
+      [...newer, ...(before ? [entry] : [])].flatMap((item) => item.changes),
     );
     const scope = {
       nodeIds: [root.id],
-      summary: `Reverted to the change of ${entry.at}`,
-      revertedTo: entryId,
+      summary: before ? `Undid the change of ${entry.at}` : `Reverted to the change of ${entry.at}`,
+      revertedTo: before ? undefined : entryId,
     };
     this.track(scope, author, () => {
       this.restore(diffStates(current, target));
