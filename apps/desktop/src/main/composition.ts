@@ -17,6 +17,8 @@ import {
 } from '@api-client/profiles';
 import { HeaderPresets } from '@api-client/network';
 import { SqliteHeaderPresetRepository, networkMigrations } from '@api-client/network/adapters';
+import { SettingsService } from '@api-client/settings';
+import { SqliteSettingsRepository, settingsMigrations } from '@api-client/settings/adapters';
 import { CustomMethods, History } from '@api-client/requests';
 import {
   SqliteCustomMethodRepository,
@@ -65,8 +67,13 @@ type Env = Readonly<Record<string, string | undefined>>;
 const clock = { now: () => new Date() };
 const newIds = { next: () => randomUUID() };
 
-const databasePath = (env: Env): string =>
+export const databasePath = (env: Env): string =>
   defaultDatabasePath({ platform: normalizePlatform(process.platform), home: homedir(), env });
+
+/** The application settings of the profiles, kept in the same database as the sessions. */
+export function createSettings(env: Env): SettingsService {
+  return new SettingsService(new SqliteSettingsRepository(openConnection(databasePath(env))));
+}
 
 /** The custom methods of the request builder, kept in the same database as the sessions. */
 export function createCustomMethods(env: Env): CustomMethods {
@@ -173,6 +180,7 @@ export async function createSession(env: Env, keychain: KeychainStore): Promise<
     ...requestMigrations,
     ...workspaceMigrations,
     ...networkMigrations,
+    ...settingsMigrations,
   ]);
   const connection = openConnection(path);
   const ids = newIds;

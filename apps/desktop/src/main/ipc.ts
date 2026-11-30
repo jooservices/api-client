@@ -40,6 +40,8 @@ import { registerSavedRequestChannels } from './saved-requests-ipc.js';
 import { createConsoleObserver, registerConsoleChannels } from './console-ipc.js';
 import { registerManageProfileChannels, type ArchiveFiles } from './manage-profile-ipc.js';
 import { registerSaveSessionChannels } from './save-session-ipc.js';
+import { registerSettingsChannels, type AboutSource } from './settings-ipc.js';
+import type { SettingsService } from '@api-client/settings';
 import { registerHomeChannels } from './home-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
@@ -74,7 +76,12 @@ export function registerIpc(
   execution: { readonly executor: ExecutorClient; readonly host: ExecutionHost },
   collections: CollectionServices,
   history: History,
-  account: { readonly manage: ManageProfile; readonly files: ArchiveFiles },
+  account: {
+    readonly manage: ManageProfile;
+    readonly files: ArchiveFiles;
+    readonly settings: SettingsService;
+    readonly about: AboutSource;
+  },
 ): void {
   const router = new Router({
     isTrustedSender: (sender) =>
@@ -135,6 +142,7 @@ export function registerIpc(
   registerSavedRequestChannels(router, collections, author);
   registerExampleChannels(router, collections.examples);
   registerChangelogChannels(router, collections, author);
+  registerSettingsChannels(router, account.settings, profile, account.about);
   registerSaveSessionChannels(router, session);
   registerManageProfileChannels(router, session, account.manage, account.files);
   router.register(discardAndQuitChannel, () => {

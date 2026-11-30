@@ -1,7 +1,7 @@
 import { copyFile, readFile, rm } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { app, BrowserWindow, dialog, Menu, protocol, session, utilityProcess } from 'electron';
+import { app, BrowserWindow, dialog, Menu, protocol, session, shell, utilityProcess } from 'electron';
 import { EXECUTION_EVENT } from '../shared/execution-channels.js';
 import { aboutText } from './about.js';
 import { bodyFileWriter } from './body-files.js';
@@ -13,7 +13,9 @@ import {
   createHeaderPresets,
   createManageProfile,
   createSession,
+  createSettings,
   createWorkspaces,
+  databasePath,
 } from './composition.js';
 import { contentSecurityPolicy } from './csp.js';
 import { isPermissionAllowed } from './permissions.js';
@@ -109,6 +111,13 @@ export async function start(): Promise<void> {
     {
       manage: createManageProfile(process.env),
       files: diskArchiveFiles(host.chooseSavePath.bind(host)),
+      settings: createSettings(process.env),
+      about: {
+        build: `${process.platform} ${process.arch}, Electron ${process.versions.electron}`,
+        databasePath: databasePath(process.env),
+        logsFolder: app.getPath('logs'),
+        openFolder: (path) => shell.openPath(path),
+      },
     },
   );
   app.on('will-quit', () => {

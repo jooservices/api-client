@@ -17,6 +17,8 @@ const bundled = [
   '@api-client/protocols',
   '@api-client/network',
   '@api-client/network/adapters',
+  '@api-client/settings',
+  '@api-client/settings/adapters',
   '@api-client/scripting',
   '@api-client/logging',
   '@api-client/ui',

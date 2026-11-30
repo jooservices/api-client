@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Router } from '@api-client/ipc';
 import { networkMigrations } from '@api-client/network/adapters';
+import { settingsMigrations } from '@api-client/settings/adapters';
 import {
   CryptoArchiveSealer,
   CryptoKeyWrapper,
@@ -41,6 +42,7 @@ async function harness(): Promise<Harness> {
     ...requestMigrations,
     ...workspaceMigrations,
     ...networkMigrations,
+    ...settingsMigrations,
   ]);
   let n = 0;
   const ids = { next: () => `id${String((n += 1))}` };
