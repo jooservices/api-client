@@ -7,6 +7,8 @@ export {
   type ScopeVariableStore,
 } from './application/index.js';
 export {
+  DYNAMIC_VARIABLE_CATALOG,
+  DynamicVariableRegistry,
   MAX_DEPTH,
   PRECEDENCE,
   ScopeChain,
@@ -16,6 +18,10 @@ export {
   resolveTree,
   valueToExport,
   valueToSend,
+  type DynamicVariableDefinition,
+  type DynamicVariableEntry,
+  type DynamicVariableGroup,
+  type DynamicVariableProvider,
   type Found,
   type Report,
   type Resolved,

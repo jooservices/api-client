@@ -9,6 +9,7 @@ const bundled = [
   '@api-client/crypto',
   '@api-client/profiles',
   '@api-client/variables',
+  '@api-client/variables/adapters',
   '@api-client/requests',
   '@api-client/requests/adapters',
   '@api-client/workspaces',
