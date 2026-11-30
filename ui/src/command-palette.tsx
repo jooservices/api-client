@@ -5,6 +5,8 @@ import { useI18n } from './i18n.js';
 export interface PaletteCommand {
   readonly id: string;
   readonly title: string;
+  /** The shortcut that runs the command, as text (`Ctrl+Shift+P`); none when it has no shortcut. */
+  readonly shortcut?: string | undefined;
   readonly run: () => void;
 }
 
@@ -19,6 +21,41 @@ export function moveSelection(current: number, key: string, length: number): num
   if (length === 0) return 0;
   if (key === 'ArrowDown') return (current + 1) % length;
   return (current - 1 + length) % length;
+}
+
+export interface CommandResultsProps {
+  readonly commands: readonly PaletteCommand[];
+  readonly selected: number;
+  readonly onChoose: (command: PaletteCommand) => void;
+}
+
+/** The commands as a list of options with their shortcuts, or a note when none matches. */
+export function CommandResults({ commands, selected, onChoose }: CommandResultsProps): ReactNode {
+  const { t } = useI18n();
+  return (
+    <>
+      <ul role="listbox" aria-label={t('palette.commands')} style={{ listStyle: 'none', padding: 0 }}>
+        {commands.map((command, index) => (
+          <li key={command.id} role="presentation">
+            <button
+              type="button"
+              role="option"
+              aria-selected={index === selected}
+              onClick={() => {
+                onChoose(command);
+              }}
+            >
+              {command.title}
+              {command.shortcut === undefined ? null : (
+                <kbd style={{ marginLeft: 'var(--space-3)' }}>{command.shortcut}</kbd>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {commands.length === 0 ? <p role="status">{t('palette.empty')}</p> : null}
+    </>
+  );
 }
 
 export interface CommandPaletteProps {
@@ -56,23 +93,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps): Reac
           }
         }}
       />
-      <ul role="listbox" aria-label={t('palette.commands')} style={{ listStyle: 'none', padding: 0 }}>
-        {found.map((command, index) => (
-          <li key={command.id} role="presentation">
-            <button
-              type="button"
-              role="option"
-              aria-selected={index === selected}
-              onClick={() => {
-                choose(command);
-              }}
-            >
-              {command.title}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {found.length === 0 ? <p role="status">{t('palette.empty')}</p> : null}
+      <CommandResults commands={found} selected={selected} onChoose={choose} />
     </Dialog>
   );
 }

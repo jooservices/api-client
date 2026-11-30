@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CommandPalette, GuestChip, guestChipText, matchCommands, moveSelection } from './index.js';
+import { CommandPalette, CommandResults, GuestChip, guestChipText, matchCommands, moveSelection } from './index.js';
 
 afterEach(cleanup);
 
@@ -118,5 +118,32 @@ describe('command palette', () => {
     render(<CommandPalette commands={commands} onClose={onClose} />);
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search commands' }), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe('command results', () => {
+  it('Given commands with and without a shortcut, when listed, then the shortcut shows beside the title and a choice is reported', () => {
+    const onChoose = vi.fn();
+    render(
+      <CommandResults
+        commands={[
+          { id: 'save', title: 'Save', shortcut: 'Ctrl+S', run: vi.fn() },
+          { id: 'trash', title: 'Trash', run: vi.fn() },
+        ]}
+        selected={1}
+        onChoose={onChoose}
+      />,
+    );
+    expect(screen.getAllByRole('option').map((o) => [o.textContent, o.getAttribute('aria-selected')])).toEqual([
+      ['SaveCtrl+S', 'false'],
+      ['Trash', 'true'],
+    ]);
+    fireEvent.click(screen.getByRole('option', { name: /Save/ }));
+    expect(onChoose).toHaveBeenCalledWith(expect.objectContaining({ id: 'save' }));
+  });
+
+  it('Given no command, when listed, then it says that none matches', () => {
+    render(<CommandResults commands={[]} selected={0} onChoose={vi.fn()} />);
+    expect(screen.getByRole('status').textContent).toBe('No command matches.');
   });
 });

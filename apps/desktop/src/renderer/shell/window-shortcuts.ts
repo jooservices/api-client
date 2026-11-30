@@ -15,6 +15,9 @@ export interface WindowShortcutInputs {
   readonly toggleConsole: (() => void) | undefined;
   readonly openSettings: (() => void) | undefined;
   readonly newCollection: (() => void) | undefined;
+  /** The search box and the find and replace panel; absent when the window has no search. */
+  readonly search?: (() => void) | undefined;
+  readonly findAndReplace?: (() => void) | undefined;
 }
 
 /** What each shortcut command does in the main window. Commands of epics that are not delivered have no action. */
@@ -51,5 +54,7 @@ export function windowShortcuts(input: WindowShortcutInputs): ShortcutActions {
     toggleConsole: input.toggleConsole,
     openSettings: input.openSettings,
     newCollection: input.newCollection,
+    search: input.search,
+    findAndReplace: input.findAndReplace,
   };
 }

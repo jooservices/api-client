@@ -116,4 +116,34 @@ describe('CodeEditor', () => {
     });
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('Given the editor, when Ctrl+F is pressed, then the search panel opens and finds by regular expression with next and previous', () => {
+    render(
+      <CodeEditor
+        label="Body editor"
+        language="text"
+        value={'alpha 1\nbeta 22\nalpha 333'}
+        onChange={() => undefined}
+      />,
+    );
+    const view = editorOf();
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Body editor' }), { key: 'f', ctrlKey: true });
+    const panel = document.querySelector('.cm-search');
+    if (panel === null) throw new Error('The search panel did not open.');
+    const field = panel.querySelector<HTMLInputElement>('input[name="search"]');
+    const regexp = panel.querySelector<HTMLInputElement>('input[name="re"]');
+    const next = panel.querySelector<HTMLButtonElement>('button[name="next"]');
+    const previous = panel.querySelector<HTMLButtonElement>('button[name="prev"]');
+    if (field === null || regexp === null || next === null || previous === null)
+      throw new Error('The panel is incomplete.');
+    fireEvent.click(regexp);
+    fireEvent.change(field, { target: { value: '\\d+' } });
+    const found = (): string => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
+    fireEvent.click(next);
+    expect(found()).toBe('1');
+    fireEvent.click(next);
+    expect(found()).toBe('22');
+    fireEvent.click(previous);
+    expect(found()).toBe('1');
+  });
 });

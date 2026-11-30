@@ -1,4 +1,3 @@
-import { profileMigrations } from '@api-client/profiles';
 import {
   newHttpRequest,
   parseSavedRequest,
@@ -7,7 +6,7 @@ import {
   withHeaders,
   withUrl,
 } from '@api-client/requests';
-import { createTestDatabase, type TestDatabase } from '@api-client/testing';
+import type { TestDatabase } from '@api-client/testing';
 import { describe, expect, it } from 'vitest';
 import {
   ChangelogService,
@@ -15,25 +14,15 @@ import {
   FindError,
   FindReplaceService,
   SavedRequestService,
-  SqliteActivityLog,
-  SqliteChangeNotices,
-  SqliteChangelogRepository,
-  SqliteDocumentRepository,
-  SqliteElementRepository,
   SqliteExampleRepository,
-  SqliteNodeRepository,
   SqliteRequestContentRepository,
-  SqliteTransaction,
-  SqliteUndoRecords,
-  SqliteWorkspaceRepository,
-  WorkspaceService,
   compilePattern,
   countMatches,
   replaceText,
   sampleOf,
-  workspaceMigrations,
   type FindSpec,
 } from './index.js';
+import { changelogParts } from './test-fixtures.js';
 
 const spec = (over: Partial<FindSpec> = {}): FindSpec => ({
   find: 'api.test',
@@ -105,41 +94,10 @@ interface Rig {
 }
 
 async function rig(): Promise<Rig> {
-  const db = await createTestDatabase([...profileMigrations, ...workspaceMigrations]);
-  const c = db.connection;
-  c.prepare(
-    "INSERT INTO profile (id, name, is_temporary, created_at) VALUES ('p1', 'p1', 0, '2026-01-01T00:00:00.000Z')",
-  ).run();
-  let n = 0;
-  let now = new Date('2026-11-30T10:00:00Z').getTime();
-  const clock = {
-    now: () => {
-      now += 60_000;
-      return new Date(now);
-    },
-  };
-  const ids = { next: () => `id${String((n += 1))}` };
-  const nodes = new SqliteNodeRepository(c);
-  const contents = new SqliteRequestContentRepository(c);
-  const activity = new SqliteActivityLog(c);
-  const workspaceId = new WorkspaceService({
-    workspaces: new SqliteWorkspaceRepository(c),
-    documents: new SqliteDocumentRepository(c),
-    elements: new SqliteElementRepository(c),
-    activity,
-    clock,
-    ids,
-  }).create('p1', { name: 'Alpha', description: '', template: 'blank' }).id;
-  const changelog = new ChangelogService({
-    nodes,
-    contents,
-    entries: new SqliteChangelogRepository(c),
-    undo: new SqliteUndoRecords(c),
-    notices: new SqliteChangeNotices(c),
-    transaction: new SqliteTransaction(c),
-    clock,
-    ids,
-  });
+  const { db, workspaceId, changelog, nodes, contents, activity, clock, ids } = await changelogParts(
+    '2026-11-30T10:00:00Z',
+    60_000,
+  );
   return {
     db,
     workspaceId,
@@ -147,7 +105,14 @@ async function rig(): Promise<Rig> {
     contents,
     find: new FindReplaceService({ nodes, contents, changelog, clock }),
     tree: new CollectionService({ nodes, activity, clock, ids }),
-    saved: new SavedRequestService({ nodes, contents, examples: new SqliteExampleRepository(c), activity, clock, ids }),
+    saved: new SavedRequestService({
+      nodes,
+      contents,
+      examples: new SqliteExampleRepository(db.connection),
+      activity,
+      clock,
+      ids,
+    }),
   };
 }
 

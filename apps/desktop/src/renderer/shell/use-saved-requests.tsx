@@ -45,6 +45,8 @@ export interface SavedRequests {
   readonly setDescription: (elementId: string, text: string) => void;
   readonly autosave: boolean;
   readonly setAutosave: (on: boolean) => void;
+  /** Reads the saved content of every tab without unsaved edits again, after something else changed the elements. */
+  readonly reloadClean: () => void;
 }
 
 export interface SavedInputs {
@@ -62,6 +64,25 @@ const toDetails = (node: NodeView, createdBy: string | undefined): Details => ({
   info: { id: node.id, createdAt: node.createdAt, modifiedAt: node.modifiedAt, createdBy },
   description: node.description,
 });
+
+/** Reads a saved request and hands its content, when it can be read, and its details on; a request that cannot be read is left as it is. */
+function readSaved(
+  support: SaveSupport,
+  id: string,
+  then: (request: HttpRequest | undefined, details: Details) => void,
+): void {
+  void support.api
+    .read(id)
+    .then((result) => {
+      if (!result.ok) return;
+      const content = result.value.content;
+      then(
+        content === undefined ? undefined : parseSavedRequest(content),
+        toDetails(result.value.node, result.value.createdBy),
+      );
+    })
+    .catch(() => undefined);
+}
 
 /** What the save operations need: the support, the tabs and the places where results are kept. */
 interface Context {
@@ -149,16 +170,10 @@ export function useSavedRequests(inputs: SavedInputs): SavedRequests {
       const id = tab.elementId;
       if (id === undefined || requested.current.has(tab.id)) continue;
       requested.current.add(tab.id);
-      void support.api
-        .read(id)
-        .then((result) => {
-          if (!result.ok) return;
-          const request = result.value.content === undefined ? undefined : parseSavedRequest(result.value.content);
-          if (request !== undefined && drafts[tab.id] === undefined) loadDraft(tab.id, request);
-          remember(id, toDetails(result.value.node, result.value.createdBy));
-        })
-        // A request that cannot be read keeps the title and method of its tab.
-        .catch(() => undefined);
+      readSaved(support, id, (request, details) => {
+        if (request !== undefined && drafts[tab.id] === undefined) loadDraft(tab.id, request);
+        remember(id, details);
+      });
     }
   }, [support, state.tabs, drafts, loadDraft]);
 
@@ -235,5 +250,16 @@ export function useSavedRequests(inputs: SavedInputs): SavedRequests {
     },
     autosave,
     setAutosave,
+    reloadClean: () => {
+      if (support === undefined) return;
+      for (const tab of state.tabs) {
+        const id = tab.elementId;
+        if (id === undefined || tab.dirty) continue;
+        readSaved(support, id, (request, details) => {
+          if (request !== undefined) loadDraft(tab.id, request);
+          remember(id, details);
+        });
+      }
+    },
   };
 }

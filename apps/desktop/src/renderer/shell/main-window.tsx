@@ -48,6 +48,8 @@ import { FooterItems, PaletteHost } from './footer-items.js';
 import { type ShortcutConfig } from './use-shortcuts.js';
 import { useWindowShortcuts } from './use-window-shortcuts.js';
 import { SavePrompt } from './save-prompt.js';
+import { paletteCommands } from './palette-commands.js';
+import { SearchLayer, useSearchPanels, type SearchSupport } from './use-search.js';
 import { HomeOr, useHome, type HomeSupport } from './use-home.js';
 
 export interface MainWindowProps {
@@ -95,6 +97,8 @@ export interface MainWindowProps {
   readonly trash?: TrashSupport | undefined;
   /** The Home page (recent work and quick actions); without it the Home button does nothing. */
   readonly home?: HomeSupport | undefined;
+  /** The search box and find and replace; without it Ctrl or Cmd and K and Find and replace are not offered. */
+  readonly search?: SearchSupport | undefined;
   /** The right sidebar, which shows the changelog of the selected collection. */
   readonly rail?: ReactNode;
   /** The workspace requests are sent from and the history is listed for. */
@@ -209,6 +213,7 @@ function Header({
   chip,
   onHome,
   onNew,
+  onSearch,
   profileItems,
   environment,
 }: {
@@ -217,6 +222,8 @@ function Header({
   readonly chip: ReactNode;
   readonly onHome: () => void;
   readonly onNew: () => void;
+  /** Opens the search box; the box of the header only opens it. */
+  readonly onSearch: (() => void) | undefined;
   readonly profileItems: readonly MenuItem[];
 }): ReactNode {
   const { t } = useI18n();
@@ -238,7 +245,13 @@ function Header({
       <button type="button" aria-label={t('header.workspaceSwitcher')} disabled>
         {t('header.myWorkspace')}
       </button>
-      <input type="search" aria-label={t('header.search')} placeholder={t('header.search')} />
+      <input
+        type="search"
+        aria-label={t('header.search')}
+        placeholder={t('header.search')}
+        readOnly
+        onClick={onSearch}
+      />
       {environment}
       <MenuButton label={t('header.profileMenu')} items={profileItems}>
         {t('header.profile')}
@@ -633,6 +646,7 @@ export function MainWindow({
   trash,
   home: homeSupport,
   rail,
+  search,
   workspaceId,
   variables,
   environments: environmentSupport,
@@ -651,11 +665,13 @@ export function MainWindow({
   const env = useEnvironments(environmentSupport, workspaceId, elementOfTab(state, state.activeId));
   const requestConsoleDrawer = useConsoleDrawer(requestConsole);
   const trashDrawer = useTrashDrawer(trash);
+  const finder = useSearchPanels(search, workspaceId);
   const commands = footerCommands({
     console: requestConsoleDrawer.handler,
     trash: trashDrawer.handler,
     ...extraFooter,
     ...env.commands,
+    ...finder.footer,
   });
   const compact = useCompact();
   const apply = (change: (s: store.TabState) => store.TabState): void => {
@@ -732,7 +748,7 @@ export function MainWindow({
     },
     newCollection: onCreateCollection,
   });
-  useWindowShortcuts({
+  const keys = useWindowShortcuts({
     shortcuts,
     apply,
     active,
@@ -754,7 +770,10 @@ export function MainWindow({
     console: requestConsoleDrawer.handler,
     openSettings: onOpenSettings,
     newCollection: onCreateCollection,
+    search: finder.openSearch,
+    findAndReplace: finder.openFind,
   });
+  const everyCommand = paletteCommands(keys.actions, keys.config.bindings, commands);
   const pending = state.tabs.find((tab) => tab.id === state.pendingClose);
   return (
     <PinChanged.Provider value={env.onPinChanged}>
@@ -769,6 +788,7 @@ export function MainWindow({
               onNew={() => {
                 setCreating(true);
               }}
+              onSearch={finder.openSearch}
               profileItems={profileItems(account, signOut.request)}
               environment={env.selector}
             />
@@ -903,7 +923,7 @@ export function MainWindow({
         {saved.dialog}
         <PaletteHost
           open={palette}
-          commands={commands}
+          commands={everyCommand}
           onClose={() => {
             setPalette(false);
           }}
@@ -932,6 +952,18 @@ export function MainWindow({
             }}
           />
         ) : null}
+        <SearchLayer
+          support={search}
+          workspaceId={workspaceId}
+          openers={finder}
+          commands={everyCommand}
+          tabs={state.tabs}
+          onOpenRequest={(element) => {
+            home.close();
+            apply((s) => store.openPreview(s, element));
+          }}
+          onReplaced={saved.reloadClean}
+        />
         {env.dialogs}
         <ProtectionLayer prompt={executions.protection} onAnswer={executions.answerProtection} />
       </div>

@@ -10,6 +10,8 @@ import type { ExamplesApi } from '../examples/api.js';
 import type { HistoryApi } from '../history/api.js';
 import type { ChangelogApi } from '../changelog/api.js';
 import type { HomeApi } from '../home/api.js';
+import type { SearchApi } from '../search/api.js';
+import type { SearchSupport } from '../../shell/use-search.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import type { EnvironmentsApi } from '../environments/api.js';
@@ -123,6 +125,26 @@ function rootOf(tree: CollectionsState): string | undefined {
   return current?.id;
 }
 
+/** The search box and find and replace over the workspace. */
+function searchSupport(
+  api: SearchApi,
+  tree: CollectionsState,
+  actions: CollectionsActions,
+  onChanged: () => void,
+): SearchSupport {
+  const scopes = tree.nodes
+    .filter((node) => node.kind !== 'request')
+    .map((node) => ({ id: node.id, label: node.name }));
+  return {
+    api,
+    scopes,
+    onOpenCollection: (id) => {
+      void actions.select(id);
+    },
+    onChanged,
+  };
+}
+
 /** What the footer says about the session: the profile name, or "Guest session". */
 const sessionLabel = (snapshot: SessionSnapshot): string =>
   snapshot.state === 'guest' ? 'Guest session' : (snapshot.profile?.name ?? '');
@@ -156,6 +178,7 @@ export function Workbench({
   examples,
   changelog,
   home,
+  search,
   appSettings,
 }: Machine & {
   /** The application settings (Ctrl or Cmd and comma); without it the settings window is not offered. */
@@ -180,6 +203,8 @@ export function Workbench({
   readonly requestConsole: ConsoleApi;
   readonly changelog: ChangelogApi;
   readonly home: HomeApi;
+  /** The search box and find and replace of the open workspace. */
+  readonly search: SearchApi;
 }): ReactNode {
   const snapshot = state.context.snapshot;
   const profile = snapshot.profile;
@@ -234,6 +259,7 @@ export function Workbench({
           rail={
             <ChangelogPanel api={changelog} collectionId={rootOf(tree)} refreshOn={tree.nodes} onReverted={refreshed} />
           }
+          search={searchSupport(search, tree, actions, refreshed)}
           workspaceId={workspaceId}
           chip={<SessionChip state={state} send={send} session={session} />}
           banner={<SessionBanner state={state} send={send} signedIn={signedIn} notice={account.notice} />}
