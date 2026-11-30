@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { EnvironmentView, Pin } from './api.js';
-import { ColorDot } from './environment-parts.js';
+import { ColorDot, ProtectedBadge } from './environment-parts.js';
 
 export interface SelectorProps {
   readonly environments: readonly EnvironmentView[];
@@ -39,8 +39,9 @@ export function EnvironmentSelector({
           setOpen(!open);
         }}
       >
-        {active === undefined ? null : <ColorDot color={active.color} />}
+        {active === undefined ? null : <ColorDot color={active.color} protectedEnv={active.protected} />}
         {active === undefined ? 'No environment' : active.name}
+        {active === undefined ? null : <ProtectedBadge environment={active} />}
         {pin === undefined ? null : <span title="Pinned to this collection"> (pinned)</span>}
       </button>
       <button type="button" aria-label="Quick look" onClick={onQuickLook}>
@@ -88,8 +89,9 @@ export function EnvironmentSelector({
                 choose(environment.id);
               }}
             >
-              <ColorDot color={environment.color} />
+              <ColorDot color={environment.color} protectedEnv={environment.protected} />
               {environment.name}
+              <ProtectedBadge environment={environment} />
             </button>
           ))}
         </div>
@@ -156,8 +158,9 @@ export function EnvironmentsPane({
                 onActivate(environment.id);
               }}
             >
-              <ColorDot color={environment.color} />
+              <ColorDot color={environment.color} protectedEnv={environment.protected} />
               {environment.name}
+              <ProtectedBadge environment={environment} />
             </button>
             <button
               type="button"

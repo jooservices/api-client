@@ -1,37 +1,11 @@
 import { startCorpusServer } from '@api-client/testing';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { guest, newCollection, saveInto } from './collections-helpers.js';
+import { closeEditor, makeEnvironment, pick, selector } from './environment-helpers.js';
 import { rows } from './database.js';
 import { exit, killAll, urlBox } from './launch.js';
 
 test.afterEach(killAll);
-
-const selector = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('group', { name: 'Environment' });
-
-async function pick(page: Page, name: string): Promise<void> {
-  await selector(page).getByRole('button').first().click();
-  await page.getByRole('listbox', { name: 'Environments' }).getByRole('option', { name, exact: true }).click();
-}
-
-/** Makes an environment in the sidebar panel and gives it one variable; the editor is left open. */
-async function makeEnvironment(page: Page, name: string, variable: string, value: string): Promise<void> {
-  await page.getByRole('tab', { name: 'Environments' }).click();
-  const panel = page.getByRole('region', { name: 'Environments' });
-  await panel.getByRole('textbox', { name: 'New environment name' }).fill(name);
-  await panel.getByRole('button', { name: 'Create environment' }).click();
-  const editor = page.getByRole('dialog', { name: `Environment ${name}` });
-  await editor.getByRole('button', { name: 'Add variable' }).click();
-  await editor.getByRole('textbox', { name: 'Variable 1' }).fill(variable);
-  await editor.getByRole('textbox', { name: `Initial value ${variable}` }).fill(value);
-  await editor.getByRole('textbox', { name: `Current value ${variable}` }).fill(value);
-  await editor.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(editor.getByRole('status')).toBeHidden();
-}
-
-async function closeEditor(page: Page): Promise<void> {
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
-}
 
 test('Given the Environments panel, when an environment is made, coloured, duplicated, renamed and deleted, then each change is kept in the database and shown', async () => {
   const { app, page, databasePath } = await guest();

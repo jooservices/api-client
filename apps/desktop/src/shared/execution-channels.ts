@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { bodySchema } from './body-schema.js';
 
 const header = z.object({ name: z.string(), value: z.string() });
-const kind = z.enum(['dns', 'refused', 'timeout', 'tls', 'network', 'invalid']);
+const kind = z.enum(['dns', 'refused', 'timeout', 'tls', 'network', 'invalid', 'protected']);
 
 /** How the HTTP adapter sends the request: version, redirects, parser, cookies and TLS handshake. */
 const httpOptions = z.object({
@@ -38,6 +38,14 @@ const sendInput = z.object({
   elementId: z.string().optional(),
   /** The environment the selector shows; the one pinned to the request's collection takes its place. */
   environmentId: z.string().optional(),
+  /** Who sends: a person (the default) or a script; a script cannot confirm a write in a protected environment. */
+  origin: z.enum(['user', 'script']).optional(),
+  /** The person confirmed this send in the protection dialog. */
+  protectionConfirmed: z.boolean().optional(),
+  /** What "do not ask again today" is remembered for: the saved request, or the tab of a request that is not saved. */
+  protectionKey: z.string().optional(),
+  /** The request is labelled "writes data", whatever its method says. */
+  writesData: z.boolean().optional(),
 });
 
 const network = z.object({
@@ -121,12 +129,35 @@ export const executionReadBodyChannel = defineChannel(
   ]),
 );
 
+/** Asks whether sending would need the person's confirmation: a write in a protected environment. */
+export const executionProtectionCheckChannel = defineChannel(
+  'execution.protectionCheck',
+  z.object({
+    method: z.string(),
+    writesData: z.boolean().optional(),
+    protectionKey: z.string(),
+    workspaceId: z.string().optional(),
+    elementId: z.string().optional(),
+    environmentId: z.string().optional(),
+  }),
+  z.object({ ask: z.boolean(), environmentName: z.string().optional() }),
+);
+
+/** "Do not ask again for this request today": the question is skipped until midnight. */
+export const executionProtectionSkipChannel = defineChannel(
+  'execution.protectionSkip',
+  z.object({ protectionKey: z.string() }),
+  z.object({}),
+);
+
 export const executionChannels = [
   executionSendChannel,
   executionCancelChannel,
   executionSaveBodyChannel,
   filesChooseChannel,
   executionReadBodyChannel,
+  executionProtectionCheckChannel,
+  executionProtectionSkipChannel,
 ] as const;
 
 /** Pushed to the renderer while a request runs (started, timing, headers, completed, error, cancelled). */

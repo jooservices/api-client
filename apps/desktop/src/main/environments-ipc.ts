@@ -72,6 +72,8 @@ function apply(services: VariableServices, change: Change): Touched {
       return touched(environments.rename(change.id, change.name));
     case 'color':
       return touched(environments.setColor(change.id, change.color));
+    case 'protected':
+      return touched(environments.setProtected(change.id, change.value));
     case 'duplicate':
       return touched(environments.duplicate(change.id));
     case 'saveVariables':

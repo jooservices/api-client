@@ -62,9 +62,9 @@ const input = (requestId = 'r1', url = 'http://x/'): { requestId: string; method
 });
 
 describe('pipeline', () => {
-  it('Given the documented order, when listed, then the stages are snapshot, scope, value, policy, execute, record, present', () => {
-    expect(STAGE_ORDER).toEqual(['snapshot', 'scope', 'value', 'policy', 'execute', 'record', 'present']);
-    expect(new RequestPipeline().names).toEqual(['snapshot', 'scope', 'value', 'policy']);
+  it('Given the documented order, when listed, then the stages are snapshot, scope, value, protection, policy, execute, record, present', () => {
+    expect(STAGE_ORDER).toEqual(['snapshot', 'scope', 'value', 'protection', 'policy', 'execute', 'record', 'present']);
+    expect(new RequestPipeline().names).toEqual(['snapshot', 'scope', 'value', 'protection', 'policy']);
   });
 
   it('Given a request, when snapshotted, then later edits of the input do not change it and defaults are filled', () => {

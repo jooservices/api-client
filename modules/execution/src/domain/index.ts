@@ -20,3 +20,10 @@ export {
   suggestedFileName,
   type StatusLine,
 } from './response-message.js';
+export {
+  isWrite,
+  protectionDecision,
+  type Protection,
+  type ProtectionDecision,
+  type RequestOrigin,
+} from './protection.js';

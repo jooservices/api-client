@@ -11,6 +11,7 @@ const TITLES = {
   tls: 'The secure connection failed',
   network: 'The network request failed',
   invalid: 'The request is not valid',
+  protected: 'The request needs a confirmation in a protected environment',
 } as const;
 
 export interface ErrorPanelProps {

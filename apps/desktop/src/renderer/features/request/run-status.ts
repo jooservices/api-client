@@ -15,6 +15,7 @@ const ERROR_TITLES = {
   tls: 'The secure connection failed',
   network: 'The network request failed',
   invalid: 'The request is not valid',
+  protected: 'The request needs a confirmation in a protected environment',
 } as const;
 
 const size = (bytes: number): string => (bytes < 1024 ? `${String(bytes)} B` : `${(bytes / 1024).toFixed(1)} KB`);

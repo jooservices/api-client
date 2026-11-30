@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type Dispatch, type ReactNode,
 import type { FooterHandler } from '../../shell/footer-commands.js';
 import type { ChangeOutcome, EnvironmentsApi, EnvironmentView, Pin, VariableRow } from './api.js';
 import { colorOf } from './colors.js';
-import { EnvironmentEditor, GlobalsEditor, QuickLook } from './environment-parts.js';
+import { EnvironmentEditor, GlobalsEditor, PROTECTED_COLOR, QuickLook } from './environment-parts.js';
 import { EnvironmentSelector, EnvironmentsPane } from './environment-views.js';
 
 export interface EnvironmentSupport {
@@ -12,14 +12,18 @@ export interface EnvironmentSupport {
 /** What the window puts around its content: the colour of the active environment as a border. */
 interface EnvironmentFrame {
   readonly 'data-environment-color': string;
+  /** "true" while the environment the requests use is protected: the window has a red frame. */
+  readonly 'data-environment-protected': string;
   readonly style: CSSProperties;
 }
 
 export interface EnvironmentsUi {
   /** The environment the selector holds; the main process lets the pin of the collection take its place. */
   readonly selectedId: string | undefined;
-  /** The border for the workbench, in the colour of the environment the requests use. */
+  /** The border for the workbench, in the colour of the environment the requests use (red when it is protected). */
   readonly frame: EnvironmentFrame;
+  /** The bar that says the active environment is protected; nothing otherwise. */
+  readonly bar: ReactNode;
   readonly selector: ReactNode;
   /** The Environments panel of the sidebar. */
   readonly pane: ReactNode;
@@ -42,18 +46,41 @@ const PROBLEMS: Readonly<Record<string, string>> = {
 
 const reason = (problem: string): string => PROBLEMS[problem] ?? 'The change could not be made.';
 
-const frameOf = (color: string | undefined): EnvironmentFrame => ({
+const frameOf = (color: string | undefined, guarded: boolean): EnvironmentFrame => ({
   'data-environment-color': color ?? 'none',
+  'data-environment-protected': guarded ? 'true' : 'false',
   style: {
     height: '100%',
     boxSizing: 'border-box',
-    ...(color === undefined ? {} : { borderTop: `3px solid ${color}` }),
+    ...(guarded
+      ? {
+          border: `4px solid ${String(PROTECTED_COLOR)}`,
+          display: 'grid',
+          gridTemplateRows: 'auto minmax(0, 1fr)',
+        }
+      : color === undefined
+        ? {}
+        : { borderTop: `3px solid ${color}` }),
   },
 });
 
+/** The bar over the window while a protected environment is active. */
+function ProtectedBar({ name }: { readonly name: string }): ReactNode {
+  return (
+    <div
+      role="status"
+      aria-label="Protected environment"
+      style={{ background: PROTECTED_COLOR, color: '#ffffff', padding: '2px var(--space-4)', fontWeight: 600 }}
+    >
+      Protected environment: {name}. Requests that write data ask before they are sent.
+    </div>
+  );
+}
+
 const INERT: EnvironmentsUi = {
   selectedId: undefined,
-  frame: frameOf(undefined),
+  frame: frameOf(undefined, false),
+  bar: null,
   selector: null,
   pane: null,
   dialogs: null,
@@ -196,6 +223,11 @@ function Dialogs({ context }: { readonly context: Context }): ReactNode {
               state.setProblem(applied(context, outcome));
             });
           }}
+          onProtected={(value) => {
+            void api.change({ action: 'protected', id: editing.id, value }).then((outcome) => {
+              state.setProblem(applied(context, outcome));
+            });
+          }}
           onSave={saveEnvironment(context, editing.id)}
           onPersistAll={async () => {
             applied(context, await api.change({ action: 'persistAll', id: editing.id }));
@@ -280,7 +312,8 @@ export function useEnvironments(
   const context: Context = { api: support.api, workspaceId, state, effectiveId, effective };
   return {
     selectedId: state.selectedId,
-    frame: frameOf(effective === undefined ? undefined : colorOf(effective.color)),
+    frame: frameOf(effective === undefined ? undefined : colorOf(effective.color), effective?.protected === true),
+    bar: effective?.protected === true ? <ProtectedBar name={effective.name} /> : null,
     environments: state.environments,
     onPinChanged: state.bumpPins,
     selector: (

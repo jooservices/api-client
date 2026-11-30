@@ -431,6 +431,27 @@ describe('execution api', () => {
     expect(calls).toEqual(['execution.send', 'execution.cancel', 'execution.saveBody', 'files.choose']);
   });
 
+  it('Given the bridge, when the protection is asked and a skip is remembered, then both channels are called with the question', async () => {
+    const calls: [string, unknown][] = [];
+    const invoke: Invoke = (channel, request) => {
+      calls.push([channel, request]);
+      return Promise.resolve({
+        ok: true,
+        value: channel === 'execution.protectionCheck' ? { ask: true, environmentName: 'Production' } : {},
+      });
+    };
+    const api = createExecutionApi({ invoke });
+    expect(await api.checkProtection?.({ method: 'POST', protectionKey: 'k' })).toEqual({
+      ask: true,
+      environmentName: 'Production',
+    });
+    await api.skipProtectionToday?.('k');
+    expect(calls).toEqual([
+      ['execution.protectionCheck', { method: 'POST', protectionKey: 'k' }],
+      ['execution.protectionSkip', { protectionKey: 'k' }],
+    ]);
+  });
+
   it('Given the bridge, when a body is read, then the bytes or the size come back as the channel says', async () => {
     const replies = [
       { status: 'ok', bytes: new Uint8Array([104, 105]) },
@@ -508,5 +529,200 @@ describe('Clear response and the last response of a tab', () => {
       result.current.clear('t');
     });
     expect(result.current.runOf('t').status).toBe('idle');
+  });
+});
+
+describe('writes in a protected environment', () => {
+  interface Questions {
+    readonly asked: { method: string; protectionKey: string }[];
+    readonly skipped: string[];
+    readonly api: ExecutionApi;
+    readonly f: Fake;
+  }
+
+  /** An api that answers the protection question with `ask`; `withSkip` false leaves out the skip function. */
+  function guarded(ask: boolean, withSkip = true): Questions {
+    const f = fake();
+    const asked: Questions['asked'] = [];
+    const skipped: string[] = [];
+    const api: ExecutionApi = {
+      ...f.api,
+      checkProtection: (question) => {
+        asked.push({ method: question.method, protectionKey: question.protectionKey });
+        return Promise.resolve({ ask, environmentName: 'Production' });
+      },
+      ...(withSkip
+        ? {
+            skipProtectionToday: (key: string) => {
+              skipped.push(key);
+              return Promise.resolve();
+            },
+          }
+        : {}),
+    };
+    return { asked, skipped, api, f };
+  }
+
+  const post = (): ReturnType<typeof newHttpRequest> => ({
+    ...newHttpRequest(),
+    method: 'POST',
+    url: 'http://h.test/o',
+  });
+
+  it('Given a write that needs a confirmation, when Send is pressed, then the dialog names method, URL and environment and nothing is sent', async () => {
+    const { api, f, asked } = guarded(true);
+    const { result } = renderHook(() => useExecutions(api));
+    act(() => {
+      result.current.send('t1', post(), false);
+    });
+    await waitFor(() => {
+      expect(result.current.protection).toEqual({
+        method: 'POST',
+        url: 'http://h.test/o',
+        environmentName: 'Production',
+      });
+    });
+    expect(asked).toEqual([{ method: 'POST', protectionKey: 't1' }]);
+    expect(f.sent).toEqual([]);
+  });
+
+  it('Given the dialog, when the person cancels, then nothing is sent, the question goes away and the run stays idle', async () => {
+    const { api, f } = guarded(true);
+    const { result } = renderHook(() => useExecutions(api));
+    act(() => {
+      result.current.send('t1', post(), false);
+    });
+    await waitFor(() => {
+      expect(result.current.protection).toBeDefined();
+    });
+    act(() => {
+      result.current.answerProtection(false, true);
+    });
+    expect(result.current.protection).toBeUndefined();
+    expect(f.sent).toEqual([]);
+    expect(result.current.runOf('t1').status).toBe('idle');
+  });
+
+  it('Given the dialog, when the person confirms, then the request is sent as confirmed and the skip is not remembered', async () => {
+    const { api, f, skipped } = guarded(true);
+    const { result } = renderHook(() => useExecutions(api));
+    act(() => {
+      result.current.send('t1', post(), false);
+    });
+    await waitFor(() => {
+      expect(result.current.protection).toBeDefined();
+    });
+    act(() => {
+      result.current.answerProtection(true, false);
+    });
+    expect(f.sent).toEqual([
+      expect.objectContaining({ method: 'POST', protectionConfirmed: true, protectionKey: 't1' }),
+    ]);
+    expect(skipped).toEqual([]);
+  });
+
+  it('Given "do not ask again today", when the person confirms, then it is remembered for the saved request and the request is sent', async () => {
+    const { api, f, skipped } = guarded(true);
+    const { result } = renderHook(() =>
+      useExecutions(
+        api,
+        'w1',
+        () => 'saved-1',
+        () => 'env-1',
+      ),
+    );
+    act(() => {
+      result.current.send('t1', post(), false);
+    });
+    await waitFor(() => {
+      expect(result.current.protection).toBeDefined();
+    });
+    act(() => {
+      result.current.answerProtection(true, true);
+    });
+    expect(skipped).toEqual(['saved-1']);
+    expect(f.sent).toEqual([expect.objectContaining({ protectionKey: 'saved-1', protectionConfirmed: true })]);
+  });
+
+  it('Given an api without the skip function, when the person confirms with "not again today", then the request is still sent', async () => {
+    const { api, f } = guarded(true, false);
+    const { result } = renderHook(() => useExecutions(api));
+    act(() => {
+      result.current.send('t1', post(), false);
+    });
+    await waitFor(() => {
+      expect(result.current.protection).toBeDefined();
+    });
+    act(() => {
+      result.current.answerProtection(true, true);
+    });
+    expect(f.sent).toHaveLength(1);
+  });
+
+  it('Given an answer that names no environment, when the dialog is prepared, then the name is empty', async () => {
+    const f = fake();
+    const api: ExecutionApi = { ...f.api, checkProtection: () => Promise.resolve({ ask: true }) };
+    const { result } = renderHook(() => useExecutions(api));
+    act(() => {
+      result.current.send('t1', post(), false);
+    });
+    await waitFor(() => {
+      expect(result.current.protection).toEqual({ method: 'POST', url: 'http://h.test/o', environmentName: '' });
+    });
+  });
+
+  it('Given the dialog in the window, when Cancel is clicked, then it closes without sending', async () => {
+    const { api, f } = guarded(true);
+    render(<MainWindow banner={null} execution={api} />);
+    url('http://h.test/o');
+    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'DELETE' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send a request that writes data?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Send a request that writes data?' })).toBeNull();
+    expect(f.sent).toEqual([]);
+  });
+
+  it('Given an answer with no dialog open, when it comes, then nothing happens', () => {
+    const { api, f } = guarded(true);
+    const { result } = renderHook(() => useExecutions(api));
+    act(() => {
+      result.current.answerProtection(true, true);
+    });
+    expect(f.sent).toEqual([]);
+  });
+
+  it('Given a request that needs no question, when it is sent, then it is sent at once without a confirmation flag', async () => {
+    const { api, f } = guarded(false);
+    const { result } = renderHook(() => useExecutions(api));
+    act(() => {
+      result.current.send('t1', post(), false);
+    });
+    await waitFor(() => {
+      expect(f.sent).toHaveLength(1);
+    });
+    expect(f.sent[0]).not.toHaveProperty('protectionConfirmed');
+    expect(result.current.protection).toBeUndefined();
+  });
+
+  it('Given the window, when a POST is sent in a protected environment, then the dialog shows and Send in it sends; Escape cancels', async () => {
+    const { api, f } = guarded(true);
+    render(<MainWindow banner={null} execution={api} />);
+    fireEvent.click(screen.getByRole('button', { name: 'HTTP method' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'POST' }));
+    url('http://h.test/o');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send a request that writes data?' });
+    expect(dialog.textContent).toContain('Production');
+    expect(document.activeElement?.textContent).toBe('Cancel');
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Send a request that writes data?' })).toBeNull();
+    expect(f.sent).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const again = await screen.findByRole('dialog', { name: 'Send a request that writes data?' });
+    fireEvent.click(within(again).getByRole('checkbox', { name: 'Do not ask again for this request today' }));
+    fireEvent.click(within(again).getByRole('button', { name: 'Send' }));
+    expect(f.sent).toHaveLength(1);
   });
 });

@@ -163,4 +163,9 @@ CREATE TABLE environment_pin (
 );
 CREATE INDEX environment_pin_environment ON environment_pin (environment_id);`,
   },
+  {
+    version: 209,
+    name: 'environment_protected',
+    sql: 'ALTER TABLE environment ADD COLUMN protected INTEGER NOT NULL DEFAULT 0 CHECK (protected IN (0, 1));',
+  },
 ];

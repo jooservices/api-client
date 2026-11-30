@@ -1,6 +1,22 @@
-import { ExecutionError, type ExecutionContext, type Header, type HttpOptions } from '../domain/index.js';
+import {
+  ExecutionError,
+  protectionDecision,
+  type ExecutionContext,
+  type Header,
+  type HttpOptions,
+  type Protection,
+} from '../domain/index.js';
 
-export const STAGE_ORDER = ['snapshot', 'scope', 'value', 'policy', 'execute', 'record', 'present'] as const;
+export const STAGE_ORDER = [
+  'snapshot',
+  'scope',
+  'value',
+  'protection',
+  'policy',
+  'execute',
+  'record',
+  'present',
+] as const;
 export type StageName = (typeof STAGE_ORDER)[number];
 
 export interface SendInput {
@@ -14,10 +30,12 @@ export interface SendInput {
   readonly body?: Uint8Array;
   readonly verifyTls?: boolean;
   readonly http?: Partial<HttpOptions>;
+  /** Present when the request is sent in a protected environment. */
+  readonly protection?: Protection;
 }
 
 export interface PrepareStage {
-  readonly name: 'scope' | 'value' | 'policy';
+  readonly name: 'scope' | 'value' | 'protection' | 'policy';
   run(context: ExecutionContext): ExecutionContext;
 }
 
@@ -36,12 +54,34 @@ export function snapshotOf(input: SendInput): ExecutionContext {
     ...(input.body === undefined ? {} : { body: input.body }),
     ...(input.verifyTls === undefined ? {} : { verifyTls: input.verifyTls }),
     ...(input.http === undefined ? {} : { http: input.http }),
+    ...(input.protection === undefined ? {} : { protection: input.protection }),
   };
 }
 
 /** Scope and value resolution are identities until variables exist (P03); they keep their place in the order. */
 export const scopeStage: PrepareStage = { name: 'scope', run: (context) => context };
 export const valueStage: PrepareStage = { name: 'value', run: (context) => context };
+
+/**
+ * Production protection: a write in a protected environment is only sent when the person confirmed it. A script
+ * cannot confirm, so its write is refused; the refusal reaches the Console like any failed send.
+ */
+export const protectionStage: PrepareStage = {
+  name: 'protection',
+  run: (context) => {
+    const { protection } = context;
+    if (protection === undefined) return context;
+    const decision = protectionDecision(context.method, protection);
+    if (decision === 'allow') return context;
+    const where = protection.environmentName;
+    throw new ExecutionError(
+      'protected',
+      decision === 'refuse'
+        ? `A script may not send ${context.method} ${context.url} in the protected environment "${where}".`
+        : `${context.method} ${context.url} needs a confirmation in the protected environment "${where}".`,
+    );
+  },
+};
 
 /** Network policy: only http and https URLs are executed. */
 export const policyStage: PrepareStage = {
@@ -62,7 +102,9 @@ export const policyStage: PrepareStage = {
 
 /** The stages before the network, composed in the documented order. */
 export class RequestPipeline {
-  public constructor(private readonly stages: readonly PrepareStage[] = [scopeStage, valueStage, policyStage]) {}
+  public constructor(
+    private readonly stages: readonly PrepareStage[] = [scopeStage, valueStage, protectionStage, policyStage],
+  ) {}
 
   public get names(): readonly string[] {
     return ['snapshot', ...this.stages.map((stage) => stage.name)];

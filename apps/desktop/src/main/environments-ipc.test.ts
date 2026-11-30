@@ -285,3 +285,33 @@ describe('scopes that fail', () => {
     expect(answer).toBeUndefined();
   });
 });
+
+describe('protected environments', () => {
+  it('Given an environment, when it is marked protected and unmarked, then the list says so; an unknown id is refused', async () => {
+    const { h } = await setup();
+    const created = (await h.call('environments.change', {
+      action: 'create',
+      workspaceId: h.workspaceId,
+      name: 'Prod',
+    })) as unknown as { changedId: string };
+    const marked = (await h.call('environments.change', {
+      action: 'protected',
+      id: created.changedId,
+      value: true,
+    })) as unknown as { environments: { protected: boolean }[] };
+    expect(marked.environments.map((e) => e.protected)).toEqual([true]);
+    expect(await h.call('environments.list', { workspaceId: h.workspaceId })).toMatchObject({
+      environments: [{ protected: true }],
+    });
+    const cleared = (await h.call('environments.change', {
+      action: 'protected',
+      id: created.changedId,
+      value: false,
+    })) as unknown as { environments: { protected: boolean }[] };
+    expect(cleared.environments.map((e) => e.protected)).toEqual([false]);
+    expect(await h.call('environments.change', { action: 'protected', id: 'nope', value: true })).toEqual({
+      ok: false,
+      problem: 'NOT_FOUND',
+    });
+  });
+});

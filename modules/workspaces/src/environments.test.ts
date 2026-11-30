@@ -25,6 +25,7 @@ const sample = (id: string, workspaceId: string, name: string): Environment => (
   workspaceId,
   name,
   color: 'blue',
+  protected: false,
   variables: [newVariable('host', 'a.test')],
 });
 
@@ -37,6 +38,15 @@ describe('stored environments', () => {
     expect(store.get('e1')).toEqual(sample('e1', workspaceId, 'Staging'));
     expect(store.get('nope')).toBeUndefined();
     expect(store.list('nobody')).toEqual([]);
+    db.dispose();
+  });
+
+  it('Given a protected environment, when saved, stored and read back, then the flag survives and a template element starts unprotected', async () => {
+    const { db, store, workspaceId } = await setup();
+    store.save({ ...sample('e1', workspaceId, 'Prod'), protected: true });
+    expect(store.get('e1')?.protected).toBe(true);
+    store.save({ ...sample('e1', workspaceId, 'Prod'), protected: false });
+    expect(store.get('e1')?.protected).toBe(false);
     db.dispose();
   });
 

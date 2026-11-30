@@ -6,8 +6,17 @@ import { VariablesTable } from './variables-table.js';
 
 type Save = (variables: readonly VariableRow[]) => Promise<string | undefined>;
 
-export function ColorDot({ color }: { readonly color: EnvironmentView['color'] }): ReactNode {
-  const css = colorOf(color);
+/** A protected environment always shows the danger colour, whatever colour it was given. */
+export const PROTECTED_COLOR = colorOf('red');
+
+export function ColorDot({
+  color,
+  protectedEnv = false,
+}: {
+  readonly color: EnvironmentView['color'];
+  readonly protectedEnv?: boolean;
+}): ReactNode {
+  const css = protectedEnv ? PROTECTED_COLOR : colorOf(color);
   return (
     <span
       aria-hidden="true"
@@ -24,10 +33,18 @@ export function ColorDot({ color }: { readonly color: EnvironmentView['color'] }
   );
 }
 
+/** The word that says an environment is protected, so the colour is not the only sign. */
+export function ProtectedBadge({ environment }: { readonly environment: EnvironmentView }): ReactNode {
+  return environment.protected ? (
+    <span style={{ color: PROTECTED_COLOR, marginLeft: 6, fontWeight: 600 }}>Protected</span>
+  ) : null;
+}
+
 export interface EditorProps {
   readonly environment: EnvironmentView;
   readonly onRename: (name: string) => Promise<string | undefined>;
   readonly onColor: (color: string) => void;
+  readonly onProtected: (value: boolean) => void;
   readonly onSave: Save;
   readonly onPersistAll: () => Promise<void>;
   readonly onResetAll: () => Promise<void>;
@@ -39,6 +56,7 @@ export function EnvironmentEditor({
   environment,
   onRename,
   onColor,
+  onProtected,
   onSave,
   onPersistAll,
   onResetAll,
@@ -77,6 +95,16 @@ export function EnvironmentEditor({
             </option>
           ))}
         </select>
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={environment.protected}
+          onChange={(event) => {
+            onProtected(event.target.checked);
+          }}
+        />
+        Protected environment: ask before a request that writes data is sent
       </label>
       {problem === undefined ? null : <p role="alert">{problem}</p>}
       <VariablesTable

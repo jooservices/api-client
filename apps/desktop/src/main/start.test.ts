@@ -357,6 +357,16 @@ describe('start', () => {
     vi.useRealTimers();
   });
 
+  it('Given the protection channels, when a skip is remembered and a question asked, then the main process answers with its own clock', async () => {
+    await start();
+    await ipcCall('session.startGuest');
+    expect(await ipcCall('execution.protectionSkip', { protectionKey: 'k' })).toMatchObject({ ok: true });
+    expect(await ipcCall('execution.protectionCheck', { method: 'POST', protectionKey: 'k' })).toMatchObject({
+      ok: true,
+      value: { ask: false },
+    });
+  });
+
   it('Given an abandoned session in the database, when the app starts, then it is offered; recovering and declining both work through ipc', async () => {
     await start();
     const call = ipcCall;
