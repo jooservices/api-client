@@ -8,3 +8,13 @@ export {
   type Variable,
   type VariableType,
 } from './variable.js';
+export {
+  ENVIRONMENT_COLORS,
+  MAX_ENVIRONMENT_NAME,
+  copyName,
+  isValidEnvironmentName,
+  type Environment,
+  type EnvironmentColor,
+  type Pin,
+} from './environment.js';
+export { persistAll, problemOf, resetAll, type VariablesProblem } from './persist.js';

@@ -1,5 +1,8 @@
 import {
   ScopeChain,
+  persistAll,
+  problemOf,
+  resetAll,
   isValidVariableName,
   newVariable,
   resolveText,
@@ -66,5 +69,21 @@ export class Variables {
     const created = newVariable(name, value, description);
     this.store.save(scope, [...existing, created]);
     return created;
+  }
+
+  /** Replaces the variables of a scope; the table must have valid names that no two rows share. */
+  public replace(scope: ScopeRef, variables: readonly Variable[]): Variable[] {
+    const problem = problemOf(variables);
+    if (problem !== undefined) throw new InvalidVariableError(problem);
+    this.store.save(scope, variables);
+    return [...variables];
+  }
+
+  public persistAll(scope: ScopeRef): Variable[] {
+    return this.replace(scope, persistAll(this.store.list(scope)));
+  }
+
+  public resetAll(scope: ScopeRef): Variable[] {
+    return this.replace(scope, resetAll(this.store.list(scope)));
   }
 }

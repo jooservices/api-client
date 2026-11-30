@@ -7,6 +7,7 @@ export {
   SqliteExampleRepository,
   SqliteNodeRepository,
   SqliteRecentElements,
+  SqliteEnvironments,
   SqliteScopeVariables,
   SqliteRequestContentRepository,
   SqliteTransaction,

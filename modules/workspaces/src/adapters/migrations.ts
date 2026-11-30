@@ -143,4 +143,24 @@ CREATE INDEX trash_item_workspace ON trash_item (workspace_id, deleted_at);`,
 );
 CREATE INDEX scope_variable_owner ON scope_variable (workspace_id, scope, owner_id);`,
   },
+  {
+    version: 208,
+    name: 'environment',
+    sql: `CREATE TABLE environment (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspace (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  color TEXT NOT NULL,
+  variables TEXT NOT NULL,
+  position INTEGER NOT NULL
+);
+CREATE INDEX environment_workspace ON environment (workspace_id, position);
+CREATE TABLE environment_pin (
+  collection_id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspace (id) ON DELETE CASCADE,
+  environment_id TEXT NOT NULL REFERENCES environment (id) ON DELETE CASCADE,
+  is_default INTEGER NOT NULL CHECK (is_default IN (0, 1))
+);
+CREATE INDEX environment_pin_environment ON environment_pin (environment_id);`,
+  },
 ];
