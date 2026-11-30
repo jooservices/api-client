@@ -1,5 +1,7 @@
+import { SHORTCUT_COMMANDS, SHORTCUT_PREFIX } from './shortcuts.js';
+
 /** The tabs of the settings window that hold options stored in the profile. */
-export type SettingsTab = 'general' | 'update';
+export type SettingsTab = 'general' | 'update' | 'shortcuts';
 
 export type SettingValue = boolean | number | string;
 
@@ -90,6 +92,14 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   toggle('application.checkForUpdates', 'general', 'application', true),
   toggle('application.hardwareAcceleration', 'general', 'application', true),
   toggle('update.autoDownload', 'update', 'update', true),
+  toggle('shortcuts.enabled', 'shortcuts', 'global', true),
+  ...SHORTCUT_COMMANDS.map((command): SettingDefinition => ({
+    key: `${SHORTCUT_PREFIX}${command.id}`,
+    tab: 'shortcuts',
+    section: 'bindings',
+    kind: { kind: 'text', maxLength: 40 },
+    default: '',
+  })),
 ];
 
 const BY_KEY = new Map(SETTING_DEFINITIONS.map((definition) => [definition.key, definition]));
