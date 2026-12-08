@@ -70,6 +70,7 @@ export {
   withPathVariables,
   withBody,
   withAuth,
+  withoutAuth,
   withProtocol,
   withUrl,
   type AuthDraft,

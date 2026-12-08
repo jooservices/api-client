@@ -1,4 +1,4 @@
-import type { HttpRequest } from '@api-client/requests';
+import { withoutAuth, type HttpRequest } from '@api-client/requests';
 import { z } from 'zod';
 import { emptyTabs, openNew, restoreTabs, type TabState } from './tab-store.js';
 
@@ -38,12 +38,14 @@ export function layoutOf(
     ),
     tabs: kept.map((tab) => {
       const keep = keepDrafts && tab.dirty;
+      const draft = drafts[tab.id];
       return {
         title: tab.title,
         method: tab.method,
         ...(tab.elementId === undefined ? {} : { elementId: tab.elementId }),
         dirty: keep,
-        ...(keep && drafts[tab.id] !== undefined ? { request: drafts[tab.id] } : {}),
+        // The layout is stored with the profile session: a secret of the authorization draft is not written there.
+        ...(keep && draft !== undefined ? { request: withoutAuth(draft) } : {}),
       };
     }),
   };

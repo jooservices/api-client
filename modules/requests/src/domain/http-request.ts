@@ -52,7 +52,7 @@ export interface HttpRequest {
   /** After the first save the protocol is fixed. */
   readonly saved: boolean;
   /** The Authorization tab of a request that is not saved; absent means "inherit auth from parent". */
-  readonly auth?: AuthDraft;
+  readonly auth?: AuthDraft | undefined;
 }
 
 /** A new unsaved request: "Untitled Request", GET and an empty URL. */
@@ -115,6 +115,11 @@ export function withPathVariables(request: HttpRequest, pathVariables: readonly 
 
 export function withAuth(request: HttpRequest, auth: AuthDraft): HttpRequest {
   return { ...request, auth };
+}
+
+/** The request without its authorization draft: what may be written anywhere, because a secret may be in it. */
+export function withoutAuth(request: HttpRequest): HttpRequest {
+  return { ...request, auth: undefined };
 }
 
 export function withName(request: HttpRequest, name: string): HttpRequest {
