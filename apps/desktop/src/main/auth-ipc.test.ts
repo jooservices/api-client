@@ -124,6 +124,7 @@ describe('sending with authorization', () => {
     emit: () => undefined,
     chooseSavePath: () => Promise.resolve(undefined),
     copyFile: () => Promise.resolve(),
+    chooseDirectory: () => Promise.resolve(undefined),
     chooseFiles: () => Promise.resolve([]),
     writeBodyFile: () => Promise.resolve('/tmp/x'),
   };

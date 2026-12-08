@@ -65,7 +65,7 @@ test('Given a file inside the working directory and one outside, then the first 
   await answerDialog(app, [inside]);
   await page.getByRole('button', { name: 'Select files 1' }).click();
   await expect(page.getByText('inside.txt')).toBeVisible();
-  await expect(page.getByRole('note')).toHaveCount(0);
+  await expect(page.getByText('is outside the working directory')).toHaveCount(0);
   await send(page);
   expect(server.last().bytes.toString('utf8')).toContain(
     'filename="inside.txt"\r\nContent-Type: application/octet-stream',
@@ -74,7 +74,9 @@ test('Given a file inside the working directory and one outside, then the first 
   const outside = tempFile('outside.txt', 'OUTSIDE');
   await answerDialog(app, [outside]);
   await page.getByRole('button', { name: 'Select files 1' }).click();
-  await expect(page.getByRole('note')).toHaveText('outside.txt is outside the working directory.');
+  await expect(page.getByText('is outside the working directory')).toHaveText(
+    'outside.txt is outside the working directory.',
+  );
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'outside the working directory' })).toBeVisible();
   await allowOutsideFiles(page);
@@ -93,7 +95,7 @@ test('Given Embed file, then the file is stored in the database, listed in Setti
   await answerDialog(app, [source]);
   await page.getByRole('button', { name: 'Embed file 1' }).click();
   await expect(page.getByText('users.csv')).toBeVisible();
-  await expect(page.getByRole('note')).toHaveCount(0);
+  await expect(page.getByText('is outside the working directory')).toHaveCount(0);
   rmSync(source, { force: true });
   await send(page);
   expect(server.last().bytes.toString('utf8')).toContain('filename="users.csv"');
