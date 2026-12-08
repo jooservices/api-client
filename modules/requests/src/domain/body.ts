@@ -142,7 +142,7 @@ export function encodeForm(rows: readonly Param[]): string {
 }
 
 /** The JSON of a GraphQL request over HTTP; empty variables are left out. */
-function graphqlJson(query: string, variables: string): string {
+export function graphqlJson(query: string, variables: string): string {
   if (variables.trim() === '') return JSON.stringify({ query });
   const plain = removeComments(variables);
   if (validateJson(plain, false) !== undefined) throw new BodyError('The GraphQL variables are not valid JSON.');
