@@ -11,9 +11,9 @@ import {
   valueStage,
 } from '@api-client/execution';
 import { FileBodySinks } from '@api-client/execution/adapters';
-import { MemoryCookieJar } from '@api-client/network';
 import { HttpAdapter } from '@api-client/protocols';
 import type { FromExecutor, MessagePort, ToExecutor } from './messages.js';
+import { RecordingJar } from './recording-jar.js';
 
 /** The stages before the network, with the authorization of the types that are implemented. */
 function createPipeline(): RequestPipeline {
@@ -30,7 +30,8 @@ function createPipeline(): RequestPipeline {
 /** The executor process: runs requests sent by the main process and reports events and the result back. */
 export function startWorker(port: MessagePort, bodyDirectory: string): SendRequest {
   const registry = new ProtocolRegistry();
-  registry.register(new HttpAdapter({ jar: new MemoryCookieJar() }));
+  const jars = new Map<string, RecordingJar>();
+  registry.register(new HttpAdapter({ jarFor: (context) => jars.get(context.requestId) }));
   const sender = new SendRequest({ registry, sinks: new FileBodySinks(bodyDirectory), pipeline: createPipeline() });
   const post = (message: FromExecutor): void => {
     port.postMessage(message);
@@ -41,11 +42,16 @@ export function startWorker(port: MessagePort, bodyDirectory: string): SendReque
       sender.cancel(message.requestId);
       return;
     }
+    const { requestId } = message.input;
+    const jar = message.cookies === undefined ? undefined : new RecordingJar(message.cookies);
+    if (jar !== undefined) jars.set(requestId, jar);
     void sender
       .execute(message.input, (event) => {
-        post({ type: 'event', requestId: message.input.requestId, event });
+        post({ type: 'event', requestId, event });
       })
       .then((result) => {
+        jars.delete(requestId);
+        if (jar !== undefined) post({ type: 'cookies', requestId, changes: jar.changes });
         post({ type: 'result', result });
       });
   });

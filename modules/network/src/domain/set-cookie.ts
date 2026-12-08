@@ -66,6 +66,9 @@ export function parseSetCookie(line: string, defaults: CookieDefaults, now: Date
   };
 }
 
+/** Whether a Set-Cookie line names a Domain: without one the cookie goes back only to the host that set it. */
+export const hasDomainAttribute = (line: string): boolean => /;\s*domain\s*=/i.test(line);
+
 /** The cookies a response sets: every Set-Cookie header, in order. */
 export function cookiesOfResponse(
   headers: readonly { readonly name: string; readonly value: string }[],

@@ -72,6 +72,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   toggle('request.verifyTls', 'general', 'request', true),
   toggle('request.tlsKeyLog', 'general', 'request', false),
   toggle('request.useCookies', 'general', 'request', true),
+  toggle('request.cookiesPerWorkspace', 'general', 'request', false),
   choice('request.responseFormat', 'request', ['auto', 'json'], 'auto'),
   toggle('request.languageDetection', 'general', 'request', true),
   text('workingDirectory.path', 'workingDirectory', 1024, ''),

@@ -54,6 +54,7 @@ import type { ResponseView } from '../features/response/response-summary.js';
 import { useExamples } from './use-examples.js';
 import { useSavedRequests, type SavedRequests, type SaveSupport } from './use-saved-requests.js';
 import { useConsoleDrawer } from './use-console-drawer.js';
+import { useCookiesDialog, type CookiesSupport } from './use-cookies-dialog.js';
 import { useTrashDrawer, type TrashSupport } from './use-trash-drawer.js';
 import { footerCommands, type FooterHandler } from './footer-commands.js';
 import { FooterItems, PaletteHost } from './footer-items.js';
@@ -109,6 +110,8 @@ export interface MainWindowProps {
   readonly examples?: ExamplesApi | undefined;
   /** The Trash button of the footer and its drawer; without it the button stays disabled. */
   readonly trash?: TrashSupport | undefined;
+  /** The Cookies button of the footer and Manage Cookies; without it the button is not offered. */
+  readonly cookies?: CookiesSupport | undefined;
   /** The Home page (recent work and quick actions); without it the Home button does nothing. */
   readonly home?: HomeSupport | undefined;
   /** The search box and find and replace; without it Ctrl or Cmd and K and Find and replace are not offered. */
@@ -682,6 +685,7 @@ export function MainWindow({
   requestConsole,
   examples,
   trash,
+  cookies,
   home: homeSupport,
   rail,
   search,
@@ -703,10 +707,12 @@ export function MainWindow({
   const env = useEnvironments(environmentSupport, workspaceId, elementOfTab(state, state.activeId));
   const requestConsoleDrawer = useConsoleDrawer(requestConsole);
   const trashDrawer = useTrashDrawer(trash);
+  const cookiesDialog = useCookiesDialog(cookies);
   const finder = useSearchPanels(search, workspaceId);
   const commands = footerCommands({
     console: requestConsoleDrawer.handler,
     trash: trashDrawer.handler,
+    cookies: cookiesDialog.handler,
     ...extraFooter,
     ...env.commands,
     ...finder.footer,
@@ -935,6 +941,7 @@ export function MainWindow({
                   {workspaces}
                   {requestConsoleDrawer.drawer(executions.finished)}
                   {trashDrawer.drawer}
+                  {cookiesDialog.dialog}
                 </>
               }
               rail={rail}

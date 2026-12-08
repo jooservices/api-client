@@ -54,6 +54,7 @@ describe('the schema', () => {
       'request.verifyTls': true,
       'request.tlsKeyLog': false,
       'request.useCookies': true,
+      'request.cookiesPerWorkspace': false,
       'headers.noCache': true,
       'headers.followRedirects': true,
       'ui.askBeforeClosingUnsaved': true,

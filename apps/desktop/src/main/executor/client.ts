@@ -1,5 +1,12 @@
 import type { ExecutionEvent, ExecutionResult, SendInput } from '@api-client/execution';
+import type { CookieChange, StoredCookie } from '@api-client/network';
 import type { FromExecutor, ToExecutor } from './messages.js';
+
+/** The cookie jar of one send: what it starts from, and where the changes the responses made are handed back. */
+export interface CookieExchange {
+  readonly cookies: readonly StoredCookie[];
+  readonly onChanges: (changes: readonly CookieChange[]) => void;
+}
 
 /** What the client needs of a child process; Electron's UtilityProcess has this shape. */
 export interface Child {
@@ -11,6 +18,7 @@ export interface Child {
 
 interface Pending {
   readonly onEvent: (event: ExecutionEvent) => void;
+  readonly onChanges: ((changes: readonly CookieChange[]) => void) | undefined;
   readonly resolve: (result: ExecutionResult) => void;
 }
 
@@ -24,10 +32,14 @@ export class ExecutorClient {
 
   public constructor(private readonly fork: () => Child) {}
 
-  public send(input: SendInput, onEvent: (event: ExecutionEvent) => void): Promise<ExecutionResult> {
+  public send(
+    input: SendInput,
+    onEvent: (event: ExecutionEvent) => void,
+    jar?: CookieExchange,
+  ): Promise<ExecutionResult> {
     return new Promise((resolve) => {
-      this.pending.set(input.requestId, { onEvent, resolve });
-      this.post({ type: 'send', input });
+      this.pending.set(input.requestId, { onEvent, onChanges: jar?.onChanges, resolve });
+      this.post(jar === undefined ? { type: 'send', input } : { type: 'send', input, cookies: jar.cookies });
     });
   }
 
@@ -63,6 +75,10 @@ export class ExecutorClient {
   private receive(message: FromExecutor): void {
     if (message.type === 'event') {
       this.pending.get(message.requestId)?.onEvent(message.event);
+      return;
+    }
+    if (message.type === 'cookies') {
+      this.pending.get(message.requestId)?.onChanges?.(message.changes);
       return;
     }
     const entry = this.pending.get(message.result.requestId);

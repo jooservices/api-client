@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ExecutionEvent } from '@api-client/execution';
+import type { CookieChange, StoredCookie } from '@api-client/network';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExecutorClient, type Child } from './client.js';
 import type { FromExecutor, MessagePort, ToExecutor } from './messages.js';
@@ -121,29 +122,126 @@ describe('ExecutorClient', () => {
   });
 });
 
-describe('executor worker', () => {
+function port(): { port: MessagePort; deliver: (message: ToExecutor) => void; posted: FromExecutor[] } {
+  let listener: (message: { data: unknown }) => void = () => undefined;
+  const posted: FromExecutor[] = [];
+  return {
+    port: {
+      postMessage: (message) => posted.push(message as FromExecutor),
+      on: (_event, next) => {
+        listener = next;
+      },
+    },
+    deliver: (message) => {
+      listener({ data: message });
+    },
+    posted,
+  };
+}
+
+const COOKIE: StoredCookie = {
+  name: 'sid',
+  value: 'abc',
+  domain: '127.0.0.1',
+  path: '/',
+  expires: 'Session',
+  httpOnly: false,
+  secure: false,
+  sameSite: '',
+  hostOnly: true,
+};
+
+describe('ExecutorClient cookies', () => {
+  it('Given a send with a cookie jar, when the process reports the changes, then the cookies go out with the request and the changes come back to its caller', async () => {
+    const child = new FakeChild();
+    const client = new ExecutorClient(() => child);
+    const seen: (readonly CookieChange[])[] = [];
+    const running = client.send(input('a'), () => undefined, {
+      cookies: [COOKIE],
+      onChanges: (changes) => seen.push(changes),
+    });
+    void client.send(input('b'), () => undefined);
+    expect(child.sent).toEqual([
+      { type: 'send', input: input('a'), cookies: [COOKIE] },
+      { type: 'send', input: input('b') },
+    ]);
+    const put: CookieChange = { type: 'put', cookie: COOKIE };
+    child.say({ type: 'cookies', requestId: 'a', changes: [put] });
+    child.say({ type: 'cookies', requestId: 'b', changes: [put] });
+    child.say({ type: 'cookies', requestId: 'unknown', changes: [put] });
+    child.say({ type: 'result', result: { requestId: 'a', outcome: 'cancelled' } });
+    await running;
+    expect(seen).toEqual([[put]]);
+  });
+});
+
+describe('executor worker cookies', () => {
   let server: Server | undefined;
   afterEach(() => {
     server?.close();
     server = undefined;
   });
 
-  function port(): { port: MessagePort; deliver: (message: ToExecutor) => void; posted: FromExecutor[] } {
-    let listener: (message: { data: unknown }) => void = () => undefined;
-    const posted: FromExecutor[] = [];
-    return {
-      port: {
-        postMessage: (message) => posted.push(message as FromExecutor),
-        on: (_event, next) => {
-          listener = next;
-        },
-      },
-      deliver: (message) => {
-        listener({ data: message });
-      },
-      posted,
-    };
+  async function cookieServer(): Promise<string> {
+    server = createServer((request, response) => {
+      if (request.url === '/set') response.setHeader('set-cookie', 'sid=abc; Path=/');
+      response.end(request.headers.cookie ?? '');
+    });
+    const listening = server;
+    await new Promise<void>((resolve) => listening.listen(0, '127.0.0.1', resolve));
+    return `http://127.0.0.1:${String((listening.address() as AddressInfo).port)}`;
   }
+
+  const body = (posted: readonly FromExecutor[], requestId: string): string => {
+    const done = posted.find((message) => message.type === 'result' && message.result.requestId === requestId);
+    const file = done?.type === 'result' ? (done.result.response?.bodyFile ?? '') : '';
+    return readFileSync(file, 'utf8');
+  };
+
+  it('Given a send with cookies, when the server sets one and the request ends, then the stored cookie is sent and the change is posted before the result', async () => {
+    const url = await cookieServer();
+    const { port: parent, deliver, posted } = port();
+    startWorker(parent, mkdtempSync(join(tmpdir(), 'apic-worker-')));
+    deliver({
+      type: 'send',
+      cookies: [COOKIE],
+      input: { requestId: 'r1', method: 'GET', url: `${url}/set`, headers: [] },
+    });
+    await vi.waitFor(() => {
+      expect(posted.at(-1)?.type).toBe('result');
+    });
+    expect(body(posted, 'r1')).toBe('sid=abc');
+    const kinds = posted.map((message) => message.type).filter((type) => type !== 'event');
+    expect(kinds).toEqual(['cookies', 'result']);
+    expect(posted.find((message) => message.type === 'cookies')).toMatchObject({
+      requestId: 'r1',
+      changes: [{ type: 'put', cookie: { name: 'sid', value: 'abc', hostOnly: true } }],
+    });
+  });
+
+  it('Given a send without cookies, when the server sets one, then nothing is sent, stored or posted', async () => {
+    const url = await cookieServer();
+    const { port: parent, deliver, posted } = port();
+    startWorker(parent, mkdtempSync(join(tmpdir(), 'apic-worker-')));
+    deliver({ type: 'send', input: { requestId: 'r1', method: 'GET', url: `${url}/set`, headers: [] } });
+    await vi.waitFor(() => {
+      expect(posted.at(-1)?.type).toBe('result');
+    });
+    deliver({ type: 'send', input: { requestId: 'r2', method: 'GET', url: `${url}/echo`, headers: [] } });
+    await vi.waitFor(() => {
+      expect(posted.at(-1)).toMatchObject({ type: 'result', result: { requestId: 'r2' } });
+    });
+    expect(body(posted, 'r2')).toBe('');
+    expect(posted.some((message) => message.type === 'cookies')).toBe(false);
+  });
+});
+
+describe('executor worker', () => {
+  let server: Server | undefined;
+  afterEach(() => {
+    server?.close();
+    server = undefined;
+  });
 
   async function slowServer(): Promise<string> {
     server = createServer((request, response) => {

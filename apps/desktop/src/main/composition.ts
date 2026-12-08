@@ -17,8 +17,8 @@ import {
   profileMigrations,
   type KeychainStore,
 } from '@api-client/profiles';
-import { HeaderPresets } from '@api-client/network';
-import { SqliteHeaderPresetRepository, networkMigrations } from '@api-client/network/adapters';
+import { CookieJarService, HeaderPresets } from '@api-client/network';
+import { SqliteCookieRepository, SqliteHeaderPresetRepository, networkMigrations } from '@api-client/network/adapters';
 import { SearchService } from '@api-client/search';
 import { SqliteSearchIndex, searchMigrations } from '@api-client/search/adapters';
 import { SettingsService } from '@api-client/settings';
@@ -105,6 +105,11 @@ export function createHistory(env: Env): History {
     clock: { now: () => new Date() },
     ids: { next: () => randomUUID() },
   });
+}
+
+/** The cookie jars and the allowed domains of the profiles, kept in the same database as the sessions. */
+export function createCookies(env: Env): CookieJarService {
+  return new CookieJarService(new SqliteCookieRepository(openConnection(databasePath(env))), () => new Date());
 }
 
 /** The header presets of the profiles, kept in the same database as the sessions. */

@@ -5,6 +5,8 @@ import { Exchange } from './exchange.js';
 export interface HttpAdapterDependencies {
   /** The cookies of the application; without it no cookie is sent or stored. */
   readonly jar?: CookieJar;
+  /** The cookies of one request; when it answers, it takes the place of `jar` (the executor keeps one jar per send). */
+  readonly jarFor?: (context: ExecutionContext) => CookieJar | undefined;
 }
 
 /**
@@ -19,7 +21,7 @@ export class HttpAdapter implements ProtocolAdapter {
 
   public execute(context: ExecutionContext, signal: AbortSignal): AsyncIterable<ExecutionEvent> {
     const queue = new EventQueue<ExecutionEvent>();
-    new Exchange(context, signal, queue, this.dependencies.jar).start();
+    new Exchange(context, signal, queue, this.dependencies.jarFor?.(context) ?? this.dependencies.jar).start();
     return queue;
   }
 }

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChangelogApi } from '../features/changelog/api.js';
 import type { ConsoleApi } from '../features/console/api.js';
+import type { CookiesApi } from '../features/cookies/api.js';
 import { footerCommands } from './footer-commands.js';
 import { FooterItems } from './footer-items.js';
 import { defaultShortcuts } from './use-shortcuts.js';
@@ -24,6 +25,14 @@ const changelog: ChangelogApi = {
   trash: () => Promise.resolve({ ok: true, value: { items: [], retentionDays: 30 } }),
   recover: () => Promise.resolve({ ok: true, value: { id: 'x' } }),
   deleteForever: () => Promise.resolve({ ok: true, value: {} }),
+};
+
+const cookies: CookiesApi = {
+  list: () => Promise.resolve({ domains: [], allowed: [] }),
+  save: () => Promise.resolve({ ok: false, problem: 'NO_NAME' }),
+  remove: () => Promise.resolve(false),
+  removeDomain: () => Promise.resolve(0),
+  allow: () => Promise.resolve({ ok: true, value: [] }),
 };
 
 const trash = { api: changelog, workspaceId: 'w1', refreshOn: 0, onRecovered: () => undefined };
@@ -108,6 +117,14 @@ describe('footer and command palette in the window', () => {
     }
     fireEvent.click(footer.getByRole('button', { name: 'Tools' }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Trash']);
+  });
+
+  it('Given a window with cookies, when the Cookies button is pressed, then Manage Cookies opens and Close closes it', async () => {
+    render(<MainWindow banner={null} cookies={{ api: cookies, workspaceId: 'w1' }} />);
+    fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Cookies' }));
+    expect(await screen.findByRole('dialog', { name: 'Manage Cookies' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Manage Cookies' })).toBeNull();
   });
 
   it('Given the command palette, when it is opened with Ctrl+Shift+P, then every footer item is listed and the chosen one runs', async () => {
