@@ -10,4 +10,4 @@ export {
   type AuthTypeInfo,
 } from './auth-config.js';
 export { AuthError, type AuthErrorCode } from './errors.js';
-export { resolveInheritance, type AuthSource, type EffectiveAuth } from './inheritance.js';
+export { resolveInheritance, type AuthLevel, type AuthSource, type EffectiveAuth } from './inheritance.js';

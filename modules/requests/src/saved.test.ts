@@ -6,6 +6,7 @@ import {
   newHttpRequest,
   parseSavedRequest,
   serializeRequest,
+  updateRequestDraft,
   withUrl,
   type JournalTimer,
 } from './index.js';
@@ -15,6 +16,17 @@ describe('saved request text', () => {
     const request = withUrl(newHttpRequest(), 'https://example.com/a?x=1');
     const parsed = parseSavedRequest(serializeRequest(request));
     expect(parsed).toEqual({ ...request, saved: true });
+  });
+
+  it('Given a request with an authorization draft, when it is serialized, then no secret is written into the text', () => {
+    const request = updateRequestDraft(newHttpRequest(), {
+      kind: 'auth',
+      auth: { type: 'bearer', fields: { token: 'top-secret' } },
+    });
+    expect(request.auth).toEqual({ type: 'bearer', fields: { token: 'top-secret' } });
+    const text = serializeRequest(request);
+    expect(text).not.toContain('top-secret');
+    expect(parseSavedRequest(text)).not.toHaveProperty('auth');
   });
 
   it('Given an older text that lacks later fields, when parsed, then those fields take their defaults', () => {

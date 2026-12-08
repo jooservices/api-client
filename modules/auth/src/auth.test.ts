@@ -107,26 +107,39 @@ describe('parseAuthConfig', () => {
 
 describe('inheritance resolution through folder chains', () => {
   it('Given a request with its own type, then it overrides every parent', () => {
-    const result = resolveInheritance(bearer('own'), [bearer('parent')]);
+    const result = resolveInheritance(bearer('own'), [{ id: 'p', config: bearer('parent') }]);
     expect(result).toEqual({ config: bearer('own'), source: { kind: 'own' } });
   });
 
   it('Given a request that inherits, then the nearest ancestor that does not inherit provides the auth', () => {
-    const chain = [INHERIT_CONFIG, undefined, bearer('folder'), bearer('collection')];
+    const chain = [
+      { id: 'f1', config: INHERIT_CONFIG },
+      { id: 'f2', config: undefined },
+      { id: 'f3', config: bearer('folder') },
+      { id: 'c', config: bearer('collection') },
+    ];
     expect(resolveInheritance(INHERIT_CONFIG, chain)).toEqual({
       config: bearer('folder'),
-      source: { kind: 'ancestor', index: 2 },
+      source: { kind: 'ancestor', index: 2, id: 'f3' },
     });
   });
 
   it('Given a collection with No Auth above a folder with Bearer, then the nearest one wins', () => {
-    const result = resolveInheritance(INHERIT_CONFIG, [NO_AUTH_CONFIG, bearer('x')]);
+    const result = resolveInheritance(INHERIT_CONFIG, [
+      { id: 'c', config: NO_AUTH_CONFIG },
+      { id: 'f', config: bearer('x') },
+    ]);
     expect(result.config).toEqual(NO_AUTH_CONFIG);
-    expect(result.source).toEqual({ kind: 'ancestor', index: 0 });
+    expect(result.source).toEqual({ kind: 'ancestor', index: 0, id: 'c' });
   });
 
   it('Given every level inherits or has no row, then nothing provides auth', () => {
-    expect(resolveInheritance(INHERIT_CONFIG, [INHERIT_CONFIG, undefined])).toEqual({
+    expect(
+      resolveInheritance(INHERIT_CONFIG, [
+        { id: 'a', config: INHERIT_CONFIG },
+        { id: 'b', config: undefined },
+      ]),
+    ).toEqual({
       config: NO_AUTH_CONFIG,
       source: { kind: 'none' },
     });
@@ -188,9 +201,9 @@ describe('authorize', () => {
         throw new TypeError('boom');
       },
     };
-    expect(() =>
-      previewHeaders(new AuthRegistry().register(broken), { type: 'apikey', fields: {} }, CONTEXT),
-    ).toThrow(TypeError);
+    expect(() => previewHeaders(new AuthRegistry().register(broken), { type: 'apikey', fields: {} }, CONTEXT)).toThrow(
+      TypeError,
+    );
   });
 
   it('Given checkFields, then an unknown field and a line break are refused', () => {
@@ -244,7 +257,7 @@ describe('AuthService', () => {
     service.set('col', 'w1', bearer('parent'));
     expect(service.resolve(INHERIT_CONFIG, ['folder', 'col'])).toEqual({
       config: bearer('parent'),
-      source: { kind: 'ancestor', index: 1 },
+      source: { kind: 'ancestor', index: 1, id: 'col' },
       providerId: 'col',
     });
   });

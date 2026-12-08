@@ -69,8 +69,10 @@ export {
   withParams,
   withPathVariables,
   withBody,
+  withAuth,
   withProtocol,
   withUrl,
+  type AuthDraft,
   type HttpRequest,
   type ProtocolType,
 } from './http-request.js';

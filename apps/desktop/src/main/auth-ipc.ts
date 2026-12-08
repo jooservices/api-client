@@ -1,12 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { INHERIT_CONFIG, previewHeaders, AuthError, type AuthConfig } from '@api-client/auth';
 import type { Router } from '@api-client/ipc';
-import {
-  authEffectiveChannel,
-  authGetChannel,
-  authSetChannel,
-  authTypesChannel,
-} from '../shared/auth-channels.js';
+import { authEffectiveChannel, authGetChannel, authSetChannel, authTypesChannel } from '../shared/auth-channels.js';
 import type { SendInputMessage } from '../shared/execution-channels.js';
 import type { AuthServices } from './composition.js';
 
@@ -46,7 +41,9 @@ export function registerAuthChannels(router: Router, auth: AuthServices): void {
     const provider = effective.providerId === undefined ? undefined : auth.describe(effective.providerId);
     return Promise.resolve({
       source: effective.source.kind,
-      ...(effective.providerId === undefined || provider === undefined ? {} : { provider: { id: effective.providerId, ...provider } }),
+      ...(effective.providerId === undefined || provider === undefined
+        ? {}
+        : { provider: { id: effective.providerId, ...provider } }),
       headers: previewHeaders(auth.registry, effective.config, contextNow()).map((header) => ({ ...header })),
     });
   });

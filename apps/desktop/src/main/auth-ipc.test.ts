@@ -29,16 +29,20 @@ async function rig(): Promise<Rig> {
   registerAuthChannels(h.router, h.services.auth);
   const id = async (request: unknown): Promise<string> =>
     ((await h.call('collections.change', request)) as unknown as { value: { id: string } }).value.id;
-  const collection = ((await h.call('collections.create', { workspaceId: h.workspaceId, name: 'Shop' })) as unknown as {
-    value: { id: string };
-  }).value.id;
+  const collection = (
+    (await h.call('collections.create', { workspaceId: h.workspaceId, name: 'Shop' })) as unknown as {
+      value: { id: string };
+    }
+  ).value.id;
   const folder = await id({ action: 'addFolder', parentId: collection, name: 'Orders' });
   const request = await id({ action: 'addRequest', parentId: folder, name: 'List' });
   return { h, collection, folder, request };
 }
 
-const value = async (r: Rig, channel: string, request: unknown): Promise<Record<string, unknown>> =>
-  (await r.h.call(channel, request)) as unknown as Record<string, unknown>;
+const value = async (r: Rig, channel: string, request: unknown): Promise<Record<string, unknown>> => {
+  const reply: unknown = await r.h.call(channel, request);
+  return reply as Record<string, unknown>;
+};
 
 describe('the authorization channels', () => {
   it('Given the dropdown is opened, then every type is listed with help and a link, and only the usable ones are available', async () => {
@@ -56,7 +60,10 @@ describe('the authorization channels', () => {
     const r = await rig();
     expect(await value(r, 'auth.get', { ownerId: r.collection })).toEqual({ config: INHERIT });
     const where = { ownerId: r.collection, workspaceId: r.h.workspaceId };
-    expect(await value(r, 'auth.set', { ...where, config: BEARER('abc') })).toEqual({ ok: true, config: BEARER('abc') });
+    expect(await value(r, 'auth.set', { ...where, config: BEARER('abc') })).toEqual({
+      ok: true,
+      config: BEARER('abc'),
+    });
     expect(await value(r, 'auth.get', { ownerId: r.collection })).toEqual({ config: BEARER('abc') });
     expect(await value(r, 'auth.set', { ...where, config: INHERIT })).toEqual({ ok: true, config: INHERIT });
     expect(await value(r, 'auth.get', { ownerId: r.collection })).toEqual({ config: INHERIT });
@@ -101,11 +108,12 @@ describe('the authorization channels', () => {
   it('Given a provider that no longer exists, then the source is still reported without a name', async () => {
     const r = await rig();
     await value(r, 'auth.set', { ownerId: 'gone', workspaceId: r.h.workspaceId, config: BEARER('x') });
-    r.h.services.auth.ancestorsOf = () => ['gone'];
-    expect(await value(r, 'auth.effective', { own: INHERIT, elementId: r.request })).toMatchObject({
-      source: 'ancestor',
-      headers: [{ name: 'Authorization', value: 'Bearer x' }],
-    });
+    const router = new Router({ isTrustedSender: () => true, onRejected: vi.fn() });
+    registerAuthChannels(router, { ...r.h.services.auth, ancestorsOf: () => ['gone'] });
+    const reply = (await router.handle('auth.effective', 'app://bundle/', { own: INHERIT, elementId: r.request })) as {
+      value: Record<string, unknown>;
+    };
+    expect(reply.value).toEqual({ source: 'ancestor', headers: [{ name: 'Authorization', value: 'Bearer x' }] });
   });
 });
 
@@ -120,10 +128,7 @@ describe('sending with authorization', () => {
     writeBodyFile: () => Promise.resolve('/tmp/x'),
   };
 
-  async function send(
-    r: Rig,
-    message: Record<string, unknown>,
-  ): Promise<SendInput> {
+  async function send(r: Rig, message: Record<string, unknown>): Promise<SendInput> {
     let seen: SendInput | undefined;
     const executor = {
       send: (input: SendInput) => {

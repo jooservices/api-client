@@ -2,12 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 import { AuthService, defaultAuthRegistry, type AuthRegistry } from '@api-client/auth';
-import {
-  AUTH_ENCRYPTED_COLUMN,
-  SqliteAuthStore,
-  authMigrations,
-  type WorkspaceKey,
-} from '@api-client/auth/adapters';
+import { AUTH_ENCRYPTED_COLUMN, SqliteAuthStore, authMigrations, type WorkspaceKey } from '@api-client/auth/adapters';
 import {
   CryptoArchiveSealer,
   CryptoKeyWrapper,
@@ -208,8 +203,7 @@ export function createCollections(env: Env): CollectionServices {
 function workspaceKey(connection: Connection): WorkspaceKey {
   return (workspaceId) => {
     const row = connection.prepare('SELECT profile_id FROM workspace WHERE id = ?').get(workspaceId) as
-      | { profile_id: string }
-      | undefined;
+      { profile_id: string } | undefined;
     const key = row === undefined ? undefined : dataKeys.get(row.profile_id);
     if (key === undefined) throw new Error('There is no open session to decrypt the authorization.');
     return key;

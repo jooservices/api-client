@@ -9,6 +9,7 @@ import { MenuButton, useI18n, type MenuItem } from '@api-client/ui';
 import { withoutReference } from '@api-client/variables';
 import { useState, type ReactNode } from 'react';
 import { CurlNoticeLine, useCurlPaste } from './curl-import.js';
+import { useRequestAuth, type AuthTarget } from '../auth/request-auth.js';
 import { RequestParts } from './request-parts.js';
 import type { PresetsApi } from './presets-api.js';
 import { MethodSelector } from './method-selector.js';
@@ -37,6 +38,8 @@ export interface RequestEditorProps {
   readonly chooseFiles?: ((multiple: boolean) => Promise<readonly string[]>) | undefined;
   /** The variables of the workspace: names without a value are flagged under the URL and can be created from there. */
   readonly variables?: VariablesNotice | undefined;
+  /** The saved request and workspace of this tab, for its Authorization tab. */
+  readonly authTarget?: AuthTarget | undefined;
 }
 
 /** What the notice of undefined variables needs. */
@@ -167,6 +170,7 @@ function Builder({
   presets,
   chooseFiles,
   variables,
+  authTarget,
   scope,
 }: RequestEditorProps & { readonly scope: Scope | undefined }): ReactNode {
   const { t } = useI18n();
@@ -176,6 +180,7 @@ function Builder({
   const edit = (change: DraftChange): void => {
     onChange(updateRequestDraft(request, change));
   };
+  const auth = useRequestAuth(request, edit, authTarget);
   const switchItems: MenuItem[] = PROTOCOLS.map(([id, label]) => ({
     label,
     onSelect: () => {
@@ -255,7 +260,7 @@ function Builder({
               />
               {t('request.persistLastResponse')}
             </label>
-            <RequestParts request={request} edit={edit} presets={presets} chooseFiles={chooseFiles} />
+            <RequestParts request={request} edit={edit} presets={presets} chooseFiles={chooseFiles} auth={auth} />
           </>
         ) : (
           <p>{t('request.protocolLater', { protocol: labelOf(request.protocol) })}</p>

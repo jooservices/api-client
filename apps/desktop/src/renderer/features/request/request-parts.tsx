@@ -6,8 +6,9 @@ import { HeadersPanel } from './headers-panel.js';
 import { KeyValueTable } from './key-value-table.js';
 import { SettingsPanel } from './settings-panel.js';
 import type { PresetsApi } from './presets-api.js';
+import { RequestAuthTab, authorizationOf, type RequestAuthState } from '../auth/request-auth.js';
 
-type Part = 'params' | 'path' | 'headers' | 'body' | 'settings';
+type Part = 'params' | 'path' | 'auth' | 'headers' | 'body' | 'settings';
 
 export interface RequestPartsProps {
   readonly request: HttpRequest;
@@ -15,6 +16,8 @@ export interface RequestPartsProps {
   readonly presets?: PresetsApi | undefined;
   /** Asks the user for files (form-data parts, binary body). */
   readonly chooseFiles?: ((multiple: boolean) => Promise<readonly string[]>) | undefined;
+  /** The authorization of the request; without it the Authorization tab is not offered. */
+  readonly auth?: RequestAuthState | undefined;
 }
 
 function Tab({
@@ -51,8 +54,10 @@ function PartContent({
   edit,
   presets,
   chooseFiles,
+  auth,
 }: RequestPartsProps & { readonly part: Part }): ReactNode {
   const { t } = useI18n();
+  if (part === 'auth' && auth !== undefined) return <RequestAuthTab state={auth} />;
   if (part === 'settings') return <SettingsPanel request={request} edit={edit} />;
   if (part === 'body') {
     return (
@@ -65,7 +70,8 @@ function PartContent({
       />
     );
   }
-  if (part === 'headers') return <HeadersPanel request={request} edit={edit} presets={presets} />;
+  if (part === 'headers')
+    return <HeadersPanel request={request} edit={edit} presets={presets} authorization={authorizationOf(auth)} />;
   if (part === 'path' && request.pathVariables.length > 0) return <PathVariables request={request} edit={edit} />;
   return (
     <KeyValueTable
@@ -91,6 +97,11 @@ export function RequestParts(props: RequestPartsProps): ReactNode {
         <Tab part="params" current={part} onChoose={setPart}>
           {hasParams ? t('request.paramsActive') : t('request.params')}
         </Tab>
+        {props.auth === undefined ? null : (
+          <Tab part="auth" current={part} onChoose={setPart}>
+            {t('auth.title')}
+          </Tab>
+        )}
         <Tab part="headers" current={part} onChoose={setPart}>
           {headers > 0 ? t('request.headersCount', { count: formatNumber(headers) }) : t('headers.title')}
         </Tab>

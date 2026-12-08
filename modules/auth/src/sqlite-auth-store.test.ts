@@ -13,9 +13,7 @@ async function setup(): Promise<{
   readonly store: SqliteAuthStore;
 }> {
   const db = await createTestDatabase([...profileMigrations, ...workspaceMigrations, ...authMigrations]);
-  db.connection
-    .prepare("INSERT INTO profile (id, name, is_temporary, created_at) VALUES ('p1', 'x', 0, ?)")
-    .run(AT);
+  db.connection.prepare("INSERT INTO profile (id, name, is_temporary, created_at) VALUES ('p1', 'x', 0, ?)").run(AT);
   db.connection
     .prepare("INSERT INTO workspace VALUES ('w1', 'p1', 'W', '', 'blank', 0, '[]', NULL, NULL, ?, ?)")
     .run(AT, AT);
@@ -60,9 +58,7 @@ describe('stored authorization', () => {
 
   it('Given the guest rows query, then it selects the rows of the workspaces of the profile only', async () => {
     const { db, store } = await setup();
-    db.connection
-      .prepare("INSERT INTO profile (id, name, is_temporary, created_at) VALUES ('p2', 'y', 0, ?)")
-      .run(AT);
+    db.connection.prepare("INSERT INTO profile (id, name, is_temporary, created_at) VALUES ('p2', 'y', 0, ?)").run(AT);
     db.connection
       .prepare("INSERT INTO workspace VALUES ('w2', 'p2', 'V', '', 'blank', 0, '[]', NULL, NULL, ?, ?)")
       .run(AT, AT);

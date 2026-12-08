@@ -24,17 +24,24 @@ export interface HeadersPanelProps {
   readonly edit: (change: DraftChange) => void;
   /** Presets of the profile; without it the Presets menu is not offered. */
   readonly presets?: PresetsApi | undefined;
+  /** The Authorization header the authorization generates, shown in the hidden headers. */
+  readonly authorization?: string | undefined;
 }
 
 /** Lines that say which header wins when the user wrote one that the client also generates. */
-function overrides(request: HttpRequest): string[] {
-  return resolveHeaders(request, { url: urlToSend(request), token: CALCULATED, body: bodyHeaderInfo(request.body) })
+function overrides(request: HttpRequest, authorization: string | undefined): string[] {
+  return resolveHeaders(request, {
+    url: urlToSend(request),
+    token: CALCULATED,
+    body: bodyHeaderInfo(request.body),
+    ...(authorization === undefined ? {} : { authorization }),
+  })
     .entries.filter((entry) => entry.status === 'overridden')
     .map((entry) => `${entry.name}: your value wins over the generated one`);
 }
 
 /** The Headers tab: the table with suggestions, the hidden headers, the override notes and the presets menu. */
-export function HeadersPanel({ request, edit, presets }: HeadersPanelProps): ReactNode {
+export function HeadersPanel({ request, edit, presets, authorization }: HeadersPanelProps): ReactNode {
   const { t } = useI18n();
   const [hidden, setHidden] = useState(false);
   const [managing, setManaging] = useState(false);
@@ -43,7 +50,7 @@ export function HeadersPanel({ request, edit, presets }: HeadersPanelProps): Rea
     void presets?.list().then(setSaved);
   }, [presets]);
   useEffect(reload, [reload]);
-  const notes = overrides(request);
+  const notes = overrides(request, authorization);
   return (
     <div>
       {presets === undefined ? null : (
@@ -95,6 +102,7 @@ export function HeadersPanel({ request, edit, presets }: HeadersPanelProps): Rea
       {hidden ? (
         <HiddenHeaders
           request={request}
+          authorization={authorization}
           onToggle={(name, disabled) => {
             edit({ kind: 'generatedHeader', name, disabled });
           }}

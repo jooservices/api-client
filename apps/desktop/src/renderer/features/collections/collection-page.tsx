@@ -101,6 +101,10 @@ export interface CollectionPageProps {
   readonly onAddRequest: () => void;
   /** The Variables tab of a collection; without it the tab says so. */
   readonly variables?: ReactNode;
+  /** The Authorization tab; without it the tab says so. */
+  readonly authorization?: ReactNode;
+  /** The tab shown first; "Edit in parent" opens the Authorization tab. */
+  readonly initialTab?: string;
 }
 
 /** The page of a collection or a folder: its tabs; tabs of later features show an empty state until then. */
@@ -111,10 +115,12 @@ export function CollectionPage({
   onStatus,
   onAddRequest,
   variables,
+  authorization,
+  initialTab,
 }: CollectionPageProps): ReactNode {
   const { t } = useI18n();
   const tabs = overview.node.kind === 'collection' ? COLLECTION_TABS : FOLDER_TABS;
-  const [chosen, setChosen] = useState<string>('Overview');
+  const [chosen, setChosen] = useState<string>(initialTab ?? 'Overview');
   const active = chosen;
   return (
     <section
@@ -152,6 +158,8 @@ export function CollectionPage({
           />
         ) : active === 'Variables' && variables !== undefined ? (
           variables
+        ) : active === 'Authorization' && authorization !== undefined ? (
+          authorization
         ) : (
           <p>{LATER[active]}</p>
         )}

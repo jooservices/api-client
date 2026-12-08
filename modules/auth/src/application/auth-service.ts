@@ -1,4 +1,11 @@
-import { INHERIT, INHERIT_CONFIG, parseAuthConfig, resolveInheritance, type AuthConfig, type AuthSource } from '../domain/index.js';
+import {
+  INHERIT,
+  INHERIT_CONFIG,
+  parseAuthConfig,
+  resolveInheritance,
+  type AuthConfig,
+  type AuthSource,
+} from '../domain/index.js';
 import type { AuthStore } from './ports.js';
 import type { AuthRegistry } from './registry.js';
 
@@ -41,11 +48,9 @@ export class AuthService {
   public resolve(own: AuthConfig, ancestorIds: readonly string[]): ResolvedAuth {
     const effective = resolveInheritance(
       own,
-      ancestorIds.map((id) => this.store.find(id)),
+      ancestorIds.map((id) => ({ id, config: this.store.find(id) })),
     );
     const { source } = effective;
-    return source.kind === 'ancestor'
-      ? { ...effective, providerId: ancestorIds[source.index] as string }
-      : effective;
+    return source.kind === 'ancestor' ? { ...effective, providerId: source.id } : effective;
   }
 }

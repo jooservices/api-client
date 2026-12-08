@@ -4,6 +4,8 @@ import { defineConfig } from 'electron-vite';
 
 // Workspace packages are TypeScript sources: they are bundled; only native modules stay external.
 const bundled = [
+  '@api-client/auth',
+  '@api-client/auth/adapters',
   '@api-client/i18n',
   '@api-client/ipc',
   '@api-client/storage',

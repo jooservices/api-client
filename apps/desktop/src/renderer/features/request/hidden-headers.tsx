@@ -11,6 +11,8 @@ import type { ReactNode } from 'react';
 
 export interface HiddenHeadersProps {
   readonly request: HttpRequest;
+  /** The Authorization header value the authorization generates; the row shows it with origin Authorization. */
+  readonly authorization?: string | undefined;
   readonly onToggle: (name: string, disabled: boolean) => void;
 }
 
@@ -18,12 +20,13 @@ export interface HiddenHeadersProps {
  * The headers the client generates, with who sets each one (shown when hovering the origin), a switch to leave one out,
  * and a mark when a header written by the user wins over the generated one.
  */
-export function HiddenHeaders({ request, onToggle }: HiddenHeadersProps): ReactNode {
+export function HiddenHeaders({ request, authorization, onToggle }: HiddenHeadersProps): ReactNode {
   const { t } = useI18n();
   const generated = resolveHeaders(request, {
     url: urlToSend(request),
     token: CALCULATED,
     body: bodyHeaderInfo(request.body),
+    ...(authorization === undefined ? {} : { authorization }),
   }).entries.filter((entry) => entry.origin !== 'user');
   return (
     <table aria-label={t('headers.hidden')}>

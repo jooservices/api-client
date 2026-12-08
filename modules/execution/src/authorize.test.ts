@@ -33,7 +33,9 @@ describe('the authorize stage', () => {
   });
 
   it('Given an authorization, then its headers are added and the authorization leaves the context', () => {
-    const context = authorizeStage(bearer).run(snapshotOf(input({ auth: AUTH, headers: [{ name: 'X-A', value: '1' }] })));
+    const context = authorizeStage(bearer).run(
+      snapshotOf(input({ auth: AUTH, headers: [{ name: 'X-A', value: '1' }] })),
+    );
     expect(context.headers).toEqual([
       { name: 'X-A', value: '1' },
       { name: 'Authorization', value: 'Bearer t-1' },

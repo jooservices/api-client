@@ -182,7 +182,10 @@ describe('executor worker', () => {
     const { port: parent, deliver, posted } = port();
     startWorker(parent, mkdtempSync(join(tmpdir(), 'apic-worker-')));
     const base = { method: 'GET', url, headers: [] };
-    deliver({ type: 'send', input: { ...base, requestId: 'ok', auth: { type: 'bearer', fields: { token: 'tok-9' } } } });
+    deliver({
+      type: 'send',
+      input: { ...base, requestId: 'ok', auth: { type: 'bearer', fields: { token: 'tok-9' } } },
+    });
     await vi.waitFor(() => {
       expect(posted.some((m) => m.type === 'result' && m.result.requestId === 'ok')).toBe(true);
     });

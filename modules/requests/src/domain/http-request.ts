@@ -20,6 +20,15 @@ export class ProtocolLockedError extends Error {
   }
 }
 
+/**
+ * The authorization of a request that is not saved yet: a type and its fields. A saved request keeps its own in the
+ * authorization store, never in its content, so a secret is not written into the request text.
+ */
+export interface AuthDraft {
+  readonly type: string;
+  readonly fields: Readonly<Record<string, string>>;
+}
+
 export interface HttpRequest {
   readonly protocol: ProtocolType;
   readonly name: string;
@@ -42,6 +51,8 @@ export interface HttpRequest {
   readonly body: Body;
   /** After the first save the protocol is fixed. */
   readonly saved: boolean;
+  /** The Authorization tab of a request that is not saved; absent means "inherit auth from parent". */
+  readonly auth?: AuthDraft;
 }
 
 /** A new unsaved request: "Untitled Request", GET and an empty URL. */
@@ -100,6 +111,10 @@ export function withBody(request: HttpRequest, body: Body): HttpRequest {
 
 export function withPathVariables(request: HttpRequest, pathVariables: readonly PathVariable[]): HttpRequest {
   return { ...request, pathVariables };
+}
+
+export function withAuth(request: HttpRequest, auth: AuthDraft): HttpRequest {
+  return { ...request, auth };
 }
 
 export function withName(request: HttpRequest, name: string): HttpRequest {

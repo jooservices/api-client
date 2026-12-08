@@ -61,6 +61,19 @@ export const unavailableExecution: ExecutionApi = {
   onProgress: () => () => undefined,
 };
 
+/**
+ * The authorization a send carries from the window: "No Auth" when the person switched the generated Authorization
+ * header off, the draft of a request that is not saved, and nothing for a saved request, whose stored authorization
+ * (and the one of its parents) the main process reads.
+ */
+function authOf(
+  request: HttpRequest,
+  elementId: string | undefined,
+): { readonly auth?: { readonly type: string; readonly fields: Readonly<Record<string, string>> } } {
+  if (request.disabledGenerated.includes('authorization')) return { auth: { type: 'none', fields: {} } };
+  return elementId === undefined && request.auth !== undefined ? { auth: request.auth } : {};
+}
+
 /** The run of each tab: several tabs can have a request in flight at the same time. */
 export function useExecutions(
   execution?: ExecutionApi,
@@ -127,6 +140,7 @@ export function useExecutions(
         ...(workspaceId === undefined ? {} : { workspaceId }),
         ...(elementId === undefined ? {} : { elementId }),
         ...(environmentId === undefined ? {} : { environmentId }),
+        ...authOf(request, elementId),
         protectionKey: confirmation.protectionKey,
         ...(confirmation.confirmed ? { protectionConfirmed: true } : {}),
       })

@@ -14,7 +14,11 @@ export function authorize(registry: AuthRegistry, config: AuthConfig, context: A
 }
 
 /** What the hidden headers view shows for a configuration; a configuration that cannot be sent shows nothing. */
-export function previewHeaders(registry: AuthRegistry, config: AuthConfig, context: AuthContext): readonly AuthHeader[] {
+export function previewHeaders(
+  registry: AuthRegistry,
+  config: AuthConfig,
+  context: AuthContext,
+): readonly AuthHeader[] {
   try {
     return authorize(registry, config, context);
   } catch (error) {

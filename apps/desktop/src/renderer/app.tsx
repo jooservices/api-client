@@ -16,6 +16,7 @@ import { createSearchApi } from './features/search/api.js';
 import { createConsoleApi } from './features/console/api.js';
 import { createExamplesApi } from './features/examples/api.js';
 import { createHistoryApi } from './features/history/api.js';
+import { createAuthApi } from './features/auth/api.js';
 import { createPresetsApi } from './features/request/presets-api.js';
 import { createEnvironmentsApi } from './features/environments/api.js';
 import { createVariablesApi } from './features/variables/api.js';
@@ -48,6 +49,7 @@ export function App({
   const workspaces = useMemo(() => createWorkspacesApi(bridge.invoke), [bridge]);
   const execution = useMemo(() => createExecutionApi(bridge), [bridge]);
   const presets = useMemo(() => createPresetsApi(bridge.invoke), [bridge]);
+  const auth = useMemo(() => createAuthApi(bridge.invoke), [bridge]);
   const variables = useMemo(() => createVariablesApi(bridge.invoke), [bridge]);
   const appSettings = useMemo(() => createAppSettingsApi(bridge.invoke), [bridge]);
   const environments = useMemo(() => createEnvironmentsApi(bridge.invoke), [bridge]);
@@ -89,6 +91,7 @@ export function App({
         execution={execution}
         engine={engine}
         presets={presets}
+        auth={auth}
         variables={variables}
         appSettings={appSettings}
         environments={environments}
