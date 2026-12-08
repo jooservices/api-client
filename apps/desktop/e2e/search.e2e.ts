@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { guest, newCollection, saveInto } from './collections-helpers.js';
 import { expectNoSeriousViolations } from './axe.js';
 import { change, rows } from './database.js';
-import { exit, killAll, urlBox } from './launch.js';
+import { exit, fieldText, killAll, urlBox } from './launch.js';
 
 test.afterEach(killAll);
 
@@ -42,7 +42,7 @@ test('Given saved elements, when Ctrl or Cmd and K is pressed, then the results 
   await expect(page.getByRole('option', { selected: true })).toContainText('List orders');
   await box.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Search' })).toBeHidden();
-  await expect(urlBox(page)).toHaveValue('https://staging.example.test/orders');
+  await expect.poll(() => fieldText(urlBox(page))).toBe('https://staging.example.test/orders');
   await exit(app);
 });
 
