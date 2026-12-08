@@ -6,6 +6,7 @@
   "description": "API Client desktop application",
   "main": "out/main/index.js",
   "dependencies": {
+    "@api-client/auth": "workspace:*",
     "@api-client/execution": "workspace:*",
     "@api-client/i18n": "workspace:*",
     "@api-client/interop": "workspace:*",

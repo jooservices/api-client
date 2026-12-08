@@ -172,6 +172,34 @@ describe('executor worker', () => {
     expect(posted.filter((message) => message.type === 'event').length).toBeGreaterThan(1);
   });
 
+  it('Given a send with Bearer authorization, then the server receives the header, and a configuration that cannot be sent fails as invalid', async () => {
+    server = createServer((request, response) => {
+      response.end(String(request.headers.authorization));
+    });
+    const listening = server;
+    await new Promise<void>((resolve) => listening.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${String((listening.address() as AddressInfo).port)}/`;
+    const { port: parent, deliver, posted } = port();
+    startWorker(parent, mkdtempSync(join(tmpdir(), 'apic-worker-')));
+    const base = { method: 'GET', url, headers: [] };
+    deliver({
+      type: 'send',
+      input: { ...base, requestId: 'ok', auth: { type: 'bearer', fields: { token: 'tok-9' } } },
+    });
+    await vi.waitFor(() => {
+      expect(posted.some((m) => m.type === 'result' && m.result.requestId === 'ok')).toBe(true);
+    });
+    const done = posted.find((m) => m.type === 'result' && m.result.requestId === 'ok');
+    const file = done?.type === 'result' ? (done.result.response?.bodyFile ?? '') : '';
+    expect(readFileSync(file, 'utf8')).toBe('Bearer tok-9');
+    deliver({ type: 'send', input: { ...base, requestId: 'bad', auth: { type: 'bearer', fields: { nope: 'x' } } } });
+    await vi.waitFor(() => {
+      expect(posted.some((m) => m.type === 'result' && m.result.requestId === 'bad')).toBe(true);
+    });
+    const failed = posted.find((m) => m.type === 'result' && m.result.requestId === 'bad');
+    expect(failed).toMatchObject({ result: { outcome: 'failed', error: { kind: 'invalid' } } });
+  });
+
   it('Given a request in flight, when a cancel message arrives, then the result is cancelled', async () => {
     const url = await slowServer();
     const { port: parent, deliver, posted } = port();

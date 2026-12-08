@@ -1,4 +1,4 @@
-import { parseSavedRequest, serializeRequest, withName, type HttpRequest } from '@api-client/requests';
+import { parseSavedRequest, serializeRequest, withName, type AuthDraft, type HttpRequest } from '@api-client/requests';
 import { useI18n } from '@api-client/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { NodeView } from '../features/collections/api.js';
@@ -19,6 +19,8 @@ export interface SaveSupport {
   readonly createContainer: (parentId: string | undefined, name: string) => Promise<string | undefined>;
   /** Stores the documentation text of a request. */
   readonly onDescription: (id: string, text: string) => Promise<void>;
+  /** Stores the authorization a new request was given before it was saved; without it none is stored. */
+  readonly saveAuth?: (id: string, auth: AuthDraft) => Promise<void>;
 }
 
 interface Details {
@@ -137,6 +139,9 @@ async function create(context: Context, asking: Asking, choice: Choice): Promise
     return false;
   }
   context.notice('');
+  if (request.auth !== undefined && request.auth.type !== 'inherit') {
+    await context.support.saveAuth?.(result.value.id, request.auth);
+  }
   context.loadDraft(tab.id, { ...request, saved: true });
   context.apply((s) =>
     store.bindElement(s, tab.id, { elementId: result.value.id, title: request.name, method: request.method }),

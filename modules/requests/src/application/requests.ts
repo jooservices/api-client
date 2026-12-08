@@ -3,6 +3,7 @@ import {
   resetSetting,
   withSetting,
   withBody,
+  withAuth,
   withEncoding,
   withVerifyTls,
   withGeneratedHeader,
@@ -14,6 +15,7 @@ import {
   withPathVariables,
   withProtocol,
   withUrl,
+  type AuthDraft,
   type Body,
   type HttpRequest,
   type Param,
@@ -43,6 +45,7 @@ export type DraftChange =
   | { readonly kind: 'headers'; readonly headers: readonly Param[] }
   | { readonly kind: 'generatedHeader'; readonly name: string; readonly disabled: boolean }
   | { readonly kind: 'body'; readonly body: Body }
+  | { readonly kind: 'auth'; readonly auth: AuthDraft }
   | { readonly kind: 'method'; readonly method: string }
   | { readonly kind: 'name'; readonly name: string }
   | { readonly kind: 'encoding'; readonly encodeUrlAutomatically: boolean }
@@ -63,7 +66,7 @@ export function settingChange<N extends SettingName>(name: N, value: SettingValu
 
 type ContentChange = Extract<
   DraftChange,
-  { kind: 'url' | 'params' | 'pathVariables' | 'headers' | 'generatedHeader' | 'body' }
+  { kind: 'url' | 'params' | 'pathVariables' | 'headers' | 'generatedHeader' | 'body' | 'auth' }
 >;
 
 /** The edits of what the request sends: address, parameters, headers and body. */
@@ -81,6 +84,8 @@ function updateContent(request: HttpRequest, change: ContentChange): HttpRequest
       return withGeneratedHeader(request, change.name, change.disabled);
     case 'body':
       return withBody(request, change.body);
+    case 'auth':
+      return withAuth(request, change.auth);
   }
 }
 
@@ -93,6 +98,7 @@ const CONTENT_KINDS: ReadonlySet<string> = new Set([
   'headers',
   'generatedHeader',
   'body',
+  'auth',
 ]);
 
 const isContent = (change: DraftChange): change is ContentChange => CONTENT_KINDS.has(change.kind);

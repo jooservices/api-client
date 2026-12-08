@@ -567,6 +567,7 @@ function TabPanel({
           onCancel={onCancel}
           presets={presets}
           chooseFiles={chooseFiles}
+          authTarget={{ elementId: tab.elementId, workspaceId }}
           variables={
             variables === undefined
               ? undefined

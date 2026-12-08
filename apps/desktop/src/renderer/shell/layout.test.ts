@@ -19,6 +19,14 @@ function state(): { tabs: store.TabState; drafts: Record<string, ReturnType<type
 }
 
 describe('layout of the window', () => {
+  it('Given an unsaved edit with an authorization draft, when the layout is made, then the secret is not part of it', () => {
+    const { tabs, drafts } = state();
+    const secret = { ...draft, auth: { type: 'bearer', fields: { token: 'top-secret' } } };
+    const layout = layoutOf(tabs, { ...drafts, 'tab-3': secret }, 'w1', true);
+    expect(serializeLayout(layout, 'w1')).not.toContain('top-secret');
+    expect(layout.tabs[2]?.request).toMatchObject({ name: 'Edited' });
+  });
+
   it('Given the tabs with unsaved edits, when kept with their drafts, then every tab is listed with its edit and the active one is marked', () => {
     const { tabs, drafts } = state();
     const layout = layoutOf(tabs, drafts, 'w1', true);
@@ -28,7 +36,7 @@ describe('layout of the window', () => {
       ['Create', 'e2', true],
       ['Untitled Request', undefined, true],
     ]);
-    expect(layout.tabs[2]?.request).toBe(draft);
+    expect(layout.tabs[2]?.request).toEqual(draft);
   });
 
   it('Given the unsaved edits are not kept, when the layout is made, then edited tabs of an element stay clean and edited new tabs are dropped', () => {

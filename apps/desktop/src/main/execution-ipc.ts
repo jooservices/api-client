@@ -58,6 +58,11 @@ export type ProtectionResolver = (message: SendInputMessage) => Protection | und
 
 const NOT_PROTECTED: ProtectionResolver = () => undefined;
 
+/** Puts the authorization a send will use into the message: its own, or the one inherited from a parent. */
+export type AuthResolver = (message: SendInputMessage) => SendInputMessage;
+
+const NO_AUTH: AuthResolver = (message) => message;
+
 const NO_VARIABLES: MessageResolver = (message) => ({ value: message, report: { undefinedNames: [], cycles: [] } });
 
 /** Registers send, cancel and save-body behind the router; bodies stay in the temp folder until they are saved. */
@@ -69,9 +74,10 @@ export function registerExecution(
   observe: InputSendObserver,
   resolveVariables: MessageResolver = NO_VARIABLES,
   protect: ProtectionResolver = NOT_PROTECTED,
+  authorize: AuthResolver = NO_AUTH,
 ): void {
   router.register(executionSendChannel, async (message) => {
-    const { value: resolved, report } = resolveVariables(message);
+    const { value: resolved, report } = resolveVariables(authorize(message));
     const prepared = await tryPrepareSend(resolved, host);
     if ('failure' in prepared) {
       const failed = { kind: 'invalid' as const, message: prepared.failure };

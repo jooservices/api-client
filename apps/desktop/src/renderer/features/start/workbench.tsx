@@ -14,6 +14,11 @@ import type { SearchApi } from '../search/api.js';
 import type { SearchSupport } from '../../shell/use-search.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
 import type { PresetsApi } from '../request/presets-api.js';
+import type { AuthApi } from '../auth/api.js';
+import { AuthProvider } from '../auth/context.js';
+import type { AuthDraft } from '@api-client/requests';
+import { NodeAuth } from '../auth/node-auth.js';
+import { useParentFocus, type ParentFocus } from '../auth/use-parent-focus.js';
 import type { EnvironmentsApi } from '../environments/api.js';
 import { CollectionVariables } from '../environments/collection-variables.js';
 import type { VariablesApi } from '../variables/api.js';
@@ -68,14 +73,37 @@ function SessionBanner({
   );
 }
 
+/** Stores the authorization a new request was given before it was saved; there is no workspace to store it in yet. */
+function saveAuthOf(
+  auth: AuthApi,
+  workspaceId: string | undefined,
+): { readonly saveAuth?: (id: string, config: AuthDraft) => Promise<void> } {
+  if (workspaceId === undefined) return {};
+  return {
+    saveAuth: async (id, config) => {
+      await auth.set(id, workspaceId, config);
+    },
+  };
+}
+
 /** The page of the selected collection or folder, shown below the open tab. */
-function collectionPage(tree: CollectionsState, actions: CollectionsActions, environments: EnvironmentsApi): ReactNode {
+function collectionPage(
+  tree: CollectionsState,
+  actions: CollectionsActions,
+  environments: EnvironmentsApi,
+  focus: ParentFocus | undefined,
+): ReactNode {
   const page = tree.overview;
   if (page === undefined || page.node.kind === 'request') return null;
+  const opened = focus?.id === page.node.id ? focus : undefined;
   return (
     <CollectionPage
-      key={page.node.id}
+      key={`${page.node.id}:${String(opened?.token ?? 0)}`}
       overview={page}
+      {...(opened === undefined ? {} : { initialTab: 'Authorization' })}
+      authorization={
+        <NodeAuth ownerId={page.node.id} workspaceId={page.node.workspaceId} isFolder={page.node.kind === 'folder'} />
+      }
       onDescription={(description) => {
         void actions.setDescription(page.node.id, description);
       }}
@@ -169,6 +197,7 @@ export function Workbench({
   execution,
   engine,
   presets,
+  auth,
   variables,
   environments,
   collections,
@@ -198,6 +227,8 @@ export function Workbench({
   readonly execution: ExecutionApi;
   readonly engine: Engine;
   readonly presets: PresetsApi;
+  /** The authorization of requests, folders and collections. */
+  readonly auth: AuthApi;
   /** The variables of the open workspace; without it undefined variables are not flagged. */
   readonly variables?: VariablesApi | undefined;
   /** The environments and the variable tables of the open workspace; without it they are not offered. */
@@ -231,6 +262,7 @@ export function Workbench({
   }, [refreshShortcuts, onSettingsChanged]);
   const appSettingsWindow = useSettingsWindow(appSettings, locked, settingsChanged);
   const [tree, actions] = useCollections(collections, workspaceId, `${String(profile?.id)}:${String(changes)}`);
+  const parent = useParentFocus(tree.selectedId, actions.select);
   const saveLayout = useCallback(
     (layout: string): void => {
       void session.saveLayout(layout);
@@ -247,7 +279,7 @@ export function Workbench({
   }, []);
   const account = useAccount({ signedIn, snapshot, session, send, workspaceId, lock, openSettings });
   return (
-    <>
+    <AuthProvider value={{ api: auth, openParent: parent.open }}>
       <SaveOverlay state={state} send={send} profiles={profiles} session={session} />
       <div hidden={isSaving(state)}>
         <MainWindow
@@ -285,6 +317,7 @@ export function Workbench({
             onSaved: actions.reveal,
             createContainer: actions.createContainer,
             onDescription: actions.setDescription,
+            ...saveAuthOf(auth, workspaceId),
           }}
           initialLayout={remembered}
           onLayoutChange={rememberTabs}
@@ -307,7 +340,7 @@ export function Workbench({
               curlOf={(node) => curlOfSaved(saved, node.id)}
             />
           )}
-          collectionPage={collectionPage(tree, actions, environments)}
+          collectionPage={collectionPage(tree, actions, environments, parent.focus)}
           onCreateCollection={() => {
             void actions.createCollection();
           }}
@@ -347,6 +380,6 @@ export function Workbench({
           }}
         />
       ) : null}
-    </>
+    </AuthProvider>
   );
 }

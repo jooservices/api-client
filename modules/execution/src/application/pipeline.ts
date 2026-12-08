@@ -1,6 +1,7 @@
 import {
   ExecutionError,
   protectionDecision,
+  type AuthInput,
   type ExecutionContext,
   type Header,
   type HttpOptions,
@@ -11,6 +12,7 @@ export const STAGE_ORDER = [
   'snapshot',
   'scope',
   'value',
+  'authorize',
   'protection',
   'policy',
   'execute',
@@ -32,10 +34,12 @@ export interface SendInput {
   readonly http?: Partial<HttpOptions>;
   /** Present when the request is sent in a protected environment. */
   readonly protection?: Protection;
+  /** The authorization of the send (own or inherited), with its variables already resolved. */
+  readonly auth?: AuthInput;
 }
 
 export interface PrepareStage {
-  readonly name: 'scope' | 'value' | 'protection' | 'policy';
+  readonly name: 'scope' | 'value' | 'authorize' | 'protection' | 'policy';
   run(context: ExecutionContext): ExecutionContext;
 }
 
@@ -55,12 +59,41 @@ export function snapshotOf(input: SendInput): ExecutionContext {
     ...(input.verifyTls === undefined ? {} : { verifyTls: input.verifyTls }),
     ...(input.http === undefined ? {} : { http: input.http }),
     ...(input.protection === undefined ? {} : { protection: input.protection }),
+    ...(input.auth === undefined ? {} : { auth: input.auth }),
   };
 }
 
 /** Scope and value resolution are identities until variables exist (P03); they keep their place in the order. */
 export const scopeStage: PrepareStage = { name: 'scope', run: (context) => context };
 export const valueStage: PrepareStage = { name: 'value', run: (context) => context };
+
+/** Turns an authorization into the headers it adds; it throws when the configuration cannot be sent. */
+export type Authorizer = (auth: AuthInput) => readonly Header[];
+
+/**
+ * Authorization: the headers of the authorization are added after the values are in. A header the user wrote with
+ * the same name wins (it replaces the generated one, as the hidden headers view shows). The authorization is removed
+ * from the context, so that a secret reaches neither an adapter nor an event; a configuration that cannot be sent
+ * stops the send like any invalid request.
+ */
+export function authorizeStage(authorizer: Authorizer): PrepareStage {
+  return {
+    name: 'authorize',
+    run: (context) => {
+      const { auth, ...rest } = context;
+      if (auth === undefined) return context;
+      let added: readonly Header[];
+      try {
+        added = authorizer(auth);
+      } catch (error) {
+        throw new ExecutionError('invalid', error instanceof Error ? error.message : String(error));
+      }
+      const written = new Set(context.headers.map((header) => header.name.toLowerCase()));
+      const fresh = added.filter((header) => !written.has(header.name.toLowerCase()));
+      return { ...rest, headers: [...context.headers, ...fresh] };
+    },
+  };
+}
 
 /**
  * Production protection: a write in a protected environment is only sent when the person confirmed it. A script

@@ -35,6 +35,9 @@ export function fake(initial: SessionSnapshot, options: FakeOptions = {}): Fake 
     'session.get': initial,
     'request.methods.list': { methods: [] },
     'request.methods.remember': { methods: [] },
+    'auth.types': { types: [] },
+    'auth.get': { config: { type: 'inherit', fields: {} } },
+    'auth.effective': { source: 'none', headers: [] },
   };
   const invoke: Invoke = (channel, request) => {
     calls.push(channel);

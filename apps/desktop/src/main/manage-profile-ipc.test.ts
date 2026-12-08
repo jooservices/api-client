@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Router } from '@api-client/ipc';
+import { authMigrations } from '@api-client/auth/adapters';
 import { networkMigrations } from '@api-client/network/adapters';
 import { settingsMigrations } from '@api-client/settings/adapters';
 import {
@@ -42,6 +43,7 @@ async function harness(): Promise<Harness> {
     ...requestMigrations,
     ...workspaceMigrations,
     ...networkMigrations,
+    ...authMigrations,
     ...settingsMigrations,
   ]);
   let n = 0;

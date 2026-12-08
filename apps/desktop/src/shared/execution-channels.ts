@@ -1,5 +1,6 @@
 import { defineChannel } from '@api-client/ipc';
 import { z } from 'zod';
+import { authConfigSchema } from './auth-channels.js';
 import { bodySchema } from './body-schema.js';
 
 const header = z.object({ name: z.string(), value: z.string() });
@@ -46,6 +47,8 @@ const sendInput = z.object({
   protectionKey: z.string().optional(),
   /** The request is labelled "writes data", whatever its method says. */
   writesData: z.boolean().optional(),
+  /** The authorization of the request itself (it may inherit); the main process resolves what the send uses. */
+  auth: authConfigSchema.optional(),
 });
 
 const network = z.object({

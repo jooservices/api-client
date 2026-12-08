@@ -32,6 +32,7 @@ import {
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { appearance } from './appearance.js';
+import { createAuthResolver, registerAuthChannels } from './auth-ipc.js';
 import { registerNetworkChannels } from './network-ipc.js';
 import { registerEnvironmentChannels } from './environments-ipc.js';
 import { createMessageResolver, registerVariableChannels } from './variables-ipc.js';
@@ -146,7 +147,9 @@ export function registerIpc(
     },
     createMessageResolver(collections.variableServices),
     createProtectionResolver(protection),
+    createAuthResolver(collections.auth),
   );
+  registerAuthChannels(router, collections.auth);
   registerProtectionChannels(router, protection);
   registerVariableChannels(router, collections.variableServices);
   registerEnvironmentChannels(router, collections.variableServices);

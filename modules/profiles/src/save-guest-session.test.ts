@@ -1,4 +1,5 @@
 import { decryptField, encryptField, generateDataKey, type KdfParams } from '@api-client/crypto';
+import { AUTH_ENCRYPTED_COLUMN, SqliteAuthStore, authMigrations } from '@api-client/auth/adapters';
 import { networkMigrations } from '@api-client/network/adapters';
 import { settingsMigrations } from '@api-client/settings/adapters';
 import { requestMigrations } from '@api-client/requests/adapters';
@@ -35,6 +36,7 @@ const MIGRATIONS = [
   ...requestMigrations,
   ...workspaceMigrations,
   ...networkMigrations,
+  ...authMigrations,
   ...settingsMigrations,
 ];
 const NOW = new Date('2026-11-29T09:00:00Z');
@@ -254,6 +256,25 @@ describe('saving a guest session into a new profile', () => {
     expect(count(r.db, 'SELECT count(*) AS n FROM profile WHERE is_temporary = 0')).toBe(0);
     expect(count(r.db, `SELECT count(*) AS n FROM workspace WHERE profile_id = '${guest}'`)).toBe(1);
     expect(r.keys.has(guest)).toBe(true);
+    r.db.dispose();
+  });
+
+  it('Given authorization stored with the guest key, when the guest creates a profile, then it is encrypted with the key of the profile and reads back', async () => {
+    const r = await rig({ encrypted: [AUTH_ENCRYPTED_COLUMN] });
+    const guest = r.session.startGuest().profile?.id ?? '';
+    seedGuest(r.db, guest);
+    const keyOf = (workspaceId: string): Uint8Array => {
+      const row = r.db.connection.prepare('SELECT profile_id AS id FROM workspace WHERE id = ?').get(workspaceId) as {
+        id: string;
+      };
+      return r.keys.get(row.id) as Uint8Array;
+    };
+    const store = new SqliteAuthStore(r.db.connection, keyOf);
+    store.save('g-api-Work', 'ws-Work', { type: 'bearer', fields: { token: 'tok-guest' } });
+    const before = r.db.connection.prepare("SELECT fields FROM auth_config WHERE id = 'g-api-Work'").get();
+    expect((await r.session.saveIntoNewProfile(FORM)).ok).toBe(true);
+    expect(store.find('g-api-Work')).toEqual({ type: 'bearer', fields: { token: 'tok-guest' } });
+    expect(r.db.connection.prepare("SELECT fields FROM auth_config WHERE id = 'g-api-Work'").get()).not.toEqual(before);
     r.db.dispose();
   });
 

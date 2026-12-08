@@ -18,7 +18,7 @@ function bodyHeaders(serialized: SerializedBody | undefined, generated: SendInpu
  * main process) and the headers that the body sets are added.
  */
 export async function prepareSend(message: SendInputMessage, io: BodyIo): Promise<SendInput> {
-  const { body, generated, headers, http, timeoutMs, verifyTls } = message;
+  const { auth, body, generated, headers, http, timeoutMs, verifyTls } = message;
   const serialized = body === undefined ? undefined : await serializeBody(body, io);
   return {
     requestId: message.requestId,
@@ -28,6 +28,7 @@ export async function prepareSend(message: SendInputMessage, io: BodyIo): Promis
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
     ...(verifyTls === undefined ? {} : { verifyTls }),
     ...(http === undefined ? {} : { http }),
+    ...(auth === undefined ? {} : { auth }),
     ...(serialized === undefined ? {} : { body: serialized.bytes }),
   };
 }

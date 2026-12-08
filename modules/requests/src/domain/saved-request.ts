@@ -1,11 +1,12 @@
-import { newHttpRequest, type HttpRequest } from './http-request.js';
+import { newHttpRequest, withoutAuth, type HttpRequest } from './http-request.js';
 
 /** The version of the saved form; a later version reads older ones. */
 export const SAVED_REQUEST_VERSION = 1;
 
 /** The text a saved request is stored as: a versioned document, so that the form can change later. */
 export function serializeRequest(request: HttpRequest): string {
-  return JSON.stringify({ version: SAVED_REQUEST_VERSION, request: { ...request, saved: true } });
+  // The authorization has its own encrypted store; its secrets never become part of the request text.
+  return JSON.stringify({ version: SAVED_REQUEST_VERSION, request: { ...withoutAuth(request), saved: true } });
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;

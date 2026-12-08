@@ -260,6 +260,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@api-client/auth':
+        specifier: workspace:*
+        version: link:../../modules/auth
       '@api-client/execution':
         specifier: workspace:*
         version: link:../../modules/execution
@@ -369,7 +372,24 @@ importers:
 
   apps/vscode-extension: {}
 
-  modules/auth: {}
+  modules/auth:
+    dependencies:
+      '@api-client/crypto':
+        specifier: workspace:*
+        version: link:../../platform/crypto
+      '@api-client/storage':
+        specifier: workspace:*
+        version: link:../../platform/storage
+    devDependencies:
+      '@api-client/profiles':
+        specifier: workspace:*
+        version: link:../profiles
+      '@api-client/testing':
+        specifier: workspace:*
+        version: link:../../platform/testing
+      '@api-client/workspaces':
+        specifier: workspace:*
+        version: link:../workspaces
 
   modules/capture: {}
 
@@ -423,6 +443,9 @@ importers:
         specifier: workspace:*
         version: link:../../platform/storage
     devDependencies:
+      '@api-client/auth':
+        specifier: workspace:*
+        version: link:../auth
       '@api-client/network':
         specifier: workspace:*
         version: link:../network

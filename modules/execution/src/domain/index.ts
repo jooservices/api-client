@@ -1,6 +1,7 @@
 export {
   DEFAULT_HTTP_OPTIONS,
   ExecutionError,
+  type AuthInput,
   type HttpOptions,
   type TlsProtocolName,
   type ErrorKind,

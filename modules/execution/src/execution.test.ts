@@ -63,7 +63,17 @@ const input = (requestId = 'r1', url = 'http://x/'): { requestId: string; method
 
 describe('pipeline', () => {
   it('Given the documented order, when listed, then the stages are snapshot, scope, value, protection, policy, execute, record, present', () => {
-    expect(STAGE_ORDER).toEqual(['snapshot', 'scope', 'value', 'protection', 'policy', 'execute', 'record', 'present']);
+    expect(STAGE_ORDER).toEqual([
+      'snapshot',
+      'scope',
+      'value',
+      'authorize',
+      'protection',
+      'policy',
+      'execute',
+      'record',
+      'present',
+    ]);
     expect(new RequestPipeline().names).toEqual(['snapshot', 'scope', 'value', 'protection', 'policy']);
   });
 

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { decryptField, encryptField, type KdfParams } from '@api-client/crypto';
+import { authMigrations } from '@api-client/auth/adapters';
 import { networkMigrations } from '@api-client/network/adapters';
 import { settingsMigrations } from '@api-client/settings/adapters';
 import { requestMigrations } from '@api-client/requests/adapters';
@@ -36,6 +37,7 @@ const MIGRATIONS = [
   ...requestMigrations,
   ...workspaceMigrations,
   ...networkMigrations,
+  ...authMigrations,
   ...settingsMigrations,
 ];
 const AT = '2026-11-29T09:00:00.000Z';
