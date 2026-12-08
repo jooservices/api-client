@@ -11,6 +11,7 @@ const bundled = [
   '@api-client/profiles',
   '@api-client/search',
   '@api-client/variables',
+  '@api-client/variables/adapters',
   '@api-client/requests',
   '@api-client/requests/adapters',
   '@api-client/workspaces',

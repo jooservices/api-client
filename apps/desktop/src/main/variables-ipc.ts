@@ -21,7 +21,7 @@ import {
 } from '../shared/variable-channels.js';
 
 /** A dynamic variable the window can offer while typing `{{$`. */
-export interface DynamicName {
+interface DynamicName {
   readonly name: string;
   readonly description: string;
 }

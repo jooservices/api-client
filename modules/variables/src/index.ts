@@ -17,6 +17,8 @@ export {
   type ScopeVariableStore,
 } from './application/index.js';
 export {
+  DYNAMIC_VARIABLE_CATALOG,
+  DynamicVariableRegistry,
   ENVIRONMENT_COLORS,
   MAX_DEPTH,
   MAX_ENVIRONMENT_NAME,
@@ -37,6 +39,10 @@ export {
   valueToExport,
   valueToSend,
   withCurrentValue,
+  type DynamicVariableDefinition,
+  type DynamicVariableEntry,
+  type DynamicVariableGroup,
+  type DynamicVariableProvider,
   type Environment,
   type EnvironmentColor,
   type Found,
