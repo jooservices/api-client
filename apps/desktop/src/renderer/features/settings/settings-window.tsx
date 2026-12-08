@@ -6,6 +6,7 @@ import { AboutTab, AddonsTab, DataTab, UpdateTab, type AboutState } from './info
 import { OptionsTab } from './options-tab.js';
 import { ShortcutsTab } from './shortcuts-tab.js';
 import { useAppSettings } from './use-app-settings.js';
+import { themeVisible } from './use-theme.js';
 
 export interface SettingsWindowProps {
   readonly api: AppSettingsApi;
@@ -67,6 +68,9 @@ export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps)
       <div role="tabpanel" id="settings-panel" aria-labelledby={`settings-tab-${tab}`}>
         {tab === 'general' ? (
           <OptionsTab tab="general" settings={settings} title={t('appSettings.generalOptions')} />
+        ) : null}
+        {tab === 'themes' ? (
+          <OptionsTab tab="themes" settings={settings} title={t('appSettings.tab.themes')} visible={themeVisible} />
         ) : null}
         {tab === 'shortcuts' ? <ShortcutsTab settings={settings} /> : null}
         {tab === 'data' ? <DataTab about={about} /> : null}

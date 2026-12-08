@@ -1,5 +1,18 @@
 :root {
-  color-scheme: light dark;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --header-height: 44px;
+  --footer-height: 28px;
+  --sidebar-width: 280px;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Every theme defines every colour token; the theme is chosen by data-theme on the root element. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
   --color-bg: #ffffff;
   --color-surface: #f6f7f9;
   --color-border: #858d99;
@@ -19,38 +32,75 @@
   --color-var-resolved-bg: #e3f4e8;
   --color-var-empty-bg: #fff3d6;
   --color-var-undefined-bg: #fde2e2;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --header-height: 44px;
-  --footer-height: 28px;
-  --sidebar-width: 280px;
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #15181c;
-    --color-surface: #1d2127;
-    --color-border: #636c7a;
-    --color-text: #e8ebef;
-    --color-muted: #9aa5b3;
-    --color-accent: #ff7a45;
-    --color-on-accent: #15181c;
-    --color-focus: #58a6ff;
-    --color-var-resolved-bg: #1f3a28;
-    --color-var-empty-bg: #4a3b12;
-    --color-var-undefined-bg: #4d2020;
-    --color-success: #3fb950;
-    --color-warning: #d29922;
-    --color-danger: #ff6b63;
-    --color-method-get: #3fb950;
-    --color-method-post: #d29922;
-    --color-method-put: #6cb6ff;
-    --color-method-patch: #b88cff;
-    --color-method-delete: #ff7b72;
-  }
+:root[data-theme='light-contrast'] {
+  color-scheme: light;
+  --color-bg: #ffffff;
+  --color-surface: #f0f0f0;
+  --color-border: #3d4551;
+  --color-text: #000000;
+  --color-muted: #2f3742;
+  --color-accent: #8a2a00;
+  --color-on-accent: #ffffff;
+  --color-focus: #0040a0;
+  --color-success: #0b4d1c;
+  --color-warning: #5c3b00;
+  --color-danger: #9a0f1a;
+  --color-method-get: #0b4d1c;
+  --color-method-post: #5c3b00;
+  --color-method-put: #0b3f94;
+  --color-method-patch: #5a22a0;
+  --color-method-delete: #8f1d12;
+  --color-var-resolved-bg: #d3edda;
+  --color-var-empty-bg: #ffe8b0;
+  --color-var-undefined-bg: #fbcaca;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #15181c;
+  --color-surface: #1d2127;
+  --color-border: #636c7a;
+  --color-text: #e8ebef;
+  --color-muted: #9aa5b3;
+  --color-accent: #ff7a45;
+  --color-on-accent: #15181c;
+  --color-focus: #58a6ff;
+  --color-success: #3fb950;
+  --color-warning: #d29922;
+  --color-danger: #ff6b63;
+  --color-method-get: #3fb950;
+  --color-method-post: #d29922;
+  --color-method-put: #6cb6ff;
+  --color-method-patch: #b88cff;
+  --color-method-delete: #ff7b72;
+  --color-var-resolved-bg: #1f3a28;
+  --color-var-empty-bg: #4a3b12;
+  --color-var-undefined-bg: #4d2020;
+}
+
+:root[data-theme='dark-contrast'] {
+  color-scheme: dark;
+  --color-bg: #000000;
+  --color-surface: #0d1117;
+  --color-border: #a5afbd;
+  --color-text: #ffffff;
+  --color-muted: #d0d7de;
+  --color-accent: #ffa57a;
+  --color-on-accent: #000000;
+  --color-focus: #79c0ff;
+  --color-success: #56d364;
+  --color-warning: #f2cc60;
+  --color-danger: #ff8e87;
+  --color-method-get: #56d364;
+  --color-method-post: #f2cc60;
+  --color-method-put: #9ccbff;
+  --color-method-patch: #d2b3ff;
+  --color-method-delete: #ff9e97;
+  --color-var-resolved-bg: #12301c;
+  --color-var-empty-bg: #3d3008;
+  --color-var-undefined-bg: #471616;
 }
 
 html,
@@ -64,6 +114,12 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-ui);
+}
+
+/* Native controls take the colours of the theme, so text drawn on them (methods, statuses) keeps its contrast. */
+:where(button, select, textarea, input:not([type='checkbox'], [type='radio'], [type='color'], [type='range'])) {
+  background-color: var(--color-surface);
+  color: var(--color-text);
 }
 
 :focus-visible {

@@ -1,6 +1,6 @@
 import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
-import type { SettingDefinition, SettingsTab } from './api.js';
+import type { SettingDefinition, SettingValues, SettingsTab } from './api.js';
 import { settingsSections } from './copy.js';
 import { OptionControl } from './option-control.js';
 import type { UseAppSettings } from './use-app-settings.js';
@@ -14,18 +14,23 @@ export function OptionsTab({
   tab,
   settings,
   title,
+  visible = () => true,
 }: {
   readonly tab: SettingsTab;
   readonly settings: UseAppSettings;
   readonly title: string;
+  /** Hides options that do not apply to the values now chosen (the fixed theme while the system sync is on). */
+  readonly visible?: (definition: SettingDefinition, values: SettingValues) => boolean;
 }): ReactNode {
   const { t } = useI18n();
   const { state, update, reset } = settings;
   if (state.status !== 'ready')
     return <p>{state.status === 'loading' ? t('appSettings.options.loading') : t('appSettings.options.failed')}</p>;
-  const definitions = state.settings.definitions.filter((definition) => definition.tab === tab);
-  const sections = settingsSections(t);
   const values = state.settings.values;
+  const definitions = state.settings.definitions.filter(
+    (definition) => definition.tab === tab && visible(definition, values),
+  );
+  const sections = settingsSections(t);
   return (
     <section aria-label={title}>
       {sectionsOf(definitions).map((section) => (

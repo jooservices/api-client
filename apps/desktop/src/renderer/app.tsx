@@ -1,4 +1,5 @@
 import type { Invoke } from '@api-client/ipc';
+import { ThemeProvider } from '@api-client/ui';
 import { useMachine } from '@xstate/react';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { localEngine, type Engine } from './features/response/engine.js';
@@ -19,6 +20,7 @@ import { createPresetsApi } from './features/request/presets-api.js';
 import { createEnvironmentsApi } from './features/environments/api.js';
 import { createVariablesApi } from './features/variables/api.js';
 import { createAppSettingsApi } from './features/settings/api.js';
+import { useAppearance, useTheme } from './features/settings/use-theme.js';
 import { createSessionApi } from './features/start/api.js';
 import { createSessionMachine } from './features/start/machine.js';
 import { Flow } from './features/start/flow.js';
@@ -27,6 +29,7 @@ import { Workbench } from './features/start/workbench.js';
 export interface Bridge {
   readonly invoke: Invoke;
   readonly onCloseRequested: (listener: () => void) => () => void;
+  readonly onAppearanceChanged?: (listener: (appearance: unknown) => void) => () => void;
   readonly onExecutionEvent?: (listener: (message: unknown) => void) => () => void;
 }
 
@@ -59,6 +62,8 @@ export function App({
   const session = useMemo(() => createSessionApi(bridge.invoke), [bridge]);
   const machine = useMemo(() => createSessionMachine(session, profiles), [session, profiles]);
   const [state, send] = useMachine(machine);
+  const appearance = useAppearance(bridge.invoke, bridge.onAppearanceChanged);
+  const theme = useTheme(appSettings, appearance);
   useEffect(
     () =>
       bridge.onCloseRequested(() => {
@@ -67,31 +72,38 @@ export function App({
     [bridge, send],
   );
   if (!state.matches('workbench') && !state.matches('discarding')) {
-    return <Flow state={state} send={send} profiles={profiles} manage={manage} />;
+    return (
+      <ThemeProvider theme={theme.theme}>
+        <Flow state={state} send={send} profiles={profiles} manage={manage} />
+      </ThemeProvider>
+    );
   }
   return (
-    <Workbench
-      state={state}
-      send={send}
-      session={session}
-      methods={methods}
-      workspaces={workspaces}
-      execution={execution}
-      engine={engine}
-      presets={presets}
-      variables={variables}
-      appSettings={appSettings}
-      environments={environments}
-      collections={collections}
-      saved={saved}
-      examples={examples}
-      profiles={profiles}
-      manage={manage}
-      history={history}
-      requestConsole={requestConsole}
-      changelog={changelog}
-      home={home}
-      search={search}
-    />
+    <ThemeProvider theme={theme.theme}>
+      <Workbench
+        state={state}
+        send={send}
+        session={session}
+        methods={methods}
+        workspaces={workspaces}
+        execution={execution}
+        engine={engine}
+        presets={presets}
+        variables={variables}
+        appSettings={appSettings}
+        environments={environments}
+        collections={collections}
+        saved={saved}
+        examples={examples}
+        profiles={profiles}
+        manage={manage}
+        history={history}
+        requestConsole={requestConsole}
+        changelog={changelog}
+        home={home}
+        search={search}
+        onSettingsChanged={theme.refresh}
+      />
+    </ThemeProvider>
   );
 }

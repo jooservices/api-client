@@ -26,7 +26,6 @@ export function settingsTabs(t: Translate): readonly TabCopy[] {
 /** The tabs whose content arrives with a later story, and the story that delivers it. */
 export function settingsLater(t: Translate): Readonly<Partial<Record<TabId, string>>> {
   return {
-    themes: t('appSettings.later.themes'),
     certificates: t('appSettings.later.certificates'),
     proxy: t('appSettings.later.proxy'),
   };
@@ -42,6 +41,7 @@ export function settingsSections(t: Translate): Readonly<Record<string, string>>
     editor: t('appSettings.section.editor'),
     application: t('appSettings.section.application'),
     update: t('appSettings.section.update'),
+    theme: t('appSettings.section.theme'),
   };
 }
 
@@ -139,9 +139,24 @@ function appLabels(t: Translate): Readonly<Record<string, Label>> {
   };
 }
 
+function themeLabels(t: Translate): Readonly<Record<string, Label>> {
+  const themes = {
+    light: t('appSettings.choice.theme.light'),
+    'light-contrast': t('appSettings.choice.theme.light-contrast'),
+    dark: t('appSettings.choice.theme.dark'),
+    'dark-contrast': t('appSettings.choice.theme.dark-contrast'),
+  };
+  return {
+    'theme.sync': { label: t('appSettings.option.theme.sync') },
+    'theme.light': { label: t('appSettings.option.theme.light'), choices: themes },
+    'theme.dark': { label: t('appSettings.option.theme.dark'), choices: themes },
+    'theme.fixed': { label: t('appSettings.option.theme.fixed'), choices: themes },
+  };
+}
+
 /** Labels, hints and choice captions for typed settings. */
 export function settingsLabels(t: Translate): Readonly<Record<string, Label>> {
-  return { ...requestLabels(t), ...interfaceLabels(t), ...appLabels(t) };
+  return { ...requestLabels(t), ...interfaceLabels(t), ...appLabels(t), ...themeLabels(t) };
 }
 
 export interface AddonCopy {

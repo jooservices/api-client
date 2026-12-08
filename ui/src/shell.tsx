@@ -93,6 +93,8 @@ export function AppShell({
       <header
         style={{
           gridArea: 'header',
+          // The colour a workspace sets for itself (--color-workspace) shows here while the workspace is open.
+          borderTop: '4px solid var(--color-workspace, transparent)',
           borderBottom: '1px solid var(--color-border)',
           padding: 'var(--space-1) var(--space-4)',
           display: 'flex',

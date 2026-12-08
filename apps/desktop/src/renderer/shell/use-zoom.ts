@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 const STEP = 0.1;
 const MIN = 0.5;
-const MAX = 3;
+const MAX = 2;
 
 export interface Zoom {
   readonly zoomIn: () => void;
@@ -10,7 +10,7 @@ export interface Zoom {
   readonly reset: () => void;
 }
 
-/** The size of the whole window, 50 to 300 percent in steps of 10; the factor is applied to the document. */
+/** The size of the whole window, 50 to 200 percent in steps of 10; the factor is applied to the document. */
 export function useZoom(): Zoom {
   const [factor, setFactor] = useState(1);
   useEffect(() => {
