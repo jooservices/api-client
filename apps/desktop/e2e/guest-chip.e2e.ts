@@ -38,11 +38,12 @@ test('Given a guest session, when the window is closed, then the dialog of the g
   await discardAndQuit(app, page);
 });
 
-test('Given the footer, when it is shown, then it has Console and a Tools menu with Globals, Trash and Settings, and the items of epics not delivered are hidden', async () => {
+test('Given the footer, when it is shown, then it has Console, Cookies and a Tools menu with Globals, Trash and Settings, and the items of epics not delivered are hidden', async () => {
   const { app, page } = await guest();
   const footer = page.getByRole('contentinfo');
   await expect(footer.getByRole('button', { name: 'Console' })).toBeVisible();
-  for (const hidden of ['Runner', 'Vault', 'Cookies']) {
+  await expect(footer.getByRole('button', { name: 'Cookies' })).toBeVisible();
+  for (const hidden of ['Runner', 'Vault']) {
     await expect(footer.getByRole('button', { name: hidden })).toHaveCount(0);
   }
   await footer.getByRole('button', { name: 'Tools' }).click();
