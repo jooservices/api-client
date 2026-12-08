@@ -130,7 +130,9 @@ jobs:
       - name: Install the keyring for the end-to-end tests
         if: runner.os == 'Linux'
         shell: bash
-        run: sudo apt-get install -y --no-install-recommends gnome-keyring dbus-user-session
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gnome-keyring dbus-user-session
       - name: End-to-end tests
         shell: bash
         env:

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NodeView } from '../features/collections/api.js';
 import type { SavedApi } from '../features/request/saved-api.js';
 import type { SearchApi } from '../features/search/api.js';
+import { fieldValue, setField } from '../test-support/fields.js';
 import { MainWindow } from './main-window.js';
 import type { SaveSupport } from './use-saved-requests.js';
 import type { SearchSupport } from './use-search.js';
@@ -237,9 +238,9 @@ describe('find and replace in the window', () => {
     mount(r);
     fireEvent.click(screen.getByRole('button', { name: 'open r1' }));
     await waitFor(() => {
-      expect(url().value).toBe('https://staging.test');
+      expect(fieldValue(url())).toBe('https://staging.test');
     });
-    fireEvent.change(url(), { target: { value: 'https://staging.test/edited' } });
+    setField(url(), 'https://staging.test/edited');
     const dialog = await open();
     fireEvent.change(within(dialog).getByLabelText('Find'), { target: { value: 'staging' } });
     await within(dialog).findByText('1 matches in 1 elements.');
@@ -250,7 +251,7 @@ describe('find and replace in the window', () => {
       await Promise.resolve();
     });
     expect(r.read).toHaveBeenCalledTimes(1);
-    expect(url().value).toBe('https://staging.test/edited');
+    expect(fieldValue(url())).toBe('https://staging.test/edited');
   });
 
   it('Given a replace, when it is done, then the sidebar is told and the open tab without edits shows what is saved now', async () => {
@@ -258,7 +259,7 @@ describe('find and replace in the window', () => {
     mount(r);
     fireEvent.click(screen.getByRole('button', { name: 'open r1' }));
     await waitFor(() => {
-      expect(url().value).toBe('https://staging.test');
+      expect(fieldValue(url())).toBe('https://staging.test');
     });
     r.read.mockResolvedValue({ ok: true, value: { node: REQUEST, content: content('https://production.test') } });
     const dialog = await open();
@@ -268,7 +269,7 @@ describe('find and replace in the window', () => {
     expect(r.onChanged).toHaveBeenCalledOnce();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
-      expect(url().value).toBe('https://production.test');
+      expect(fieldValue(url())).toBe('https://production.test');
     });
     expect(screen.queryByLabelText('Unsaved changes')).toBeNull();
   });
@@ -278,7 +279,7 @@ describe('find and replace in the window', () => {
     mount(r);
     fireEvent.click(screen.getByRole('button', { name: 'open r1' }));
     await waitFor(() => {
-      expect(url().value).toBe('https://staging.test');
+      expect(fieldValue(url())).toBe('https://staging.test');
     });
     r.read.mockResolvedValue({ ok: true, value: { node: REQUEST, content: undefined } });
     const dialog = await open();
@@ -288,7 +289,7 @@ describe('find and replace in the window', () => {
     await waitFor(() => {
       expect(r.read).toHaveBeenCalledTimes(2);
     });
-    expect(url().value).toBe('https://staging.test');
+    expect(fieldValue(url())).toBe('https://staging.test');
   });
 
   it('Given a tab without a saved element and a window without saving, when a replace is done, then nothing is read again', async () => {
