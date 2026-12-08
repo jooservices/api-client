@@ -14,6 +14,7 @@ import { createChangelogApi } from './features/changelog/api.js';
 import { createHomeApi } from './features/home/api.js';
 import { createSearchApi } from './features/search/api.js';
 import { createConsoleApi } from './features/console/api.js';
+import { createCookiesApi } from './features/cookies/api.js';
 import { createExamplesApi } from './features/examples/api.js';
 import { createHistoryApi } from './features/history/api.js';
 import { createAuthApi } from './features/auth/api.js';
@@ -55,6 +56,7 @@ export function App({
   const environments = useMemo(() => createEnvironmentsApi(bridge.invoke), [bridge]);
   const history = useMemo(() => createHistoryApi(bridge.invoke), [bridge]);
   const requestConsole = useMemo(() => createConsoleApi(bridge.invoke), [bridge]);
+  const cookies = useMemo(() => createCookiesApi(bridge.invoke), [bridge]);
   const changelog = useMemo(() => createChangelogApi(bridge.invoke), [bridge]);
   const home = useMemo(() => createHomeApi(bridge.invoke), [bridge]);
   const search = useMemo(() => createSearchApi(bridge.invoke), [bridge]);
@@ -102,6 +104,7 @@ export function App({
         manage={manage}
         history={history}
         requestConsole={requestConsole}
+        cookies={cookies}
         changelog={changelog}
         home={home}
         search={search}

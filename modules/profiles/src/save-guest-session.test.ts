@@ -223,6 +223,28 @@ describe('saving a guest session into a new profile', () => {
     r.db.dispose();
   });
 
+  it('Given cookies and allowed domains collected in the guest session, when it is saved into a new profile, then they belong to the new profile', async () => {
+    const r = await rig();
+    const guest = r.session.startGuest().profile?.id ?? '';
+    seedGuest(r.db, guest);
+    r.db.connection
+      .prepare(
+        `INSERT INTO cookie (profile_id, scope, domain, path, name, value, host_only, expires, http_only, secure, same_site)
+         VALUES (?, '', 'a.test', '/', 'sid', 'abc', 1, 'Session', 0, 0, '')`,
+      )
+      .run(guest);
+    r.db.connection.prepare("INSERT INTO cookie_allowed_domain (profile_id, domain) VALUES (?, 'a.test')").run(guest);
+    await r.session.saveIntoNewProfile(FORM);
+    const profile = r.session.snapshot().profile?.id ?? '';
+    expect(r.db.connection.prepare('SELECT profile_id AS owner, name FROM cookie').all()).toEqual([
+      { owner: profile, name: 'sid' },
+    ]);
+    expect(r.db.connection.prepare('SELECT profile_id AS owner, domain FROM cookie_allowed_domain').all()).toEqual([
+      { owner: profile, domain: 'a.test' },
+    ]);
+    r.db.dispose();
+  });
+
   it('Given a refused form, when the guest creates a profile, then the form errors are returned and the guest session is kept', async () => {
     const r = await rig();
     const guest = r.session.startGuest().profile?.id ?? '';

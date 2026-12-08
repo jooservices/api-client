@@ -6,6 +6,8 @@
 export const PROFILE_SCOPED_TABLES = [
   'workspace',
   'header_preset',
+  'cookie',
+  'cookie_allowed_domain',
   'custom_method',
   'history_entry',
   'history_setting',

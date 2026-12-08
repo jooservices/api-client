@@ -295,6 +295,18 @@ describe('cookie jar setting', () => {
     expect(other.cookieHeader(new URL(url))).toBeUndefined();
   });
 
+  it('Given a jar chosen for each request, when one request has a jar and another none, then only the first one sends and stores cookies', async () => {
+    const own = new MemoryCookieJar();
+    const adapter = new HttpAdapter({ jarFor: (request) => (request.requestId === 'with-jar' ? own : undefined) });
+    await run(adapter, context(`${url}/cookie`, { requestId: 'with-jar' }));
+    expect((await run(adapter, context(`${url}/echo`, { requestId: 'with-jar' }))).echo?.headers['cookie']).toBe(
+      'sid=abc',
+    );
+    expect((await run(adapter, context(`${url}/echo`, { requestId: 'other' }))).echo?.headers['cookie']).toBe(
+      undefined,
+    );
+  });
+
   it('Given a Cookie header written by the user, when the jar has cookies, then the user header wins and is sent alone', async () => {
     const jar = new MemoryCookieJar();
     const adapter = new HttpAdapter({ jar });

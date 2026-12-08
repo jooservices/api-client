@@ -184,6 +184,11 @@ export function moveGuestSession(env: MoveEnvironment, request: MoveRequest): vo
     mergeWorkspaces(env, guestId, workspaceId);
   }
   connection.prepare('UPDATE header_preset SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
+  // Cookies and the allowed domains: what the receiving profile already has wins over the guest's copy.
+  connection.prepare('UPDATE OR IGNORE cookie SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
+  connection
+    .prepare('UPDATE OR IGNORE cookie_allowed_domain SET profile_id = ? WHERE profile_id = ?')
+    .run(profileId, guestId);
   connection.prepare('UPDATE OR IGNORE custom_method SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
   connection.prepare('UPDATE history_entry SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
   connection.prepare('UPDATE embedded_file SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);

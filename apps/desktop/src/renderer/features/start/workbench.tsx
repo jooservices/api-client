@@ -13,6 +13,7 @@ import type { HomeApi } from '../home/api.js';
 import type { SearchApi } from '../search/api.js';
 import type { SearchSupport } from '../../shell/use-search.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
+import type { CookiesApi } from '../cookies/api.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import type { AuthApi } from '../auth/api.js';
 import { AuthProvider } from '../auth/context.js';
@@ -206,6 +207,7 @@ export function Workbench({
   manage,
   history,
   requestConsole,
+  cookies,
   examples,
   changelog,
   home,
@@ -237,6 +239,8 @@ export function Workbench({
   readonly history: HistoryApi;
   readonly saved: SavedApi;
   readonly requestConsole: ConsoleApi;
+  /** The cookie jar of the open workspace and Manage Cookies. */
+  readonly cookies: CookiesApi;
   readonly changelog: ChangelogApi;
   readonly home: HomeApi;
   /** The search box and find and replace of the open workspace. */
@@ -291,6 +295,7 @@ export function Workbench({
           environments={{ api: environments }}
           history={history}
           requestConsole={requestConsole}
+          cookies={{ api: cookies, workspaceId }}
           examples={examples}
           trash={{ api: changelog, workspaceId, refreshOn: tree.nodes, onRecovered: refreshed }}
           home={{

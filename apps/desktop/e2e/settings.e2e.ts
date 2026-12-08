@@ -47,6 +47,7 @@ test('Given General, then every option is present with its default, a change app
     'SSL certificate verification',
     'SSL/TLS key log',
     'Use cookies',
+    'Keep a separate cookie jar for each workspace',
     'Response format detection',
     'Language detection for raw bodies',
     'Working directory',

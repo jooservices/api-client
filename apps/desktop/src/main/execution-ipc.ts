@@ -14,7 +14,7 @@ import {
   executionSendChannel,
   type SendInputMessage,
 } from '../shared/execution-channels.js';
-import type { ExecutorClient } from './executor/client.js';
+import type { CookieExchange, ExecutorClient } from './executor/client.js';
 import type { ResponseBodies } from './response-bodies.js';
 import type { Report, Resolved } from '@api-client/variables';
 import { tryPrepareSend } from './send-body.js';
@@ -57,12 +57,17 @@ export type MessageResolver = (message: SendInputMessage) => Resolved<SendInputM
 /** What the pipeline must know about the protection of the environment a message is sent in; none when not protected. */
 export type ProtectionResolver = (message: SendInputMessage) => Protection | undefined;
 
+/** The cookie jar of a send; none when cookies are off for it. */
+export type CookieResolver = (message: SendInputMessage) => CookieExchange | undefined;
+
 const NOT_PROTECTED: ProtectionResolver = () => undefined;
 
 /** Puts the authorization a send will use into the message: its own, or the one inherited from a parent. */
 export type AuthResolver = (message: SendInputMessage) => SendInputMessage;
 
 const NO_AUTH: AuthResolver = (message) => message;
+
+const NO_COOKIES: CookieResolver = () => undefined;
 
 const NO_VARIABLES: MessageResolver = (message) => ({ value: message, report: { undefinedNames: [], cycles: [] } });
 
@@ -77,6 +82,7 @@ export function registerExecution(
   protect: ProtectionResolver = NOT_PROTECTED,
   authorize: AuthResolver = NO_AUTH,
   bodyIo: BodyIo = host,
+  cookies: CookieResolver = NO_COOKIES,
 ): void {
   router.register(executionSendChannel, async (message) => {
     const { value: resolved, report } = resolveVariables(authorize(message));
@@ -88,9 +94,13 @@ export function registerExecution(
     }
     const protection = protect(message);
     const input = protection === undefined ? prepared.input : { ...prepared.input, protection };
-    const result = await executor.send(input, (event) => {
-      host.emit(input.requestId, event);
-    });
+    const result = await executor.send(
+      input,
+      (event) => {
+        host.emit(input.requestId, event);
+      },
+      cookies(message),
+    );
     await observe(message, result, input, { resolved, report });
     if (result.response === undefined) return result as Omit<ExecutionResult, 'response'>;
     const contentType = result.response.headers.find((header) => header.name.toLowerCase() === 'content-type');

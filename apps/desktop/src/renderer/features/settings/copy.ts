@@ -76,6 +76,10 @@ function requestLabels(t: Translate): Readonly<Record<string, Label>> {
       hint: t('appSettings.option.request.tlsKeyLogHint'),
     },
     'request.useCookies': { label: t('appSettings.option.request.useCookies') },
+    'request.cookiesPerWorkspace': {
+      label: t('appSettings.option.request.cookiesPerWorkspace'),
+      hint: t('appSettings.option.request.cookiesPerWorkspaceHint'),
+    },
     'request.responseFormat': {
       label: t('appSettings.option.request.responseFormat'),
       choices: { auto: t('common.auto'), json: t('appSettings.choice.forceJson') },

@@ -14,4 +14,27 @@ export const networkMigrations: readonly Migration[] = [
 );
 CREATE UNIQUE INDEX header_preset_name ON header_preset (profile_id, lower(name));`,
   },
+  {
+    version: 401,
+    name: 'cookie_jar',
+    sql: `CREATE TABLE cookie (
+  profile_id TEXT NOT NULL REFERENCES profile (id) ON DELETE CASCADE,
+  scope TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  path TEXT NOT NULL,
+  name TEXT NOT NULL,
+  value TEXT NOT NULL,
+  host_only INTEGER NOT NULL,
+  expires TEXT NOT NULL,
+  http_only INTEGER NOT NULL,
+  secure INTEGER NOT NULL,
+  same_site TEXT NOT NULL,
+  PRIMARY KEY (profile_id, scope, domain, path, name)
+);
+CREATE TABLE cookie_allowed_domain (
+  profile_id TEXT NOT NULL REFERENCES profile (id) ON DELETE CASCADE,
+  domain TEXT NOT NULL,
+  PRIMARY KEY (profile_id, domain)
+);`,
+  },
 ];

@@ -1,5 +1,5 @@
 import type { ManageProfile, SessionService } from '@api-client/profiles';
-import type { HeaderPresets } from '@api-client/network';
+import type { CookieJarService, HeaderPresets } from '@api-client/network';
 import { guardedIo, type CustomMethods, type History } from '@api-client/requests';
 import { ConsoleService } from '@api-client/scripting';
 import { HomeService, type WorkspaceService } from '@api-client/workspaces';
@@ -33,6 +33,7 @@ import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { appearance } from './appearance.js';
 import { createAuthResolver, registerAuthChannels } from './auth-ipc.js';
+import { cookieExchange, registerCookieChannels } from './cookie-ipc.js';
 import { registerNetworkChannels } from './network-ipc.js';
 import { registerEnvironmentChannels } from './environments-ipc.js';
 import { createMessageResolver, registerVariableChannels } from './variables-ipc.js';
@@ -67,11 +68,17 @@ export function versions(): Versions {
   };
 }
 
+/** The profile of the running session, or none when nobody is signed in or the session is locked. */
+function openProfileId(session: SessionService): string | undefined {
+  const { profile, state } = session.snapshot();
+  return state === 'locked' ? undefined : profile?.id;
+}
+
 /** The profile of the running session; request data is always scoped to it. */
 function profileId(session: SessionService): string {
-  const { profile, state } = session.snapshot();
-  if (profile === undefined || state === 'locked') throw new Error('There is no open session.');
-  return profile.id;
+  const id = openProfileId(session);
+  if (id === undefined) throw new Error('There is no open session.');
+  return id;
 }
 
 /** Registers every IPC channel behind one router that validates the sender and the request. */
@@ -88,6 +95,7 @@ export function registerIpc(
     readonly manage: ManageProfile;
     readonly files: ArchiveFiles;
     readonly settings: SettingsService;
+    readonly cookies: CookieJarService;
     readonly about: AboutSource;
     readonly fileServices: FileServices;
   },
@@ -152,9 +160,11 @@ export function registerIpc(
     createProtectionResolver(protection),
     createAuthResolver(collections.auth),
     guardedIo(execution.host, access, account.fileServices.embedded.readerFor(profile)),
+    cookieExchange(account.cookies, account.settings, () => openProfileId(session)),
   );
   registerAuthChannels(router, collections.auth);
   registerFileChannels(router, execution.host, account.fileServices, access, profile);
+  registerCookieChannels(router, account.cookies, account.settings, profile);
   registerProtectionChannels(router, protection);
   registerVariableChannels(router, collections.variableServices);
   registerEnvironmentChannels(router, collections.variableServices);
