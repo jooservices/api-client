@@ -126,6 +126,7 @@ async function rig(): Promise<Rig> {
     () => Promise.resolve(),
     undefined,
     undefined,
+    undefined,
     cookieExchange(cookies, settings, () => profileId),
   );
   registerCookieChannels(router, cookies, settings, () => profileId);
