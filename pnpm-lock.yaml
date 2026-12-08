@@ -266,6 +266,9 @@ importers:
       '@api-client/i18n':
         specifier: workspace:*
         version: link:../../platform/i18n
+      '@api-client/interop':
+        specifier: workspace:*
+        version: link:../../modules/interop
       '@api-client/ipc':
         specifier: workspace:*
         version: link:../../platform/ipc
@@ -386,7 +389,11 @@ importers:
 
   modules/folder-sync: {}
 
-  modules/interop: {}
+  modules/interop:
+    dependencies:
+      '@api-client/requests':
+        specifier: workspace:*
+        version: link:../requests
 
   modules/library: {}
 

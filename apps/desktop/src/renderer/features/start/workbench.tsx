@@ -26,6 +26,7 @@ import { useIdleLock } from '../../shell/use-idle-lock.js';
 import { useLayoutSaver } from '../../shell/use-layout-saver.js';
 import type { CollectionsApi } from '../collections/api.js';
 import type { SavedApi } from '../request/saved-api.js';
+import { curlOfSaved } from '../request/saved-curl.js';
 import { CollectionPage } from '../collections/collection-page.js';
 import { CollectionsTree } from '../collections/collections-tree.js';
 import { useCollections, type CollectionsActions, type CollectionsState } from '../collections/use-collections.js';
@@ -300,6 +301,7 @@ export function Workbench({
               onOpenRequest={(node) => {
                 open({ elementId: node.id, title: node.name, method: String(node.method) });
               }}
+              curlOf={(node) => curlOfSaved(saved, node.id)}
             />
           )}
           collectionPage={collectionPage(tree, actions, environments)}

@@ -13,6 +13,7 @@ import {
 } from './api.js';
 import { CollectionPage } from './collection-page.js';
 import { CollectionsTree } from './collections-tree.js';
+import type { CurlSource } from './copy-as-curl.js';
 import { useCollections } from './use-collections.js';
 
 /** An in-memory stand-in for the main process with the rules the tree relies on. */
@@ -131,16 +132,18 @@ function Harness({
   api,
   workspaceId = 'w',
   onOpen,
+  curlOf,
 }: {
   api: CollectionsApi;
   workspaceId?: string | null;
   onOpen?: (n: NodeView) => void;
+  curlOf?: CurlSource;
 }) {
   const [state, actions] = useCollections(api, workspaceId ?? undefined);
   const page = state.overview;
   return (
     <>
-      <CollectionsTree state={state} actions={actions} onOpenRequest={onOpen ?? (() => undefined)} />
+      <CollectionsTree state={state} actions={actions} onOpenRequest={onOpen ?? (() => undefined)} curlOf={curlOf} />
       {page === undefined || page.node.kind === 'request' ? null : (
         <CollectionPage
           key={page.node.id}
@@ -1043,5 +1046,70 @@ describe('save helpers of the tree hook', () => {
       expect(document.title).toBe('undefined');
     });
     expect(screen.getByTestId('count').textContent).toBe('0');
+  });
+});
+
+describe('Copy as cURL', () => {
+  afterEach(cleanup);
+
+  const clipboard = (writeText: (text: string) => Promise<void>): void => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  };
+
+  const chooseCopy = async (): Promise<void> => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Expand Orders' }));
+    fireEvent.contextMenu(await waitFor(() => rowOf('Create order')));
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Copy as cURL' }));
+  };
+
+  it('Given a request row, when Copy as cURL is chosen, then the command goes to the clipboard and the person is told', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    clipboard(writeText);
+    const seen: string[] = [];
+    const curlOf: CurlSource = (node) => {
+      seen.push(node.name);
+      return Promise.resolve({ ok: true, value: "curl 'https://a.test'" });
+    };
+    render(<Harness api={populated()} curlOf={curlOf} />);
+    await chooseCopy();
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('Copied "Create order" as a cURL command.');
+    });
+    expect(seen).toEqual(['Create order']);
+    expect(writeText).toHaveBeenCalledWith("curl 'https://a.test'");
+  });
+
+  it('Given a container row or no source, when the menu is opened, then Copy as cURL is not offered', async () => {
+    const curlOf: CurlSource = () => Promise.resolve({ ok: true, value: 'curl x' });
+    const { unmount } = render(<Harness api={populated()} curlOf={curlOf} />);
+    fireEvent.contextMenu(await screen.findByText('Orders'));
+    expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: 'Copy as cURL' })).toBeNull();
+    unmount();
+    render(<Harness api={populated()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Expand Orders' }));
+    fireEvent.contextMenu(await waitFor(() => rowOf('Create order')));
+    expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: 'Copy as cURL' })).toBeNull();
+  });
+
+  it('Given a request that cannot be a command, when Copy as cURL is chosen, then the reason is shown and nothing is copied', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    clipboard(writeText);
+    render(<Harness api={populated()} curlOf={() => Promise.resolve({ ok: false, message: 'Nothing saved.' })} />);
+    await chooseCopy();
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe(
+        'Could not copy "Create order" as a cURL command: Nothing saved.',
+      );
+    });
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('Given a clipboard that refuses, when Copy as cURL is chosen, then the reason is shown', async () => {
+    clipboard(() => Promise.reject(new Error('Blocked.')));
+    render(<Harness api={populated()} curlOf={() => Promise.resolve({ ok: true, value: 'curl x' })} />);
+    await chooseCopy();
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('Could not copy "Create order" as a cURL command: Blocked.');
+    });
   });
 });

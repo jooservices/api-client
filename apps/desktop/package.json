@@ -8,6 +8,7 @@
   "dependencies": {
     "@api-client/execution": "workspace:*",
     "@api-client/i18n": "workspace:*",
+    "@api-client/interop": "workspace:*",
     "@api-client/ipc": "workspace:*",
     "@api-client/network": "workspace:*",
     "@api-client/profiles": "workspace:*",
