@@ -9,6 +9,7 @@ import {
   referencesIn,
   updateCurrentValue,
   withCurrentValue,
+  withoutReference,
   type ScopeRef,
   type ScopeVariableStore,
   type Variable,
@@ -38,6 +39,18 @@ describe('references in texts', () => {
 
   it('Given no references, when listed, then the list is empty', () => {
     expect(referencesIn(['', 'no braces', '{{}}'])).toEqual([]);
+  });
+});
+
+describe('removing a reference', () => {
+  it('Given a URL with a name used twice, spaced and with other names, when it is removed, then only that name goes', () => {
+    expect(withoutReference('https://{{host}}/{{ host }}/{{id}}?q={{$guid}}', 'host')).toBe(
+      'https:////{{id}}?q={{$guid}}',
+    );
+  });
+
+  it('Given a text without the name, when it is removed, then the text is unchanged', () => {
+    expect(withoutReference('https://x.test/{{id}}', 'other')).toBe('https://x.test/{{id}}');
   });
 });
 

@@ -5,7 +5,11 @@
   "type": "module",
   "description": "Variable scopes, resolution, dynamic variables, environments",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./adapters": "./src/adapters/index.ts"
+  },
+  "dependencies": {
+    "postman-collection": "5.3.1"
   },
   "devDependencies": {
     "@api-client/testing": "workspace:*"

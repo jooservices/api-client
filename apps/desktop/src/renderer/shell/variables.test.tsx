@@ -204,7 +204,7 @@ describe('undefined variables in the window', () => {
     variables.undefinedNow = ['newName'];
     render(<MainWindow banner={null} variables={variables} workspaceId="w1" />);
     url('https://{{newName}}/x');
-    const notice = await screen.findByRole('status', { name: 'Undefined variables' });
+    const notice = await screen.findByRole('status', { name: 'Variable warnings' });
     expect(within(notice).getByText('{{newName}} has no value and is sent as written.')).toBeTruthy();
     expect(variables.checks.at(-1)?.where).toEqual({ workspaceId: 'w1', elementId: undefined });
     expect(variables.checks.at(-1)?.texts[0]).toBe('https://{{newName}}/x');
@@ -221,8 +221,45 @@ describe('undefined variables in the window', () => {
       { where: { workspaceId: 'w1', elementId: undefined }, scope: 'global', name: 'newName', value: 'v1' },
     ]);
     await waitFor(() => {
-      expect(screen.queryByRole('status', { name: 'Undefined variables' })).toBeNull();
+      expect(screen.queryByRole('status', { name: 'Variable warnings' })).toBeNull();
     });
+  });
+
+  it('Given undefined and empty variables in the URL, when it is typed, then both are listed with a text warning and each can be removed from the URL', async () => {
+    const variables = fakeVariables();
+    variables.undefinedNow = ['nope'];
+    variables.overviewNow = {
+      effective: [{ name: 'blank', scope: 'global', state: 'empty', value: '', secret: false }],
+      scopes: [],
+      dynamic: [],
+    };
+    render(<MainWindow banner={null} variables={variables} workspaceId="w1" />);
+    url('https://{{nope}}/{{blank}}/{{nope}}');
+    const notice = await screen.findByRole('status', { name: 'Variable warnings' });
+    await waitFor(() => {
+      expect(within(notice).getAllByText('⚠ Warning:')).toHaveLength(2);
+    });
+    expect(within(notice).getByText('{{nope}} has no value and is sent as written.')).toBeTruthy();
+    expect(within(notice).getByText('{{blank}} is empty and is sent empty.')).toBeTruthy();
+    expect(within(notice).queryByRole('button', { name: 'Create variable blank' })).toBeNull();
+    fireEvent.click(within(notice).getByRole('button', { name: 'Remove from URL: {{nope}}' }));
+    await waitFor(() => {
+      expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('https:///{{blank}}/');
+    });
+    fireEvent.click(within(notice).getByRole('button', { name: 'Remove from URL: {{blank}}' }));
+    await waitFor(() => {
+      expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('https:////');
+    });
+  });
+
+  it('Given an undefined name that is only in the body, when it is typed, then Remove from URL is not offered', async () => {
+    const variables = fakeVariables();
+    variables.undefinedNow = ['inBody'];
+    render(<MainWindow banner={null} variables={variables} workspaceId="w1" />);
+    url('https://x.test');
+    const notice = await screen.findByRole('status', { name: 'Variable warnings' });
+    expect(within(notice).getByRole('button', { name: 'Create variable inBody' })).toBeTruthy();
+    expect(within(notice).queryByRole('button', { name: /Remove/ })).toBeNull();
   });
 
   it('Given a request with no undefined variable, when it is typed, then nothing is flagged', async () => {
@@ -232,7 +269,7 @@ describe('undefined variables in the window', () => {
     await waitFor(() => {
       expect(variables.checks.length).toBeGreaterThan(0);
     });
-    expect(screen.queryByRole('status', { name: 'Undefined variables' })).toBeNull();
+    expect(screen.queryByRole('status', { name: 'Variable warnings' })).toBeNull();
   });
 
   it('Given a request that changes before the check answers, when the old answer arrives, then it is ignored', async () => {
@@ -247,7 +284,7 @@ describe('undefined variables in the window', () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
     unmount();
     release(['old']);
-    expect(screen.queryByRole('status', { name: 'Undefined variables' })).toBeNull();
+    expect(screen.queryByRole('status', { name: 'Variable warnings' })).toBeNull();
   });
 });
 

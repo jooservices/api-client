@@ -1,3 +1,11 @@
+export {
+  DYNAMIC_VARIABLE_CATALOG,
+  DynamicVariableRegistry,
+  type DynamicVariableDefinition,
+  type DynamicVariableEntry,
+  type DynamicVariableGroup,
+  type DynamicVariableProvider,
+} from './dynamic.js';
 export { MAX_DEPTH, resolveText, resolveTree, type Report, type Resolved } from './resolver.js';
 export { PRECEDENCE, ScopeChain, type Found, type ScopeKind } from './scope.js';
 export {
@@ -20,3 +28,4 @@ export {
 export { persistAll, problemOf, resetAll, type VariablesProblem } from './persist.js';
 export { describeFound, describeName, referencesIn, type VariableInfo, type VariableState } from './describe.js';
 export { withCurrentValue } from './edit.js';
+export { withoutReference } from './remove.js';
