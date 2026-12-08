@@ -3,7 +3,7 @@ import { echoServer } from './echo-server.js';
 import { exit, guestWindow, urlBox } from './launch.js';
 import { createDialog, createGlobal, withWindow } from './with-window.js';
 
-const notice = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('status', { name: 'Undefined variables' });
+const notice = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('status', { name: 'Variable warnings' });
 const dialog = createDialog;
 
 async function send(page: Page, url: string): Promise<void> {

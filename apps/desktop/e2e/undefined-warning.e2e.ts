@@ -11,7 +11,7 @@ test('Given an undefined variable in the URL, when it is typed, then a warning l
     const line = warnings(page);
     await expect(line).toContainText('{{missing}} has no value and is sent as written.');
     await expect(line.getByRole('button', { name: 'Create variable missing' })).toBeVisible();
-    await expect(line.getByRole('button', { name: 'Remove {{missing}} from the URL' })).toBeVisible();
+    await expect(line.getByRole('button', { name: 'Remove from URL: {{missing}}' })).toBeVisible();
   });
 });
 
@@ -32,7 +32,7 @@ test('Given the warning, when the request is sent, then it is still sent and the
 test('Given Remove from URL, when it is chosen, then the name leaves the URL and the warning goes', async () => {
   await withWindow(async (_server, page) => {
     await urlBox(page).fill('https://api.test/{{missing}}/x');
-    await warnings(page).getByRole('button', { name: 'Remove {{missing}} from the URL' }).click();
+    await warnings(page).getByRole('button', { name: 'Remove from URL: {{missing}}' }).click();
     await expect.poll(() => fieldText(urlBox(page))).toBe('https://api.test//x');
     await expect(warnings(page)).toBeHidden();
   });
@@ -47,7 +47,7 @@ test('Given a variable that exists without a value, when it is used in the URL, 
     const line = warnings(page);
     await expect(line).toContainText('{{blank}} is empty and is sent empty.');
     await expect(line.getByRole('button', { name: 'Create variable blank' })).toBeHidden();
-    await expect(line.getByRole('button', { name: 'Remove {{blank}} from the URL' })).toBeVisible();
+    await expect(line.getByRole('button', { name: 'Remove from URL: {{blank}}' })).toBeVisible();
   });
 });
 

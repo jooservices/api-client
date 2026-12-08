@@ -242,11 +242,11 @@ describe('undefined variables in the window', () => {
     expect(within(notice).getByText('{{nope}} has no value and is sent as written.')).toBeTruthy();
     expect(within(notice).getByText('{{blank}} is empty and is sent empty.')).toBeTruthy();
     expect(within(notice).queryByRole('button', { name: 'Create variable blank' })).toBeNull();
-    fireEvent.click(within(notice).getByRole('button', { name: 'Remove {{nope}} from the URL' }));
+    fireEvent.click(within(notice).getByRole('button', { name: 'Remove from URL: {{nope}}' }));
     await waitFor(() => {
       expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('https:///{{blank}}/');
     });
-    fireEvent.click(within(notice).getByRole('button', { name: 'Remove {{blank}} from the URL' }));
+    fireEvent.click(within(notice).getByRole('button', { name: 'Remove from URL: {{blank}}' }));
     await waitFor(() => {
       expect(fieldValue(screen.getByRole('textbox', { name: 'Request URL' }))).toBe('https:////');
     });

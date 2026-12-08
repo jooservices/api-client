@@ -713,7 +713,7 @@ export const EN_CATALOGUE: Catalogue = {
   'variables.undefinedLabel': 'Variable warnings',
   'variables.undefinedNotice': '{token} has no value and is sent as written.',
   'variables.emptyNotice': '{token} is empty and is sent empty.',
-  'variables.removeAria': 'Remove {token} from the URL',
+  'variables.removeAria': 'Remove from URL: {token}',
   'variables.removeFromUrl': 'Remove from URL',
   'variables.warningPrefix': '⚠ Warning:',
   'variables.value': 'Value',
