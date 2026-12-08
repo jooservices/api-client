@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { EditorView } from 'codemirror';
 import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FileActionsProvider, type FileActions } from './file-actions.js';
 import { RequestEditor } from './request-editor.js';
 import { setField } from '../../test-support/fields.js';
 
@@ -16,7 +17,7 @@ interface Harness {
   readonly latest: () => HttpRequest;
 }
 
-function render_(chooseFiles?: (multiple: boolean) => Promise<readonly string[]>): Harness {
+function render_(chooseFiles?: (multiple: boolean) => Promise<readonly string[]>, actions?: FileActions): Harness {
   let latest = createRequest('http');
   function Editor(): ReactNode {
     const [request, setRequest] = useState<HttpRequest>({ ...latest, url: 'https://api.example.com/v1' });
@@ -31,7 +32,15 @@ function render_(chooseFiles?: (multiple: boolean) => Promise<readonly string[]>
       />
     );
   }
-  render(<Editor />);
+  render(
+    actions === undefined ? (
+      <Editor />
+    ) : (
+      <FileActionsProvider value={actions}>
+        <Editor />
+      </FileActionsProvider>
+    ),
+  );
   return { latest: () => latest };
 }
 
@@ -275,5 +284,91 @@ describe('GraphQL', () => {
     expect(screen.getByRole('alert').textContent).toContain('The JSON ends before it is complete.');
     writeIn('GraphQL variables', '{"id": 1}');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('file references', () => {
+  it('Given a file inside the working directory and one outside, when they are listed, then only the outside one carries a warning', async () => {
+    const harness = render_(() =>
+      Promise.resolve(['data/a.json', '/etc/b.txt', 'C:\\docs\\c.pdf', 'embedded:e1/d.csv']),
+    );
+    openBody();
+    mode('form-data');
+    setField(screen.getByLabelText('Key 1'), 'doc');
+    fireEvent.change(screen.getByLabelText('Type 1'), { target: { value: 'file' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Select files 1' }));
+    await screen.findByText('a.json');
+    const notes = screen.getAllByRole('note').map((note) => note.textContent);
+    expect(notes).toEqual(['b.txt is outside the working directory.', 'c.pdf is outside the working directory.']);
+    expect(JSON.stringify(harness.latest().body)).toContain('embedded:e1/d.csv');
+  });
+
+  it('Given Embed file in a form-data row, when files are embedded, then references to the copies are added', async () => {
+    const asked: boolean[] = [];
+    const harness = render_(undefined, {
+      embedFiles: (multiple) => {
+        asked.push(multiple);
+        return Promise.resolve(multiple ? ['embedded:e1/users.csv', 'embedded:e2/more.csv'] : []);
+      },
+    });
+    openBody();
+    mode('form-data');
+    setField(screen.getByLabelText('Key 1'), 'doc');
+    fireEvent.change(screen.getByLabelText('Type 1'), { target: { value: 'file' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Embed file 1' }));
+    await screen.findByText('users.csv');
+    expect(harness.latest().body).toMatchObject({
+      fields: [{ files: ['embedded:e1/users.csv', 'embedded:e2/more.csv'] }],
+    });
+    expect(screen.queryByRole('note')).toBeNull();
+    expect(asked).toEqual([true]);
+  });
+
+  it('Given Embed file in a form-data row and a cancelled dialog, when it closes, then nothing is added', async () => {
+    const harness = render_(undefined, { embedFiles: () => Promise.resolve([]) });
+    openBody();
+    mode('form-data');
+    setField(screen.getByLabelText('Key 1'), 'doc');
+    fireEvent.change(screen.getByLabelText('Type 1'), { target: { value: 'file' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Embed file 1' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(harness.latest().body).toMatchObject({ fields: [{ kind: 'file', files: [] }] });
+  });
+
+  it('Given Embed file in the binary body, when a file is embedded or the dialog is cancelled, then the body follows', async () => {
+    let answer: string[] = ['embedded:e1/photo.png'];
+    const harness = render_(undefined, { embedFiles: () => Promise.resolve(answer) });
+    openBody();
+    mode('binary');
+    fireEvent.click(screen.getByRole('button', { name: 'Embed file' }));
+    await screen.findByText('photo.png');
+    expect(harness.latest().body).toMatchObject({ mode: 'binary', path: 'embedded:e1/photo.png' });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the file' }));
+    answer = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Embed file' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(harness.latest().body).toMatchObject({ mode: 'binary', path: '' });
+  });
+
+  it('Given a binary file outside the working directory, when it is shown, then a warning names it', async () => {
+    render_(() => Promise.resolve(['/tmp/photo.png']));
+    openBody();
+    mode('binary');
+    fireEvent.click(screen.getByRole('button', { name: 'Select file' }));
+    expect(await screen.findByRole('note')).toHaveProperty(
+      'textContent',
+      'photo.png is outside the working directory.',
+    );
+  });
+
+  it('Given a window without file actions, when a file row is shown, then there is no Embed file button', () => {
+    render_();
+    openBody();
+    mode('form-data');
+    expect(screen.queryByRole('button', { name: /Embed file/ })).toBeNull();
   });
 });

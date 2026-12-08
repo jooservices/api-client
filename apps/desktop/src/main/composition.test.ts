@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NO_BODY } from '@api-client/requests';
 import { describe, expect, it } from 'vitest';
-import { createHistory, createManageProfile, createSession } from './composition.js';
+import { createEmbeddedFiles, createHistory, createManageProfile, createSession } from './composition.js';
 
 const noKeychain = {
   isAvailable: () => Promise.resolve(false),
@@ -12,6 +12,16 @@ const noKeychain = {
 };
 
 describe('composition', () => {
+  it('Given a database, when an embedded file is added, then it is kept for the profile with a generated id', async () => {
+    const env = { APICLIENT_DB: join(mkdtempSync(join(tmpdir(), 'apic-composition-')), 'app.db') };
+    const session = await createSession(env, noKeychain);
+    const profileId = String(session.startGuest().profile?.id);
+    const files = createEmbeddedFiles(env);
+    const file = files.embed(profileId, 'users.csv', new TextEncoder().encode('a'));
+    expect(file.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(files.list(profileId)).toEqual([file]);
+  });
+
   it('Given a database, when the history is created, then it records with the real clock and ids and lists what it recorded', async () => {
     const env = { APICLIENT_DB: join(mkdtempSync(join(tmpdir(), 'apic-composition-')), 'app.db') };
     const session = await createSession(env, noKeychain);

@@ -14,6 +14,7 @@ import {
 import { CodeEditor, useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import { useFieldMenu } from '../variables/selection-menu.js';
+import { OutsideWarning, useFileActions } from './file-actions.js';
 import { FormDataTable } from './form-data-table.js';
 import { KeyValueTable } from './key-value-table.js';
 
@@ -144,6 +145,7 @@ function BinaryPicker({
   chooseFiles,
 }: BodyPanelProps & { readonly body: Extract<Body, { mode: 'binary' }> }): ReactNode {
   const { t } = useI18n();
+  const actions = useFileActions();
   return (
     <div>
       <button
@@ -156,11 +158,24 @@ function BinaryPicker({
       >
         {t('body.selectFile')}
       </button>
+      {actions === undefined ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            void actions.embedFiles(false).then(([path]) => {
+              if (path !== undefined) onChange({ ...body, path });
+            });
+          }}
+        >
+          {t('body.embedFile')}
+        </button>
+      )}
       {body.path === '' ? (
         <p>{t('body.noFileSelected')}</p>
       ) : (
         <p>
           <span title={body.path}>{fileName(body.path)}</span>
+          <OutsideWarning path={body.path} scope="body" />
           <button
             type="button"
             aria-label={t('body.removeFile')}

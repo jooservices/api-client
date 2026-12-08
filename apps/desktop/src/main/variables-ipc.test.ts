@@ -157,6 +157,7 @@ describe('sending with variables', () => {
     chooseSavePath: () => Promise.resolve(undefined),
     copyFile: () => Promise.resolve(),
     chooseFiles: () => Promise.resolve([]),
+    chooseDirectory: () => Promise.resolve(undefined),
     writeBodyFile: () => Promise.resolve('/tmp/x'),
   };
 
@@ -264,6 +265,7 @@ describe('sending without a variables service', () => {
       chooseSavePath: () => Promise.resolve(undefined),
       copyFile: () => Promise.resolve(),
       chooseFiles: () => Promise.resolve([]),
+      chooseDirectory: () => Promise.resolve(undefined),
       writeBodyFile: () => Promise.resolve('/tmp/x'),
     };
     const router = new Router({ isTrustedSender: () => true, onRejected: vi.fn() });

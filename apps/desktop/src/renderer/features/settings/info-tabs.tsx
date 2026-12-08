@@ -1,6 +1,7 @@
 import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
-import type { About } from './api.js';
+import type { About, AppSettingsApi } from './api.js';
+import { EmbeddedFilesSection } from './embedded-files-section.js';
 import { settingsAddons } from './copy.js';
 import { OptionsTab } from './options-tab.js';
 import type { UseAppSettings } from './use-app-settings.js';
@@ -75,14 +76,15 @@ export function AboutTab({
   );
 }
 
-/** The Data tab: where the database is; import and export of data arrive with the import and export story. */
-export function DataTab({ about }: { readonly about: AboutState }): ReactNode {
+/** The Data tab: where the database is and the embedded test data files; import and export arrive with their own story. */
+export function DataTab({ about, api }: { readonly about: AboutState; readonly api: AppSettingsApi }): ReactNode {
   const { t } = useI18n();
   if (typeof about === 'string') return <Waiting state={about} />;
   return (
     <section aria-label={t('appSettings.tab.data')}>
       <p>{t('appSettings.data.databaseLocation', { path: about.databasePath })}</p>
       <p>{t('appSettings.data.importExportNote')}</p>
+      <EmbeddedFilesSection api={api} />
     </section>
   );
 }

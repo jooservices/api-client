@@ -21,3 +21,22 @@ export {
   type PreviousComparison,
 } from './history.js';
 export { DraftJournal, JOURNAL_INTERVAL_MS, type JournalTimer } from './draft-journal.js';
+export {
+  EmbeddedFileNotFoundError,
+  EmbeddedFiles,
+  InvalidFileNameError,
+  type EmbeddedFile,
+  type EmbeddedFileRepository,
+} from './embedded-files.js';
+export {
+  EMBEDDED_PREFIX,
+  embeddedId,
+  embeddedReference,
+  guardedIo,
+  resolveReference,
+  storeReference,
+  type EmbeddedFileReader,
+  type FileAccess,
+  type Resolution,
+  type StoredReference,
+} from './file-reference.js';

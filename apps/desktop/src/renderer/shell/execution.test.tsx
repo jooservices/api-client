@@ -65,6 +65,7 @@ function fake(body?: string): Fake {
         chosen.push(multiple);
         return Promise.resolve(['/files/upload.bin']);
       },
+      embedFiles: () => Promise.resolve(['embedded:e1/upload.bin']),
       readBody: () =>
         Promise.resolve(
           body === undefined ? { status: 'missing' } : { status: 'ok', bytes: new TextEncoder().encode(body) },
@@ -210,6 +211,7 @@ describe('Send, Cancel and Send and Download', () => {
     expect(await unavailableExecution.cancel('r')).toBe(false);
     expect(await unavailableExecution.saveBody('r')).toBe(false);
     expect(await unavailableExecution.chooseFiles(true)).toEqual([]);
+    expect(await unavailableExecution.embedFiles(true)).toEqual([]);
     expect(await unavailableExecution.readBody('r', 1)).toEqual({ status: 'missing' });
     const stop = unavailableExecution.onProgress(() => undefined);
     expect(typeof stop).toBe('function');
@@ -336,6 +338,15 @@ describe('sending a body', () => {
     await screen.findByText('upload.bin');
     expect(f.chosen).toEqual([false]);
   });
+
+  it('Given a binary body, when Embed file is chosen in the Body tab, then the embedded copy becomes the body file', async () => {
+    const f = fake();
+    render(<MainWindow banner={null} execution={f.api} />);
+    openBody();
+    fireEvent.click(screen.getByRole('radio', { name: 'binary' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Embed file' }));
+    expect(await screen.findByTitle('embedded:e1/upload.bin')).toBeTruthy();
+  });
 });
 
 describe('response in the window', () => {
@@ -427,7 +438,8 @@ describe('execution api', () => {
     expect(await api.cancel('r')).toBe(true);
     expect(await api.saveBody('r')).toBe(false);
     expect(await api.chooseFiles(true)).toEqual(['/a.txt']);
-    expect(calls).toEqual(['execution.send', 'execution.cancel', 'execution.saveBody', 'files.choose']);
+    expect(await api.embedFiles(false)).toEqual(['/a.txt']);
+    expect(calls).toEqual(['execution.send', 'execution.cancel', 'execution.saveBody', 'files.choose', 'files.choose']);
   });
 
   it('Given the bridge, when the protection is asked and a skip is remembered, then both channels are called with the question', async () => {

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { SettingDefinition, SettingValues, SettingsTab } from './api.js';
 import { settingsSections } from './copy.js';
 import { OptionControl } from './option-control.js';
+import type { WorkingDirectoryAccess } from './working-directory-control.js';
 import type { UseAppSettings } from './use-app-settings.js';
 
 const sectionsOf = (definitions: readonly SettingDefinition[]): string[] => [
@@ -16,6 +17,7 @@ export function OptionsTab({
   title,
   visible = () => true,
   only,
+  workingDirectory,
 }: {
   readonly tab: SettingsTab;
   readonly settings: UseAppSettings;
@@ -24,6 +26,8 @@ export function OptionsTab({
   readonly visible?: (definition: SettingDefinition, values: SettingValues) => boolean;
   /** The options that match the search of the window; undefined shows every option. */
   readonly only?: ReadonlySet<string> | undefined;
+  /** How the working directory option reaches the machine; without it the option is a plain text box. */
+  readonly workingDirectory?: WorkingDirectoryAccess | undefined;
 }): ReactNode {
   const { t } = useI18n();
   const { state, update, reset } = settings;
@@ -46,6 +50,7 @@ export function OptionsTab({
               <OptionControl
                 key={definition.key}
                 definition={definition}
+                workingDirectory={workingDirectory}
                 value={values[definition.key] ?? definition.default}
                 onChange={(value) => update(definition.key, value)}
               />

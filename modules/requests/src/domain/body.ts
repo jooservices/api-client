@@ -169,6 +169,8 @@ export function bodyProblem(body: Body): JsonProblem | undefined {
 export interface BodyIo {
   readFile(path: string): Promise<Uint8Array>;
   boundary(): string;
+  /** The file name a part carries when it is not the last segment of the stored reference (embedded files). */
+  displayName?(path: string): string | undefined;
 }
 
 export interface SerializedBody {
@@ -196,7 +198,9 @@ async function multipart(fields: readonly FormField[], io: BodyIo): Promise<Seri
     }
     for (const path of field.files) {
       const type = field.contentType === '' ? 'application/octet-stream' : field.contentType;
-      text(`--${boundary}\r\n${disposition}; filename="${quote(fileName(path))}"\r\nContent-Type: ${type}\r\n\r\n`);
+      text(
+        `--${boundary}\r\n${disposition}; filename="${quote(io.displayName?.(path) ?? fileName(path))}"\r\nContent-Type: ${type}\r\n\r\n`,
+      );
       parts.push(await io.readFile(path));
       text('\r\n');
     }

@@ -12,7 +12,6 @@ import {
   executionReadBodyChannel,
   executionSaveBodyChannel,
   executionSendChannel,
-  filesChooseChannel,
   type SendInputMessage,
 } from '../shared/execution-channels.js';
 import type { ExecutorClient } from './executor/client.js';
@@ -29,6 +28,8 @@ export interface ExecutionHost extends BodyIo {
   copyFile(from: string, to: string): Promise<void>;
   /** Asks for files to attach; an empty list when the user cancels. */
   chooseFiles(multiple: boolean): Promise<string[]>;
+  /** Asks for a folder (the working directory); undefined when the user cancels. */
+  chooseDirectory(): Promise<string | undefined>;
   /** Writes a stored response body to a new temporary file and returns its path. */
   writeBodyFile(bytes: Uint8Array): Promise<string>;
 }
@@ -75,10 +76,11 @@ export function registerExecution(
   resolveVariables: MessageResolver = NO_VARIABLES,
   protect: ProtectionResolver = NOT_PROTECTED,
   authorize: AuthResolver = NO_AUTH,
+  bodyIo: BodyIo = host,
 ): void {
   router.register(executionSendChannel, async (message) => {
     const { value: resolved, report } = resolveVariables(authorize(message));
-    const prepared = await tryPrepareSend(resolved, host);
+    const prepared = await tryPrepareSend(resolved, bodyIo);
     if ('failure' in prepared) {
       const failed = { kind: 'invalid' as const, message: prepared.failure };
       host.emit(message.requestId, { type: 'error', ...failed });
@@ -99,7 +101,6 @@ export function registerExecution(
     });
     return { ...result, response: { ...result.response, headers: [...result.response.headers] } };
   });
-  router.register(filesChooseChannel, async ({ multiple }) => ({ paths: await host.chooseFiles(multiple) }));
   router.register(executionCancelChannel, ({ requestId }) =>
     Promise.resolve({ cancelled: executor.cancel(requestId) }),
   );

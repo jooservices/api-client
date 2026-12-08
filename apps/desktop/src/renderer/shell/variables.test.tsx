@@ -93,6 +93,7 @@ function execution(body: string): { api: ExecutionApi; sent: SendInputMessage[] 
       cancel: () => Promise.resolve(true),
       saveBody: () => Promise.resolve(true),
       chooseFiles: () => Promise.resolve([]),
+      embedFiles: () => Promise.resolve([]),
       readBody: () => Promise.resolve({ status: 'ok', bytes: new TextEncoder().encode(body) }),
       onProgress: () => () => undefined,
     },
@@ -173,6 +174,7 @@ describe('executions of saved requests', () => {
       cancel: () => Promise.resolve(true),
       saveBody: () => Promise.resolve(true),
       chooseFiles: () => Promise.resolve([]),
+      embedFiles: () => Promise.resolve([]),
       readBody: () => Promise.resolve({ status: 'missing' }),
       onProgress: () => () => undefined,
     };

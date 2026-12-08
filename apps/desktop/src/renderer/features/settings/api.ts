@@ -7,6 +7,14 @@ import {
   settingsResetChannel,
   settingsUpdateChannel,
 } from '../../../shared/settings-channels.js';
+import {
+  filesChooseDirectoryChannel,
+  filesDefaultsChannel,
+  filesListEmbeddedChannel,
+  filesRemoveEmbeddedChannel,
+  filesRenameEmbeddedChannel,
+  type EmbeddedFileMessage,
+} from '../../../shared/file-channels.js';
 
 export type SettingValue = boolean | number | string;
 export type SettingValues = Readonly<Record<string, SettingValue>>;
@@ -48,6 +56,12 @@ export interface About {
 type UpdateOutcome =
   { readonly ok: true; readonly values: SettingValues } | { readonly ok: false; readonly problem: string };
 
+/** A file kept in the database as a test data file. */
+export type EmbeddedFileInfo = EmbeddedFileMessage;
+
+type RenameOutcome =
+  { readonly ok: true; readonly files: readonly EmbeddedFileInfo[] } | { readonly ok: false; readonly problem: string };
+
 /** The application settings of the open session and the About data, as plain functions. */
 export interface AppSettingsApi {
   load(): Promise<AppSettings>;
@@ -55,6 +69,13 @@ export interface AppSettingsApi {
   reset(tab: SettingsTab): Promise<SettingValues>;
   about(): Promise<About>;
   openLogs(): Promise<boolean>;
+  /** The folder the working directory is while the option is empty: the default of the operating system. */
+  defaultWorkingDirectory(): Promise<string>;
+  /** Asks for a folder; undefined when the user cancels. */
+  chooseWorkingDirectory(): Promise<string | undefined>;
+  embeddedFiles(): Promise<readonly EmbeddedFileInfo[]>;
+  renameEmbedded(id: string, name: string): Promise<RenameOutcome>;
+  removeEmbedded(id: string): Promise<readonly EmbeddedFileInfo[]>;
 }
 
 export function createAppSettingsApi(invoke: Invoke): AppSettingsApi {
@@ -68,5 +89,10 @@ export function createAppSettingsApi(invoke: Invoke): AppSettingsApi {
       return { version: versions.app, ...about };
     },
     openLogs: async () => (await call(settingsOpenLogsChannel, {})).opened,
+    defaultWorkingDirectory: async () => (await call(filesDefaultsChannel, {})).workingDirectory,
+    chooseWorkingDirectory: async () => (await call(filesChooseDirectoryChannel, {})).path,
+    embeddedFiles: async () => (await call(filesListEmbeddedChannel, {})).files,
+    renameEmbedded: (id, name) => call(filesRenameEmbeddedChannel, { id, name }),
+    removeEmbedded: async (id) => (await call(filesRemoveEmbeddedChannel, { id })).files,
   };
 }

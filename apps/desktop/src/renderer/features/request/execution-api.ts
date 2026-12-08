@@ -32,6 +32,8 @@ export interface ExecutionApi {
   saveBody(requestId: string): Promise<boolean>;
   /** Asks the user for files; an empty list when the dialog is cancelled. */
   chooseFiles(multiple: boolean): Promise<string[]>;
+  /** Asks for files and copies them into the database; resolves to references to the embedded copies. */
+  embedFiles(multiple: boolean): Promise<string[]>;
   /** Reads the body of a finished request; a body larger than `maxBytes` is reported, not read. */
   readBody(requestId: string, maxBytes: number): Promise<ReadBodyReply>;
   /** Asks whether a send needs the person's confirmation; a window without the question never asks. */
@@ -54,6 +56,7 @@ export function createExecutionApi(bridge: ExecutionBridge): ExecutionApi {
     cancel: async (requestId) => (await call(executionCancelChannel, { requestId })).cancelled,
     saveBody: async (requestId) => (await call(executionSaveBodyChannel, { requestId })).saved,
     chooseFiles: async (multiple) => (await call(filesChooseChannel, { multiple })).paths,
+    embedFiles: async (multiple) => (await call(filesChooseChannel, { multiple, embed: true })).paths,
     readBody: (requestId, maxBytes) => call(executionReadBodyChannel, { requestId, maxBytes }),
     checkProtection: (question) => call(executionProtectionCheckChannel, question),
     skipProtectionToday: async (protectionKey) => {

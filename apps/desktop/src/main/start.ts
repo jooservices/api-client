@@ -9,6 +9,7 @@ import { APP_SCHEME, resolveAppFile } from './app-protocol.js';
 import {
   createCollections,
   createCustomMethods,
+  createEmbeddedFiles,
   createHistory,
   createHeaderPresets,
   createManageProfile,
@@ -70,6 +71,10 @@ function executionHost(bodyDir: string): ExecutionHost {
       });
       return chosen.canceled ? [] : chosen.filePaths;
     },
+    chooseDirectory: async () => {
+      const chosen = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] });
+      return chosen.canceled ? undefined : chosen.filePaths[0];
+    },
   };
 }
 
@@ -112,6 +117,10 @@ export async function start(): Promise<void> {
       manage: createManageProfile(process.env),
       files: diskArchiveFiles(host.chooseSavePath.bind(host)),
       settings: createSettings(process.env),
+      fileServices: {
+        embedded: createEmbeddedFiles(process.env),
+        defaultDirectory: join(app.getPath('documents'), 'API Client'),
+      },
       about: {
         build: `${process.platform} ${process.arch}, Electron ${process.versions.electron}`,
         databasePath: databasePath(process.env),
