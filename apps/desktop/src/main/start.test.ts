@@ -519,9 +519,11 @@ describe('start', () => {
     });
 
     it('Given a form-data body with a file, when it is sent, then the file is read here and the boundary is in the content type', async () => {
-      const file = join(mkdtempSync(join(tmpdir(), 'apic-part-')), 'part.txt');
-      writeFileSync(file, 'FILE-CONTENT');
+      mkdirSync(join(state.appPath, 'API Client'), { recursive: true });
+      writeFileSync(join(state.appPath, 'API Client', 'part.txt'), 'FILE-CONTENT');
+      const file = 'part.txt';
       await start();
+      await ipcCall('session.startGuest');
       void ipcCall('execution.send', {
         ...sendInput,
         method: 'POST',
@@ -559,6 +561,7 @@ describe('start', () => {
 
     it('Given the file chooser, when files are chosen, then their paths return; when the dialog is cancelled the list is empty; several files are allowed only when asked', async () => {
       await start();
+      await ipcCall('session.startGuest');
       state.openPaths = ['/a.txt', '/b.txt'];
       expect(await ipcCall('files.choose', { multiple: true })).toEqual({
         ok: true,
@@ -569,6 +572,20 @@ describe('start', () => {
       expect(state.openOptions?.properties).toEqual(['openFile']);
       state.openPaths = undefined;
       expect(await ipcCall('files.choose', { multiple: true })).toEqual({ ok: true, value: { paths: [] } });
+    });
+
+    it('Given the working directory dialog, when a folder is chosen or cancelled, then the path or nothing returns and the default is the documents folder', async () => {
+      await start();
+      await ipcCall('session.startGuest');
+      state.openPaths = ['/work'];
+      expect(await ipcCall('files.chooseDirectory', {})).toEqual({ ok: true, value: { path: '/work' } });
+      expect(state.openOptions?.properties).toEqual(['openDirectory', 'createDirectory']);
+      state.openPaths = undefined;
+      expect(await ipcCall('files.chooseDirectory', {})).toEqual({ ok: true, value: {} });
+      expect(await ipcCall('files.defaults', {})).toEqual({
+        ok: true,
+        value: { workingDirectory: join(state.appPath, 'API Client') },
+      });
     });
 
     it('Given a request that failed, when it is sent, then the result carries the error and no body is kept for saving', async () => {

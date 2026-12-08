@@ -15,6 +15,11 @@ function api(
     reset: () => Promise.resolve(values),
     about: () => Promise.resolve({ version: '1', build: 'b', databasePath: '/db', logsFolder: '/l', notices: [] }),
     openLogs: () => Promise.resolve(true),
+    defaultWorkingDirectory: () => Promise.resolve('/docs'),
+    chooseWorkingDirectory: () => Promise.resolve(undefined),
+    embeddedFiles: () => Promise.resolve([]),
+    renameEmbedded: () => Promise.resolve({ ok: true, files: [] }),
+    removeEmbedded: () => Promise.resolve([]),
   };
 }
 

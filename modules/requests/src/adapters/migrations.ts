@@ -39,4 +39,17 @@ CREATE TABLE history_setting (
   max_age_days INTEGER NOT NULL
 );`,
   },
+  {
+    version: 302,
+    name: 'embedded_file',
+    sql: `CREATE TABLE embedded_file (
+  id TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profile (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  content BLOB NOT NULL
+);
+CREATE INDEX embedded_file_profile ON embedded_file (profile_id, created_at DESC);`,
+  },
 ];

@@ -24,6 +24,7 @@ export {
   type RawLanguage,
   type SerializedBody,
 } from './body.js';
+export { isAbsolutePath, isInside, joinPath, normalizePath, relativeTo } from './file-path.js';
 export { jsonPathOf, type PathSegment } from './json-path.js';
 export { beautifyJson, removeComments, validateJson, type JsonProblem } from './json-text.js';
 export { ALLOWED, decodeSelection, encodeComponent, encodeSelection } from './encoding.js';

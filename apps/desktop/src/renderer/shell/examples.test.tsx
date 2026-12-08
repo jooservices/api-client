@@ -60,6 +60,7 @@ function execution(): Execution {
       cancel: () => Promise.resolve(true),
       saveBody: () => Promise.resolve(true),
       chooseFiles: () => Promise.resolve([]),
+      embedFiles: () => Promise.resolve([]),
       readBody: () => Promise.resolve({ status: 'ok', bytes: new TextEncoder().encode('{"id":1}') }),
       onProgress: () => () => undefined,
     },

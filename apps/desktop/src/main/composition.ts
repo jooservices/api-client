@@ -23,9 +23,10 @@ import { SearchService } from '@api-client/search';
 import { SqliteSearchIndex, searchMigrations } from '@api-client/search/adapters';
 import { SettingsService } from '@api-client/settings';
 import { SqliteSettingsRepository, settingsMigrations } from '@api-client/settings/adapters';
-import { CustomMethods, History } from '@api-client/requests';
+import { CustomMethods, EmbeddedFiles, History } from '@api-client/requests';
 import {
   SqliteCustomMethodRepository,
+  SqliteEmbeddedFileRepository,
   SqliteHistoryRepository,
   requestMigrations,
 } from '@api-client/requests/adapters';
@@ -90,6 +91,11 @@ export function createSettings(env: Env): SettingsService {
 /** The custom methods of the request builder, kept in the same database as the sessions. */
 export function createCustomMethods(env: Env): CustomMethods {
   return new CustomMethods(new SqliteCustomMethodRepository(openConnection(databasePath(env))));
+}
+
+/** The embedded (test data) files of the profiles, kept in the same database as the sessions. */
+export function createEmbeddedFiles(env: Env): EmbeddedFiles {
+  return new EmbeddedFiles(new SqliteEmbeddedFileRepository(openConnection(databasePath(env))), () => randomUUID());
 }
 
 /** The request history of the profiles, kept in the same database as the sessions. */

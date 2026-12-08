@@ -1,6 +1,6 @@
 import type { ManageProfile, SessionService } from '@api-client/profiles';
 import type { HeaderPresets } from '@api-client/network';
-import type { CustomMethods, History } from '@api-client/requests';
+import { guardedIo, type CustomMethods, type History } from '@api-client/requests';
 import { ConsoleService } from '@api-client/scripting';
 import { HomeService, type WorkspaceService } from '@api-client/workspaces';
 import { Router } from '@api-client/ipc';
@@ -51,6 +51,7 @@ import { registerSearchChannels } from './search-ipc.js';
 import { registerWorkspaceChannels } from './workspaces-ipc.js';
 import { SkipToday } from '@api-client/execution';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
+import { createFileAccess, registerFileChannels, type FileServices } from './files-ipc.js';
 import { createProtectionResolver, registerProtectionChannels, type ProtectionServices } from './protection-ipc.js';
 import { createSendObserver, registerHistoryChannels } from './history-ipc.js';
 import { ResponseBodies } from './response-bodies.js';
@@ -88,6 +89,7 @@ export function registerIpc(
     readonly files: ArchiveFiles;
     readonly settings: SettingsService;
     readonly about: AboutSource;
+    readonly fileServices: FileServices;
   },
 ): void {
   const router = new Router({
@@ -127,6 +129,7 @@ export function registerIpc(
   registerNetworkChannels(router, presets, () => profileId(session));
   const profile = (): string => profileId(session);
   registerHomeChannels(router, new HomeService({ elements: collections.recent, workspaces, providers: [] }), profile);
+  const access = createFileAccess(account.settings, profile, account.fileServices.defaultDirectory);
   const bodies = new ResponseBodies();
   const requestConsole = new ConsoleService();
   const protection: ProtectionServices = {
@@ -148,8 +151,10 @@ export function registerIpc(
     createMessageResolver(collections.variableServices),
     createProtectionResolver(protection),
     createAuthResolver(collections.auth),
+    guardedIo(execution.host, access, account.fileServices.embedded.readerFor(profile)),
   );
   registerAuthChannels(router, collections.auth);
+  registerFileChannels(router, execution.host, account.fileServices, access, profile);
   registerProtectionChannels(router, protection);
   registerVariableChannels(router, collections.variableServices);
   registerEnvironmentChannels(router, collections.variableServices);

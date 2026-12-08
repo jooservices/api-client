@@ -175,6 +175,7 @@ describe('sending in a protected environment through the real pipeline', () => {
     chooseSavePath: () => Promise.resolve(undefined),
     copyFile: () => Promise.resolve(),
     chooseFiles: () => Promise.resolve([]),
+    chooseDirectory: () => Promise.resolve(undefined),
     writeBodyFile: () => Promise.resolve('/tmp/x'),
   };
 

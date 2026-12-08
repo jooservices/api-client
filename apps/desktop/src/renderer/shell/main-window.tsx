@@ -34,6 +34,7 @@ import { HistoryPanel } from '../features/history/history-panel.js';
 import { RequestDetails } from '../features/request/request-details.js';
 import { RequestEditor } from '../features/request/request-editor.js';
 import { PinChanged } from '../features/environments/pin-context.js';
+import { FileActionsProvider } from '../features/request/file-actions.js';
 import { useEnvironments, type EnvironmentSupport } from '../features/environments/use-environments.js';
 import { ProtectionLayer } from '../features/request/protection-dialog.js';
 import type { VariablesApi } from '../features/variables/api.js';
@@ -774,6 +775,7 @@ export function MainWindow({
     chooseFiles: executions.chooseFiles,
     onTry: tryExample,
   });
+  const fileActions = useMemo(() => ({ embedFiles: executions.embedFiles }), [executions.embedFiles]);
   const menu = menus(state, apply);
   const active = state.tabs.find((tab) => tab.id === state.activeId);
   const home = useHome(homeSupport, active !== undefined, executions.finished, {
@@ -819,198 +821,200 @@ export function MainWindow({
   return (
     <ShortcutHintsProvider hints={hints}>
       <PinChanged.Provider value={env.onPinChanged}>
-        <div {...env.frame}>
-          {env.bar}
-          <AppShell
-            header={
-              <Header
-                banner={banner}
-                chip={chip}
-                onHome={home.open}
-                onNew={() => {
-                  setCreating(true);
-                }}
-                onSearch={finder.openSearch}
-                profileItems={profileItems(account, signOut.request)}
-                environment={env.selector}
-              />
-            }
-            sidebar={
-              sidebarVisible ? (
-                <Sidebar
-                  elements={elements}
-                  collections={collections}
-                  environments={env.pane}
-                  history={
-                    <HistoryPane
-                      api={history}
-                      workspaceId={workspaceId}
-                      refreshKey={executions.finished}
-                      onOpen={openHistory}
-                    />
-                  }
-                  onOpen={(e) => {
-                    home.close();
-                    apply((s) => store.openPreview(s, e));
-                  }}
-                />
-              ) : null
-            }
-            sidebarWidth={sidebarVisible ? sizes.leftSidebar : 0}
-            railWidth={sizes.rightRail}
-            onResizeSidebar={(delta) => {
-              setSizes((current) => resize(current, 'leftSidebar', delta));
-            }}
-            onResizeRail={(delta) => {
-              setSizes((current) => resize(current, 'rightRail', delta));
-            }}
-            workbench={
-              <>
-                <Tabs
-                  tabs={state.tabs}
-                  activeId={state.activeId}
-                  compact={compact}
-                  onSelect={(id) => {
-                    home.close();
-                    apply((s) => store.select(s, id));
-                  }}
+        <FileActionsProvider value={fileActions}>
+          <div {...env.frame}>
+            {env.bar}
+            <AppShell
+              header={
+                <Header
+                  banner={banner}
+                  chip={chip}
+                  onHome={home.open}
                   onNew={() => {
-                    home.close();
-                    apply(store.openNew);
+                    setCreating(true);
                   }}
-                  onClose={(id) => {
-                    apply((s) => store.close(s, id));
-                  }}
-                  onReorder={(from, to) => {
-                    apply((s) => store.reorder(s, from, to));
-                  }}
-                  overflowItems={menu.overflow}
-                  contextItems={menu.context}
+                  onSearch={finder.openSearch}
+                  profileItems={profileItems(account, signOut.request)}
+                  environment={env.selector}
                 />
-                <SaveBar saved={saved} tab={active} enabled={saving !== undefined} />
-                <HomeOr page={home.page}>
-                  {active === undefined ? null : (
-                    <TabPanel
-                      tab={active}
-                      request={drafts[active.id] ?? requestOfTab(active)}
-                      customMethods={customMethods}
-                      onChange={(request) => {
-                        changeDraft(active.id, request);
-                      }}
-                      onRememberMethod={rememberMethod}
-                      run={executions.runOf(active.id)}
-                      onSend={(download, changed) => {
-                        executions.send(active.id, changed ?? drafts[active.id] ?? requestOfTab(active), download);
-                      }}
-                      onCancel={() => {
-                        executions.cancel(active.id);
-                      }}
-                      onClear={() => {
-                        executions.clear(active.id);
-                      }}
-                      onResolve={(choice) => {
-                        apply((s) => store.resolveConflict(s, active.id, choice));
-                      }}
-                      presets={presets}
-                      chooseFiles={executions.chooseFiles}
-                      responses={{
-                        ...responseSources(execution, engine, openLink, requestConsoleDrawer.open),
-                        compare: compareSource(history, workspaceId),
-                      }}
-                      onSaveAsExample={exampleSupport.saverFor(active, drafts)}
-                      variables={variables}
-                      workspaceId={workspaceId}
-                      environmentId={env.selectedId}
-                    />
-                  )}
-                </HomeOr>
-                {exampleSupport.notice}
-                <DetailsBar saved={saved} tab={active} />
-                <SearchCoach coach={coach} shortcut={hints.get('search')} />
-                {exampleSupport.panel(active)}
-                {collectionPage}
-                {workspaces}
-                {requestConsoleDrawer.drawer(executions.finished)}
-                {trashDrawer.drawer}
-              </>
-            }
-            rail={rail}
-            footer={
-              <>
-                <button
-                  type="button"
-                  aria-pressed={sidebarVisible}
-                  aria-label={t('footer.toggleSidebar')}
-                  title={commandTitle(hints, 'toggleSidebar', t('footer.toggleSidebar'))}
-                  onClick={() => {
-                    setSidebarVisible(!sidebarVisible);
-                  }}
-                >
-                  ☰
-                </button>
-                <FooterItems commands={commands} />
-                <span style={{ flex: 1 }} />
-                <span>{sessionLabel}</span>
-              </>
-            }
-          />
-          {pending === undefined ? null : (
-            <CloseQuestion
-              title={pending.title}
-              onAnswer={(answer) => {
-                if (answer === 'save' && saving !== undefined) saved.save(pending, true);
-                apply((s) => store.answerClose(s, answer === 'save' && saving !== undefined ? 'cancel' : answer));
+              }
+              sidebar={
+                sidebarVisible ? (
+                  <Sidebar
+                    elements={elements}
+                    collections={collections}
+                    environments={env.pane}
+                    history={
+                      <HistoryPane
+                        api={history}
+                        workspaceId={workspaceId}
+                        refreshKey={executions.finished}
+                        onOpen={openHistory}
+                      />
+                    }
+                    onOpen={(e) => {
+                      home.close();
+                      apply((s) => store.openPreview(s, e));
+                    }}
+                  />
+                ) : null
+              }
+              sidebarWidth={sidebarVisible ? sizes.leftSidebar : 0}
+              railWidth={sizes.rightRail}
+              onResizeSidebar={(delta) => {
+                setSizes((current) => resize(current, 'leftSidebar', delta));
               }}
+              onResizeRail={(delta) => {
+                setSizes((current) => resize(current, 'rightRail', delta));
+              }}
+              workbench={
+                <>
+                  <Tabs
+                    tabs={state.tabs}
+                    activeId={state.activeId}
+                    compact={compact}
+                    onSelect={(id) => {
+                      home.close();
+                      apply((s) => store.select(s, id));
+                    }}
+                    onNew={() => {
+                      home.close();
+                      apply(store.openNew);
+                    }}
+                    onClose={(id) => {
+                      apply((s) => store.close(s, id));
+                    }}
+                    onReorder={(from, to) => {
+                      apply((s) => store.reorder(s, from, to));
+                    }}
+                    overflowItems={menu.overflow}
+                    contextItems={menu.context}
+                  />
+                  <SaveBar saved={saved} tab={active} enabled={saving !== undefined} />
+                  <HomeOr page={home.page}>
+                    {active === undefined ? null : (
+                      <TabPanel
+                        tab={active}
+                        request={drafts[active.id] ?? requestOfTab(active)}
+                        customMethods={customMethods}
+                        onChange={(request) => {
+                          changeDraft(active.id, request);
+                        }}
+                        onRememberMethod={rememberMethod}
+                        run={executions.runOf(active.id)}
+                        onSend={(download, changed) => {
+                          executions.send(active.id, changed ?? drafts[active.id] ?? requestOfTab(active), download);
+                        }}
+                        onCancel={() => {
+                          executions.cancel(active.id);
+                        }}
+                        onClear={() => {
+                          executions.clear(active.id);
+                        }}
+                        onResolve={(choice) => {
+                          apply((s) => store.resolveConflict(s, active.id, choice));
+                        }}
+                        presets={presets}
+                        chooseFiles={executions.chooseFiles}
+                        responses={{
+                          ...responseSources(execution, engine, openLink, requestConsoleDrawer.open),
+                          compare: compareSource(history, workspaceId),
+                        }}
+                        onSaveAsExample={exampleSupport.saverFor(active, drafts)}
+                        variables={variables}
+                        workspaceId={workspaceId}
+                        environmentId={env.selectedId}
+                      />
+                    )}
+                  </HomeOr>
+                  {exampleSupport.notice}
+                  <DetailsBar saved={saved} tab={active} />
+                  <SearchCoach coach={coach} shortcut={hints.get('search')} />
+                  {exampleSupport.panel(active)}
+                  {collectionPage}
+                  {workspaces}
+                  {requestConsoleDrawer.drawer(executions.finished)}
+                  {trashDrawer.drawer}
+                </>
+              }
+              rail={rail}
+              footer={
+                <>
+                  <button
+                    type="button"
+                    aria-pressed={sidebarVisible}
+                    aria-label={t('footer.toggleSidebar')}
+                    title={commandTitle(hints, 'toggleSidebar', t('footer.toggleSidebar'))}
+                    onClick={() => {
+                      setSidebarVisible(!sidebarVisible);
+                    }}
+                  >
+                    ☰
+                  </button>
+                  <FooterItems commands={commands} />
+                  <span style={{ flex: 1 }} />
+                  <span>{sessionLabel}</span>
+                </>
+              }
             />
-          )}
-          {signOut.question}
-          {saved.dialog}
-          <PaletteHost
-            open={palette}
-            commands={everyCommand}
-            onClose={() => {
-              setPalette(false);
-            }}
-          />
-          {creating ? (
-            <NewDialog
-              onChoose={(id) => {
-                setCreating(false);
-                chooseNewItem(id, onCreateCollection, () => {
-                  apply(store.openNew);
-                });
-              }}
+            {pending === undefined ? null : (
+              <CloseQuestion
+                title={pending.title}
+                onAnswer={(answer) => {
+                  if (answer === 'save' && saving !== undefined) saved.save(pending, true);
+                  apply((s) => store.answerClose(s, answer === 'save' && saving !== undefined ? 'cancel' : answer));
+                }}
+              />
+            )}
+            {signOut.question}
+            {saved.dialog}
+            <PaletteHost
+              open={palette}
+              commands={everyCommand}
               onClose={() => {
-                setCreating(false);
+                setPalette(false);
               }}
             />
-          ) : null}
-          {searching ? (
-            <TabSearch
-              state={state}
-              onPick={(id) => {
-                apply((s) => store.select(s, id));
+            {creating ? (
+              <NewDialog
+                onChoose={(id) => {
+                  setCreating(false);
+                  chooseNewItem(id, onCreateCollection, () => {
+                    apply(store.openNew);
+                  });
+                }}
+                onClose={() => {
+                  setCreating(false);
+                }}
+              />
+            ) : null}
+            {searching ? (
+              <TabSearch
+                state={state}
+                onPick={(id) => {
+                  apply((s) => store.select(s, id));
+                }}
+                onClose={() => {
+                  setSearching(false);
+                }}
+              />
+            ) : null}
+            <SearchLayer
+              support={search}
+              workspaceId={workspaceId}
+              openers={finder}
+              commands={everyCommand}
+              tabs={state.tabs}
+              onOpenRequest={(element) => {
+                home.close();
+                apply((s) => store.openPreview(s, element));
               }}
-              onClose={() => {
-                setSearching(false);
-              }}
+              onReplaced={saved.reloadClean}
             />
-          ) : null}
-          <SearchLayer
-            support={search}
-            workspaceId={workspaceId}
-            openers={finder}
-            commands={everyCommand}
-            tabs={state.tabs}
-            onOpenRequest={(element) => {
-              home.close();
-              apply((s) => store.openPreview(s, element));
-            }}
-            onReplaced={saved.reloadClean}
-          />
-          {env.dialogs}
-          <ProtectionLayer prompt={executions.protection} onAnswer={executions.answerProtection} />
-        </div>
+            {env.dialogs}
+            <ProtectionLayer prompt={executions.protection} onAnswer={executions.answerProtection} />
+          </div>
+        </FileActionsProvider>
       </PinChanged.Provider>
     </ShortcutHintsProvider>
   );

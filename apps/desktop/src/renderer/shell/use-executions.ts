@@ -25,6 +25,8 @@ export interface Executions {
   readonly clear: (tabId: string) => void;
   /** Asks the user for files (form-data parts and binary bodies). */
   readonly chooseFiles: (multiple: boolean) => Promise<readonly string[]>;
+  /** Asks the user for files and keeps a copy of each in the database (the Embed file action). */
+  readonly embedFiles: (multiple: boolean) => Promise<readonly string[]>;
   /** The question of a write in a protected environment that waits for the person; undefined when there is none. */
   readonly protection: ProtectionPrompt | undefined;
   /** The person's answer: send (and maybe not ask again today for this request) or do not send. */
@@ -57,6 +59,7 @@ export const unavailableExecution: ExecutionApi = {
   cancel: () => Promise.resolve(false),
   saveBody: () => Promise.resolve(false),
   chooseFiles: () => Promise.resolve([]),
+  embedFiles: () => Promise.resolve([]),
   readBody: () => Promise.resolve({ status: 'missing' }),
   onProgress: () => () => undefined,
 };
@@ -213,5 +216,6 @@ export function useExecutions(
       setRuns((current) => (current[tabId]?.status === 'finished' ? { ...current, [tabId]: IDLE } : current));
     },
     chooseFiles: (multiple) => api.chooseFiles(multiple),
+    embedFiles: (multiple) => api.embedFiles(multiple),
   };
 }

@@ -1,46 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { echoServer as echo } from './echo-server.js';
-import { exit, launch } from './launch.js';
-
-async function guestWindow(): Promise<Awaited<ReturnType<typeof launch>>> {
-  const launched = await launch();
-  await launched.page.getByRole('button', { name: 'Continue as guest' }).click();
-  await launched.page.getByRole('tab', { name: /Untitled Request/ }).waitFor();
-  return launched;
-}
-
-const method = async (page: Page, name: string): Promise<void> => {
-  await page.getByRole('button', { name: 'HTTP method' }).click();
-  await page.getByRole('menuitem', { name, exact: true }).click();
-};
-
-async function prepare(page: Page, url: string): Promise<void> {
-  await method(page, 'POST');
-  await page.getByRole('textbox', { name: 'Request URL' }).fill(url);
-  await page.getByRole('tab', { name: /^Body/ }).click();
-}
-
-async function send(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByRole('status').first()).toContainText('200 OK');
-}
-
-/** Makes the next file dialog answer with the given paths, as if the user had chosen them. */
-async function answerDialog(app: ElectronApplication, paths: string[]): Promise<void> {
-  await app.evaluate(({ dialog }, chosen) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: chosen });
-  }, paths);
-}
-
-const tempFile = (name: string, content: Uint8Array | string): string => {
-  const path = join(mkdtempSync(join(tmpdir(), 'apic-e2e-file-')), name);
-  writeFileSync(path, content);
-  return path;
-};
+import { exit } from './launch.js';
+import { allowOutsideFiles, answerDialog, guestWindow, prepare, send, tempFile } from './file-helpers.js';
 
 test('Given the Body tab, when it is opened, then the six modes are selectable and none is chosen with its message', async () => {
   const { app, page } = await guestWindow();
@@ -56,6 +18,7 @@ test('Given the Body tab, when it is opened, then the six modes are selectable a
 test('Given form-data with a text row and a row with two files, when it is sent, then the server receives multipart data and the boundary header is set', async () => {
   const server = await echo();
   const { app, page } = await guestWindow();
+  await allowOutsideFiles(page);
   await prepare(page, `${server.base}/upload`);
   await page.getByRole('radio', { name: 'form-data' }).check();
   await page.getByLabel('Key 1').fill('title');
@@ -136,11 +99,12 @@ test('Given binary mode with a file, when it is sent, then the exact bytes arriv
   const server = await echo();
   const { app, page } = await guestWindow();
   const bytes = randomBytes(8192);
+  await allowOutsideFiles(page);
   await prepare(page, `${server.base}/bin`);
   await page.getByRole('radio', { name: 'binary' }).check();
   await answerDialog(app, [tempFile('blob.bin', bytes)]);
   await page.getByRole('button', { name: 'Select file' }).click();
-  await expect(page.getByText('blob.bin')).toBeVisible();
+  await expect(page.getByText('blob.bin', { exact: true })).toBeVisible();
   await send(page);
   expect(server.last().bytes.equals(bytes)).toBe(true);
   expect(server.last().headers['content-type']).toBeUndefined();

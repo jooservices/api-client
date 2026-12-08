@@ -111,10 +111,14 @@ export const executionSaveBodyChannel = defineChannel(
   z.object({ saved: z.boolean() }),
 );
 
-/** Asks the user for files (a file part of a form, a binary body); an empty list when the dialog is cancelled. */
+/**
+ * Asks the user for files (a file part of a form, a binary body); an empty list when the dialog is cancelled. A path
+ * inside the working directory comes back relative to it, any other as an absolute path. With `embed` the files are
+ * copied into the database and come back as references to the embedded copies.
+ */
 export const filesChooseChannel = defineChannel(
   'files.choose',
-  z.object({ multiple: z.boolean() }),
+  z.object({ multiple: z.boolean(), embed: z.boolean().optional() }),
   z.object({ paths: z.array(z.string()) }),
 );
 

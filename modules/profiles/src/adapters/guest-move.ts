@@ -186,6 +186,7 @@ export function moveGuestSession(env: MoveEnvironment, request: MoveRequest): vo
   connection.prepare('UPDATE header_preset SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
   connection.prepare('UPDATE OR IGNORE custom_method SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
   connection.prepare('UPDATE history_entry SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
+  connection.prepare('UPDATE embedded_file SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
   // The history settings of the receiving profile win over those of the guest session.
   connection
     .prepare('UPDATE OR IGNORE history_setting SET profile_id = ? WHERE profile_id = ?')

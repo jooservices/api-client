@@ -6,6 +6,7 @@ import {
   createAppSettingsApi,
   type AppSettings,
   type AppSettingsApi,
+  type EmbeddedFileInfo,
   type SettingDefinition,
   type SettingValues,
 } from './api.js';
@@ -46,6 +47,20 @@ const DEFINITIONS: SettingDefinition[] = [
     default: 'x',
   },
   { key: 'misc.count', tab: 'general', section: 'misc', kind: { kind: 'integer', min: 0, max: 9 }, default: 3 },
+  {
+    key: 'workingDirectory.path',
+    tab: 'general',
+    section: 'workingDirectory',
+    kind: { kind: 'text', maxLength: 1024 },
+    default: '',
+  },
+  {
+    key: 'workingDirectory.readOutside',
+    tab: 'general',
+    section: 'workingDirectory',
+    kind: { kind: 'boolean' },
+    default: false,
+  },
   { key: 'theme.sync', tab: 'themes', section: 'theme', kind: { kind: 'boolean' }, default: true },
   {
     key: 'theme.light',
@@ -94,12 +109,19 @@ interface FakeApi extends AppSettingsApi {
 }
 
 function fakeApi(
-  options: { refuse?: string; failLoad?: boolean; failAbout?: boolean; values?: SettingValues } = {},
+  options: {
+    refuse?: string;
+    failLoad?: boolean;
+    failAbout?: boolean;
+    values?: SettingValues;
+    embedded?: readonly EmbeddedFileInfo[];
+  } = {},
 ): FakeApi {
   let values: SettingValues = options.values ?? DEFAULTS;
   const updates: [string, unknown][] = [];
   const resets: string[] = [];
   const opened: number[] = [];
+  let embedded: readonly EmbeddedFileInfo[] = options.embedded ?? [];
   return {
     updates,
     resets,
@@ -124,6 +146,18 @@ function fakeApi(
       opened.push(1);
       return Promise.resolve(true);
     },
+    defaultWorkingDirectory: () => Promise.resolve('/home/ann/Documents/API Client'),
+    chooseWorkingDirectory: () => Promise.resolve('/home/ann/projects'),
+    embeddedFiles: () => Promise.resolve(embedded),
+    renameEmbedded: (id, name) => {
+      if (name.includes('/')) return Promise.resolve({ ok: false, problem: 'A file name cannot contain a slash.' });
+      embedded = embedded.map((file) => (file.id === id ? { ...file, name } : file));
+      return Promise.resolve({ ok: true, files: embedded });
+    },
+    removeEmbedded: (id) => {
+      embedded = embedded.filter((file) => file.id !== id);
+      return Promise.resolve(embedded);
+    },
   };
 }
 
@@ -141,6 +175,11 @@ describe('the settings api', () => {
       'settings.about': { build: 'b', databasePath: '/d', logsFolder: '/l', notices: [] },
       'app.versions': { app: '9.9.9', electron: 'e', node: 'n', chromium: 'c', sqlite: 's' },
       'settings.openLogs': { opened: true },
+      'files.defaults': { workingDirectory: '/home/ann/Documents/API Client' },
+      'files.chooseDirectory': { path: '/home/ann/projects' },
+      'files.listEmbedded': { files: [] },
+      'files.renameEmbedded': { ok: true, files: [] },
+      'files.removeEmbedded': { files: [] },
     };
     const invoke: Invoke = (channel, request) => {
       seen.push([channel, request]);
@@ -152,6 +191,11 @@ describe('the settings api', () => {
     expect(await api.reset('general')).toEqual(DEFAULTS);
     expect(await api.about()).toMatchObject({ version: '9.9.9', databasePath: '/d' });
     expect(await api.openLogs()).toBe(true);
+    expect(await api.defaultWorkingDirectory()).toBe('/home/ann/Documents/API Client');
+    expect(await api.chooseWorkingDirectory()).toBe('/home/ann/projects');
+    expect(await api.embeddedFiles()).toEqual([]);
+    expect(await api.renameEmbedded('e1', 'new.csv')).toEqual({ ok: true, files: [] });
+    expect(await api.removeEmbedded('e1')).toEqual([]);
     expect(seen.map(([channel]) => channel)).toEqual([
       'settings.get',
       'settings.update',
@@ -159,6 +203,11 @@ describe('the settings api', () => {
       'app.versions',
       'settings.about',
       'settings.openLogs',
+      'files.defaults',
+      'files.chooseDirectory',
+      'files.listEmbedded',
+      'files.renameEmbedded',
+      'files.removeEmbedded',
     ]);
   });
 });
@@ -518,5 +567,145 @@ describe('useSettingsWindow', () => {
     await waitFor(() => {
       expect(result.current.window).toBeNull();
     });
+  });
+});
+
+describe('the working directory and the test data files', () => {
+  const CSV = { id: 'e1', name: 'users.csv', size: 12, createdAt: '2026-12-09T00:00:00.000Z' };
+  const open = (api: AppSettingsApi): void => {
+    render(<SettingsWindow api={api} onClose={vi.fn()} />);
+  };
+
+  it('Given the working directory is empty, when General opens, then the operating system default is shown', async () => {
+    open(fakeApi());
+    expect(await screen.findByText('Working directory in use: /home/ann/Documents/API Client')).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Read files outside the working directory' }).checked,
+    ).toBe(false);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Use the default folder' }).disabled).toBe(true);
+  });
+
+  it('Given Browse, when a folder is chosen, then it becomes the working directory and the default can be restored', async () => {
+    const api = fakeApi();
+    open(api);
+    fireEvent.click(await screen.findByRole('button', { name: 'Browse' }));
+    expect(await screen.findByText('Working directory in use: /home/ann/projects')).toBeTruthy();
+    expect(api.updates).toContainEqual(['workingDirectory.path', '/home/ann/projects']);
+    fireEvent.click(screen.getByRole('button', { name: 'Use the default folder' }));
+    expect(await screen.findByText('Working directory in use: /home/ann/Documents/API Client')).toBeTruthy();
+  });
+
+  it('Given Browse and a cancelled dialog, when it closes, then nothing changes', async () => {
+    const api = { ...fakeApi(), chooseWorkingDirectory: () => Promise.resolve(undefined) };
+    open(api);
+    fireEvent.click(await screen.findByRole('button', { name: 'Browse' }));
+    await Promise.resolve();
+    expect(api.updates).toEqual([]);
+  });
+
+  it('Given a default that cannot be read, when General opens, then the option still renders', async () => {
+    const api = { ...fakeApi(), defaultWorkingDirectory: () => Promise.reject(new Error('down')) };
+    open(api);
+    expect(await screen.findByRole('button', { name: 'Browse' })).toBeTruthy();
+  });
+
+  it('Given the Data tab, when it opens, then the embedded files are listed as test data files', async () => {
+    open(fakeApi({ embedded: [CSV] }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    expect(await screen.findByText('users.csv')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Test data files' })).toBeTruthy();
+    expect(screen.getByText('12 bytes')).toBeTruthy();
+  });
+
+  it('Given no embedded file or a failing list, when the Data tab opens, then it says so', async () => {
+    open(fakeApi());
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    expect(await screen.findByText(/No test data files yet/)).toBeTruthy();
+    cleanup();
+    open({ ...fakeApi(), embeddedFiles: () => Promise.reject(new Error('down')) });
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    expect(await screen.findByText(/No test data files yet/)).toBeTruthy();
+  });
+
+  it('Given a file, when it is renamed, then the list shows the new name; a refused name keeps the box open', async () => {
+    open(fakeApi({ embedded: [CSV] }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rename users.csv' }));
+    const box = screen.getByRole('textbox', { name: 'New name for users.csv' });
+    fireEvent.change(box, { target: { value: 'a/b.csv' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.change(box, { target: { value: 'people.csv' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(await screen.findByText('people.csv')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('Given a rename in progress, when it is cancelled or another key is pressed, then the row goes back to its name', async () => {
+    open(fakeApi({ embedded: [CSV] }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rename users.csv' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'New name for users.csv' }), { key: 'a' });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('users.csv')).toBeTruthy();
+  });
+
+  it('Given a file, when it is deleted, then it leaves the list', async () => {
+    open(fakeApi({ embedded: [CSV] }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete users.csv' }));
+    expect(await screen.findByText(/No test data files yet/)).toBeTruthy();
+  });
+
+  it('Given a window closed before the list or the default folder answer, when the answers come late, then nothing is set', async () => {
+    let listed: (files: readonly EmbeddedFileInfo[]) => void = () => undefined;
+    let failed: (reason: Error) => void = () => undefined;
+    let defaulted: (path: string) => void = () => undefined;
+    const late = <T,>(capture: (resolve: (value: T) => void, reject: (reason: Error) => void) => void): Promise<T> =>
+      new Promise<T>((resolve, reject) => {
+        capture(resolve, reject);
+      });
+    const api = {
+      ...fakeApi(),
+      embeddedFiles: () =>
+        late<readonly EmbeddedFileInfo[]>((resolve) => {
+          listed = resolve;
+        }),
+      defaultWorkingDirectory: () =>
+        late<string>((resolve) => {
+          defaulted = resolve;
+        }),
+    };
+    const view = render(<SettingsWindow api={api} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    await screen.findByRole('heading', { name: 'Test data files' });
+    view.unmount();
+    await act(async () => {
+      listed([CSV]);
+      defaulted('/x');
+      await Promise.resolve();
+    });
+    const failing = {
+      ...fakeApi(),
+      embeddedFiles: () =>
+        late<readonly EmbeddedFileInfo[]>((_resolve, reject) => {
+          failed = reject;
+        }),
+    };
+    const second = render(<SettingsWindow api={failing} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    await screen.findByRole('heading', { name: 'Test data files' });
+    second.unmount();
+    await act(async () => {
+      failed(new Error('down'));
+      await Promise.resolve();
+    });
+  });
+
+  it('Given the Data tab closed before the list arrives, when the answer comes, then nothing is set', async () => {
+    open(fakeApi({ embedded: [CSV] }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'About' }));
+    await Promise.resolve();
   });
 });

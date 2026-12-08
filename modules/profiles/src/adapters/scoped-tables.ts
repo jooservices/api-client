@@ -10,6 +10,7 @@ export const PROFILE_SCOPED_TABLES = [
   'history_entry',
   'history_setting',
   'app_setting',
+  'embedded_file',
 ] as const;
 
 /** Tables whose rows belong to a workspace; they follow the workspace or are merged into the receiving one. */

@@ -52,6 +52,10 @@ export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps)
     const first = settingsTabs(t).find((entry) => next.tabs.includes(entry.id));
     if (first !== undefined && !next.tabs.includes(tab)) setTab(first.id);
   };
+  const workingDirectory = useMemo(
+    () => ({ defaultPath: () => api.defaultWorkingDirectory(), choose: () => api.chooseWorkingDirectory() }),
+    [api],
+  );
   return (
     <Dialog title={t('header.settings')} onEscape={onClose}>
       <input
@@ -94,7 +98,13 @@ export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps)
         hidden={!match.tabs.includes(tab)}
       >
         {tab === 'general' ? (
-          <OptionsTab tab="general" settings={settings} title={t('appSettings.generalOptions')} only={match.keys} />
+          <OptionsTab
+            tab="general"
+            settings={settings}
+            title={t('appSettings.generalOptions')}
+            only={match.keys}
+            workingDirectory={workingDirectory}
+          />
         ) : null}
         {tab === 'themes' ? (
           <OptionsTab
@@ -106,7 +116,7 @@ export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps)
           />
         ) : null}
         {tab === 'shortcuts' ? <ShortcutsTab settings={settings} only={match.keys} /> : null}
-        {tab === 'data' ? <DataTab about={about} /> : null}
+        {tab === 'data' ? <DataTab about={about} api={api} /> : null}
         {tab === 'addons' ? <AddonsTab /> : null}
         {tab === 'update' ? <UpdateTab about={about} settings={settings} /> : null}
         {tab === 'about' ? (

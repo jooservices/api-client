@@ -1,6 +1,7 @@
 import { BLANK_FIELD, fileName, type FormField } from '@api-client/requests';
 import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
+import { OutsideWarning, useFileActions } from './file-actions.js';
 
 export interface FormDataTableProps {
   readonly fields: readonly FormField[];
@@ -18,6 +19,7 @@ const isBlank = (field: FormField): boolean =>
  */
 export function FormDataTable({ fields, onChange, chooseFiles }: FormDataTableProps): ReactNode {
   const { t } = useI18n();
+  const actions = useFileActions();
   const view = [...fields, BLANK_FIELD];
   const update = (index: number, patch: Partial<FormField>): void => {
     const changed = view.map((field, position) => (position === index ? { ...field, ...patch } : field));
@@ -99,10 +101,24 @@ export function FormDataTable({ fields, onChange, chooseFiles }: FormDataTablePr
                     >
                       {t('formData.selectFiles')}
                     </button>
+                    {actions === undefined ? null : (
+                      <button
+                        type="button"
+                        aria-label={t('formData.embedFileRow', { row })}
+                        onClick={() => {
+                          void actions.embedFiles(true).then((paths) => {
+                            if (paths.length > 0) update(index, { files: [...field.files, ...paths] });
+                          });
+                        }}
+                      >
+                        {t('formData.embedFile')}
+                      </button>
+                    )}
                     <ul aria-label={t('formData.filesRow', { row })}>
                       {field.files.map((path) => (
                         <li key={path} title={path}>
                           {fileName(path)}
+                          <OutsideWarning path={path} scope="formData" />
                           <button
                             type="button"
                             aria-label={t('formData.removeFile', { name: fileName(path) })}

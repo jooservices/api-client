@@ -2,6 +2,7 @@ import { useI18n } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import type { SettingDefinition, SettingValue } from './api.js';
 import { settingsLabels } from './copy.js';
+import { WorkingDirectoryControl, type WorkingDirectoryAccess } from './working-directory-control.js';
 
 export interface OptionControlProps {
   readonly definition: SettingDefinition;
@@ -45,7 +46,9 @@ function TypedControl({ definition, value, onChange }: OptionControlProps): Reac
 }
 
 /** One option of the General or Update tab with the control of its kind; toggles and choices apply at once. */
-export function OptionControl(props: OptionControlProps): ReactNode {
+export function OptionControl(
+  props: OptionControlProps & { readonly workingDirectory?: WorkingDirectoryAccess | undefined },
+): ReactNode {
   const { t } = useI18n();
   const { definition, value, onChange } = props;
   const label = settingsLabels(t)[definition.key];
@@ -84,6 +87,8 @@ export function OptionControl(props: OptionControlProps): ReactNode {
         </select>
       </label>
     );
+  } else if (definition.key === 'workingDirectory.path' && props.workingDirectory !== undefined) {
+    control = <WorkingDirectoryControl {...props} access={props.workingDirectory} />;
   } else {
     control = <TypedControl {...props} />;
   }
