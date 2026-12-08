@@ -8,8 +8,19 @@ import {
   withVerifyTls,
   type HttpRequest,
 } from '@api-client/requests';
-import { AppShell, Dialog, Tabs, useI18n, type MenuItem, MenuButton } from '@api-client/ui';
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  AppShell,
+  CoachMark,
+  Dialog,
+  ShortcutHintsProvider,
+  Tabs,
+  commandTitle,
+  useCommandTitle,
+  useI18n,
+  type MenuItem,
+  MenuButton,
+} from '@api-client/ui';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DEFAULT_WORKSPACE } from '../../shared/history-channels.js';
 import type { ConsoleApi } from '../features/console/api.js';
 import type { MethodsApi } from '../features/request/api.js';
@@ -48,7 +59,7 @@ import { FooterItems, PaletteHost } from './footer-items.js';
 import { type ShortcutConfig } from './use-shortcuts.js';
 import { useWindowShortcuts } from './use-window-shortcuts.js';
 import { SavePrompt } from './save-prompt.js';
-import { paletteCommands } from './palette-commands.js';
+import { paletteCommands, shortcutHints } from './palette-commands.js';
 import { SearchLayer, useSearchPanels, type SearchSupport } from './use-search.js';
 import { HomeOr, useHome, type HomeSupport } from './use-home.js';
 
@@ -87,6 +98,8 @@ export interface MainWindowProps {
   readonly shortcuts?: ShortcutConfig | undefined;
   /** Opens the settings window (the Settings shortcut); absent when there are no settings to show. */
   readonly onOpenSettings?: (() => void) | undefined;
+  /** The first-start coach mark that points to the search shortcut; absent when there is none to show. */
+  readonly coach?: { readonly visible: boolean; readonly dismiss: () => void } | undefined;
   /** The request history; without it the History panel of the sidebar stays empty. */
   readonly history?: HistoryApi;
   /** The console of the requests sent; without it the Console button of the footer does nothing. */
@@ -228,6 +241,7 @@ function Header({
 }): ReactNode {
   const { t } = useI18n();
   const later = (label: string): MenuItem => ({ label, disabled: true });
+  const searchTitle = useCommandTitle('search', t('header.search'));
   return (
     <>
       <button type="button" aria-label={t('header.back')} disabled>
@@ -248,6 +262,7 @@ function Header({
       <input
         type="search"
         aria-label={t('header.search')}
+        title={searchTitle}
         placeholder={t('header.search')}
         readOnly
         onClick={onSearch}
@@ -358,6 +373,8 @@ function RequestToolbar({
   readonly onSaveAs: () => void;
 }): ReactNode {
   const { t } = useI18n();
+  const saveTitle = useCommandTitle('saveRequest', t('action.save'));
+  const saveAsTitle = useCommandTitle('saveRequestAs', t('action.saveAs'));
   return (
     <div role="toolbar" aria-label={t('request.actions')}>
       {path.length === 0 ? null : (
@@ -370,10 +387,10 @@ function RequestToolbar({
           ))}
         </nav>
       )}
-      <button type="button" onClick={onSave}>
+      <button type="button" title={saveTitle} onClick={onSave}>
         {t('action.save')}
       </button>
-      <button type="button" onClick={onSaveAs}>
+      <button type="button" title={saveAsTitle} onClick={onSaveAs}>
         {t('action.saveAs')}
       </button>
       <label>
@@ -624,6 +641,21 @@ function requestOfExample(example: { readonly title: string; readonly request: s
   return withName(parseSavedRequest(example.request) ?? newHttpRequest(), example.title);
 }
 
+/** The first-start coach mark for the search shortcut; nothing while it is dismissed or the search has no shortcut. */
+function SearchCoach({
+  coach,
+  shortcut,
+}: {
+  readonly coach: MainWindowProps['coach'];
+  readonly shortcut: string | undefined;
+}): ReactNode {
+  const { t } = useI18n();
+  if (coach?.visible !== true || shortcut === undefined) return null;
+  return (
+    <CoachMark message={t('coach.search', { shortcut })} dismissLabel={t('coach.dismiss')} onDismiss={coach.dismiss} />
+  );
+}
+
 /** The main window: header, sidebar, tabs with their menus and shortcuts, right rail and footer. */
 export function MainWindow({
   banner,
@@ -643,6 +675,7 @@ export function MainWindow({
   onCreateCollection,
   shortcuts,
   onOpenSettings,
+  coach,
   history,
   requestConsole,
   examples,
@@ -777,199 +810,207 @@ export function MainWindow({
     findAndReplace: finder.openFind,
   });
   const everyCommand = paletteCommands(keys.actions, keys.config.bindings, commands);
+  const hints = useMemo(
+    () => shortcutHints(keys.config.enabled, keys.config.bindings),
+    [keys.config.enabled, keys.config.bindings],
+  );
   const pending = state.tabs.find((tab) => tab.id === state.pendingClose);
   return (
-    <PinChanged.Provider value={env.onPinChanged}>
-      <div {...env.frame}>
-        {env.bar}
-        <AppShell
-          header={
-            <Header
-              banner={banner}
-              chip={chip}
-              onHome={home.open}
-              onNew={() => {
-                setCreating(true);
-              }}
-              onSearch={finder.openSearch}
-              profileItems={profileItems(account, signOut.request)}
-              environment={env.selector}
-            />
-          }
-          sidebar={
-            sidebarVisible ? (
-              <Sidebar
-                elements={elements}
-                collections={collections}
-                environments={env.pane}
-                history={
-                  <HistoryPane
-                    api={history}
-                    workspaceId={workspaceId}
-                    refreshKey={executions.finished}
-                    onOpen={openHistory}
-                  />
-                }
-                onOpen={(e) => {
-                  home.close();
-                  apply((s) => store.openPreview(s, e));
-                }}
-              />
-            ) : null
-          }
-          sidebarWidth={sidebarVisible ? sizes.leftSidebar : 0}
-          railWidth={sizes.rightRail}
-          onResizeSidebar={(delta) => {
-            setSizes((current) => resize(current, 'leftSidebar', delta));
-          }}
-          onResizeRail={(delta) => {
-            setSizes((current) => resize(current, 'rightRail', delta));
-          }}
-          workbench={
-            <>
-              <Tabs
-                tabs={state.tabs}
-                activeId={state.activeId}
-                compact={compact}
-                onSelect={(id) => {
-                  home.close();
-                  apply((s) => store.select(s, id));
-                }}
+    <ShortcutHintsProvider hints={hints}>
+      <PinChanged.Provider value={env.onPinChanged}>
+        <div {...env.frame}>
+          {env.bar}
+          <AppShell
+            header={
+              <Header
+                banner={banner}
+                chip={chip}
+                onHome={home.open}
                 onNew={() => {
-                  home.close();
-                  apply(store.openNew);
+                  setCreating(true);
                 }}
-                onClose={(id) => {
-                  apply((s) => store.close(s, id));
-                }}
-                onReorder={(from, to) => {
-                  apply((s) => store.reorder(s, from, to));
-                }}
-                overflowItems={menu.overflow}
-                contextItems={menu.context}
+                onSearch={finder.openSearch}
+                profileItems={profileItems(account, signOut.request)}
+                environment={env.selector}
               />
-              <SaveBar saved={saved} tab={active} enabled={saving !== undefined} />
-              <HomeOr page={home.page}>
-                {active === undefined ? null : (
-                  <TabPanel
-                    tab={active}
-                    request={drafts[active.id] ?? requestOfTab(active)}
-                    customMethods={customMethods}
-                    onChange={(request) => {
-                      changeDraft(active.id, request);
-                    }}
-                    onRememberMethod={rememberMethod}
-                    run={executions.runOf(active.id)}
-                    onSend={(download, changed) => {
-                      executions.send(active.id, changed ?? drafts[active.id] ?? requestOfTab(active), download);
-                    }}
-                    onCancel={() => {
-                      executions.cancel(active.id);
-                    }}
-                    onClear={() => {
-                      executions.clear(active.id);
-                    }}
-                    onResolve={(choice) => {
-                      apply((s) => store.resolveConflict(s, active.id, choice));
-                    }}
-                    presets={presets}
-                    chooseFiles={executions.chooseFiles}
-                    responses={{
-                      ...responseSources(execution, engine, openLink, requestConsoleDrawer.open),
-                      compare: compareSource(history, workspaceId),
-                    }}
-                    onSaveAsExample={exampleSupport.saverFor(active, drafts)}
-                    variables={variables}
-                    workspaceId={workspaceId}
-                    environmentId={env.selectedId}
-                  />
-                )}
-              </HomeOr>
-              {exampleSupport.notice}
-              <DetailsBar saved={saved} tab={active} />
-              {exampleSupport.panel(active)}
-              {collectionPage}
-              {workspaces}
-              {requestConsoleDrawer.drawer(executions.finished)}
-              {trashDrawer.drawer}
-            </>
-          }
-          rail={rail}
-          footer={
-            <>
-              <button
-                type="button"
-                aria-pressed={sidebarVisible}
-                aria-label={t('footer.toggleSidebar')}
-                onClick={() => {
-                  setSidebarVisible(!sidebarVisible);
-                }}
-              >
-                ☰
-              </button>
-              <FooterItems commands={commands} />
-              <span style={{ flex: 1 }} />
-              <span>{sessionLabel}</span>
-            </>
-          }
-        />
-        {pending === undefined ? null : (
-          <CloseQuestion
-            title={pending.title}
-            onAnswer={(answer) => {
-              if (answer === 'save' && saving !== undefined) saved.save(pending, true);
-              apply((s) => store.answerClose(s, answer === 'save' && saving !== undefined ? 'cancel' : answer));
+            }
+            sidebar={
+              sidebarVisible ? (
+                <Sidebar
+                  elements={elements}
+                  collections={collections}
+                  environments={env.pane}
+                  history={
+                    <HistoryPane
+                      api={history}
+                      workspaceId={workspaceId}
+                      refreshKey={executions.finished}
+                      onOpen={openHistory}
+                    />
+                  }
+                  onOpen={(e) => {
+                    home.close();
+                    apply((s) => store.openPreview(s, e));
+                  }}
+                />
+              ) : null
+            }
+            sidebarWidth={sidebarVisible ? sizes.leftSidebar : 0}
+            railWidth={sizes.rightRail}
+            onResizeSidebar={(delta) => {
+              setSizes((current) => resize(current, 'leftSidebar', delta));
             }}
+            onResizeRail={(delta) => {
+              setSizes((current) => resize(current, 'rightRail', delta));
+            }}
+            workbench={
+              <>
+                <Tabs
+                  tabs={state.tabs}
+                  activeId={state.activeId}
+                  compact={compact}
+                  onSelect={(id) => {
+                    home.close();
+                    apply((s) => store.select(s, id));
+                  }}
+                  onNew={() => {
+                    home.close();
+                    apply(store.openNew);
+                  }}
+                  onClose={(id) => {
+                    apply((s) => store.close(s, id));
+                  }}
+                  onReorder={(from, to) => {
+                    apply((s) => store.reorder(s, from, to));
+                  }}
+                  overflowItems={menu.overflow}
+                  contextItems={menu.context}
+                />
+                <SaveBar saved={saved} tab={active} enabled={saving !== undefined} />
+                <HomeOr page={home.page}>
+                  {active === undefined ? null : (
+                    <TabPanel
+                      tab={active}
+                      request={drafts[active.id] ?? requestOfTab(active)}
+                      customMethods={customMethods}
+                      onChange={(request) => {
+                        changeDraft(active.id, request);
+                      }}
+                      onRememberMethod={rememberMethod}
+                      run={executions.runOf(active.id)}
+                      onSend={(download, changed) => {
+                        executions.send(active.id, changed ?? drafts[active.id] ?? requestOfTab(active), download);
+                      }}
+                      onCancel={() => {
+                        executions.cancel(active.id);
+                      }}
+                      onClear={() => {
+                        executions.clear(active.id);
+                      }}
+                      onResolve={(choice) => {
+                        apply((s) => store.resolveConflict(s, active.id, choice));
+                      }}
+                      presets={presets}
+                      chooseFiles={executions.chooseFiles}
+                      responses={{
+                        ...responseSources(execution, engine, openLink, requestConsoleDrawer.open),
+                        compare: compareSource(history, workspaceId),
+                      }}
+                      onSaveAsExample={exampleSupport.saverFor(active, drafts)}
+                      variables={variables}
+                      workspaceId={workspaceId}
+                      environmentId={env.selectedId}
+                    />
+                  )}
+                </HomeOr>
+                {exampleSupport.notice}
+                <DetailsBar saved={saved} tab={active} />
+                <SearchCoach coach={coach} shortcut={hints.get('search')} />
+                {exampleSupport.panel(active)}
+                {collectionPage}
+                {workspaces}
+                {requestConsoleDrawer.drawer(executions.finished)}
+                {trashDrawer.drawer}
+              </>
+            }
+            rail={rail}
+            footer={
+              <>
+                <button
+                  type="button"
+                  aria-pressed={sidebarVisible}
+                  aria-label={t('footer.toggleSidebar')}
+                  title={commandTitle(hints, 'toggleSidebar', t('footer.toggleSidebar'))}
+                  onClick={() => {
+                    setSidebarVisible(!sidebarVisible);
+                  }}
+                >
+                  ☰
+                </button>
+                <FooterItems commands={commands} />
+                <span style={{ flex: 1 }} />
+                <span>{sessionLabel}</span>
+              </>
+            }
           />
-        )}
-        {signOut.question}
-        {saved.dialog}
-        <PaletteHost
-          open={palette}
-          commands={everyCommand}
-          onClose={() => {
-            setPalette(false);
-          }}
-        />
-        {creating ? (
-          <NewDialog
-            onChoose={(id) => {
-              setCreating(false);
-              chooseNewItem(id, onCreateCollection, () => {
-                apply(store.openNew);
-              });
-            }}
+          {pending === undefined ? null : (
+            <CloseQuestion
+              title={pending.title}
+              onAnswer={(answer) => {
+                if (answer === 'save' && saving !== undefined) saved.save(pending, true);
+                apply((s) => store.answerClose(s, answer === 'save' && saving !== undefined ? 'cancel' : answer));
+              }}
+            />
+          )}
+          {signOut.question}
+          {saved.dialog}
+          <PaletteHost
+            open={palette}
+            commands={everyCommand}
             onClose={() => {
-              setCreating(false);
+              setPalette(false);
             }}
           />
-        ) : null}
-        {searching ? (
-          <TabSearch
-            state={state}
-            onPick={(id) => {
-              apply((s) => store.select(s, id));
+          {creating ? (
+            <NewDialog
+              onChoose={(id) => {
+                setCreating(false);
+                chooseNewItem(id, onCreateCollection, () => {
+                  apply(store.openNew);
+                });
+              }}
+              onClose={() => {
+                setCreating(false);
+              }}
+            />
+          ) : null}
+          {searching ? (
+            <TabSearch
+              state={state}
+              onPick={(id) => {
+                apply((s) => store.select(s, id));
+              }}
+              onClose={() => {
+                setSearching(false);
+              }}
+            />
+          ) : null}
+          <SearchLayer
+            support={search}
+            workspaceId={workspaceId}
+            openers={finder}
+            commands={everyCommand}
+            tabs={state.tabs}
+            onOpenRequest={(element) => {
+              home.close();
+              apply((s) => store.openPreview(s, element));
             }}
-            onClose={() => {
-              setSearching(false);
-            }}
+            onReplaced={saved.reloadClean}
           />
-        ) : null}
-        <SearchLayer
-          support={search}
-          workspaceId={workspaceId}
-          openers={finder}
-          commands={everyCommand}
-          tabs={state.tabs}
-          onOpenRequest={(element) => {
-            home.close();
-            apply((s) => store.openPreview(s, element));
-          }}
-          onReplaced={saved.reloadClean}
-        />
-        {env.dialogs}
-        <ProtectionLayer prompt={executions.protection} onAnswer={executions.answerProtection} />
-      </div>
-    </PinChanged.Provider>
+          {env.dialogs}
+          <ProtectionLayer prompt={executions.protection} onAnswer={executions.answerProtection} />
+        </div>
+      </PinChanged.Provider>
+    </ShortcutHintsProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useI18n } from './i18n.js';
 import { Menu, MenuButton, type MenuItem } from './menu.js';
+import { useCommandTitle } from './shortcut-hints.js';
 
 export interface TabView {
   readonly id: string;
@@ -45,6 +46,7 @@ function Badge({ method }: { readonly method: string }): ReactNode {
 
 function Compact({ tabs, activeId, onSelect, onNew, overflowItems }: TabsProps): ReactNode {
   const { t } = useI18n();
+  const newTitle = useCommandTitle('newTab', t('tabs.newTab'));
   return (
     <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
       <select
@@ -61,7 +63,7 @@ function Compact({ tabs, activeId, onSelect, onNew, overflowItems }: TabsProps):
           </option>
         ))}
       </select>
-      <button type="button" aria-label={t('tabs.newTab')} onClick={onNew}>
+      <button type="button" aria-label={t('tabs.newTab')} title={newTitle} onClick={onNew}>
         +
       </button>
       <MenuButton label={t('tabs.actions')} items={overflowItems}>
@@ -74,6 +76,7 @@ function Compact({ tabs, activeId, onSelect, onNew, overflowItems }: TabsProps):
 /** The row of open tabs (WAI-ARIA tabs pattern) with drag to reorder, a context menu and an overflow menu. */
 export function Tabs(props: TabsProps): ReactNode {
   const { t } = useI18n();
+  const newTitle = useCommandTitle('newTab', t('tabs.newTab'));
   const { tabs, activeId, compact, onSelect, onNew, onClose, onReorder, overflowItems, contextItems } = props;
   const [dragging, setDragging] = useState<string | undefined>(undefined);
   const [menuFor, setMenuFor] = useState<string | undefined>(undefined);
@@ -156,7 +159,13 @@ export function Tabs(props: TabsProps): ReactNode {
           ×
         </button>
       ))}
-      <button type="button" aria-label={t('tabs.newTab')} style={{ order: tabs.length * 2 }} onClick={onNew}>
+      <button
+        type="button"
+        aria-label={t('tabs.newTab')}
+        title={newTitle}
+        style={{ order: tabs.length * 2 }}
+        onClick={onNew}
+      >
         +
       </button>
       <div style={{ order: tabs.length * 2 + 1 }}>

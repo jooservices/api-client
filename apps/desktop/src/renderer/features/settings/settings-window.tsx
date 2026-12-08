@@ -1,9 +1,10 @@
 import { Dialog, useI18n } from '@api-client/ui';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AppSettingsApi } from './api.js';
 import { settingsLater, settingsTabs, type TabId } from './copy.js';
 import { AboutTab, AddonsTab, DataTab, UpdateTab, type AboutState } from './info-tabs.js';
 import { OptionsTab } from './options-tab.js';
+import { settingsIndex } from './settings-search.js';
 import { ShortcutsTab } from './shortcuts-tab.js';
 import { useAppSettings } from './use-app-settings.js';
 import { themeVisible } from './use-theme.js';
@@ -42,37 +43,69 @@ export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps)
   const settings = useAppSettings(api, onChanged);
   const about = useAbout(api);
   const later = settingsLater(t)[tab];
+  const index = useMemo(() => settingsIndex(t), [t]);
+  const [query, setQuery] = useState('');
+  const match = index.search(query);
+  const search = (value: string): void => {
+    setQuery(value);
+    const next = index.search(value);
+    const first = settingsTabs(t).find((entry) => next.tabs.includes(entry.id));
+    if (first !== undefined && !next.tabs.includes(tab)) setTab(first.id);
+  };
   return (
     <Dialog title={t('header.settings')} onEscape={onClose}>
+      <input
+        type="search"
+        aria-label={t('appSettings.search')}
+        placeholder={t('appSettings.search')}
+        value={query}
+        onChange={(event) => {
+          search(event.target.value);
+        }}
+      />
       <div
         role="tablist"
         aria-label={t('appSettings.sectionsLabel')}
         style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap' }}
       >
-        {settingsTabs(t).map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            role="tab"
-            id={`settings-tab-${entry.id}`}
-            aria-selected={entry.id === tab}
-            aria-controls="settings-panel"
-            onClick={() => {
-              setTab(entry.id);
-            }}
-          >
-            {entry.title}
-          </button>
-        ))}
+        {settingsTabs(t)
+          .filter((entry) => match.tabs.includes(entry.id))
+          .map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              role="tab"
+              id={`settings-tab-${entry.id}`}
+              aria-selected={entry.id === tab}
+              aria-controls="settings-panel"
+              onClick={() => {
+                setTab(entry.id);
+              }}
+            >
+              {entry.title}
+            </button>
+          ))}
       </div>
-      <div role="tabpanel" id="settings-panel" aria-labelledby={`settings-tab-${tab}`}>
+      {match.tabs.length === 0 ? <p role="status">{t('appSettings.searchNone')}</p> : null}
+      <div
+        role="tabpanel"
+        id="settings-panel"
+        aria-labelledby={`settings-tab-${tab}`}
+        hidden={!match.tabs.includes(tab)}
+      >
         {tab === 'general' ? (
-          <OptionsTab tab="general" settings={settings} title={t('appSettings.generalOptions')} />
+          <OptionsTab tab="general" settings={settings} title={t('appSettings.generalOptions')} only={match.keys} />
         ) : null}
         {tab === 'themes' ? (
-          <OptionsTab tab="themes" settings={settings} title={t('appSettings.tab.themes')} visible={themeVisible} />
+          <OptionsTab
+            tab="themes"
+            settings={settings}
+            title={t('appSettings.tab.themes')}
+            visible={themeVisible}
+            only={match.keys}
+          />
         ) : null}
-        {tab === 'shortcuts' ? <ShortcutsTab settings={settings} /> : null}
+        {tab === 'shortcuts' ? <ShortcutsTab settings={settings} only={match.keys} /> : null}
         {tab === 'data' ? <DataTab about={about} /> : null}
         {tab === 'addons' ? <AddonsTab /> : null}
         {tab === 'update' ? <UpdateTab about={about} settings={settings} /> : null}

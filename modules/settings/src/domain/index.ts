@@ -24,4 +24,5 @@ export {
   type ShortcutCommand,
   type ShortcutProblem,
 } from './shortcuts.js';
+export { SettingsIndex, type SettingText, type SettingsMatch, type SettingsTabText } from './settings-index.js';
 export { InvalidSettingError, problemWith, validateSetting, type SettingProblem } from './validate.js';

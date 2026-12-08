@@ -1,6 +1,14 @@
-import { CommandPalette, MenuButton, useI18n, type MenuItem, type PaletteCommand } from '@api-client/ui';
+import {
+  CommandPalette,
+  MenuButton,
+  useCommandTitle,
+  useI18n,
+  type MenuItem,
+  type PaletteCommand,
+} from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { FooterCommand } from './footer-commands.js';
+import { FOOTER_SHORTCUTS } from './palette-commands.js';
 
 /** The footer buttons and the Tools menu, both built from the same commands as the command palette. */
 export function FooterItems({ commands }: { readonly commands: readonly FooterCommand[] }): ReactNode {
@@ -13,9 +21,7 @@ export function FooterItems({ commands }: { readonly commands: readonly FooterCo
       {commands
         .filter((command) => command.placement === 'footer')
         .map((command) => (
-          <button key={command.id} type="button" aria-pressed={command.pressed} onClick={command.run}>
-            {command.title}
-          </button>
+          <FooterButton key={command.id} command={command} />
         ))}
       {tools.length === 0 ? null : (
         <MenuButton label={t('footer.tools')} items={tools}>
@@ -23,6 +29,16 @@ export function FooterItems({ commands }: { readonly commands: readonly FooterCo
         </MenuButton>
       )}
     </>
+  );
+}
+
+/** A footer button; its tooltip shows the shortcut of its command when it has one. */
+function FooterButton({ command }: { readonly command: FooterCommand }): ReactNode {
+  const title = useCommandTitle(FOOTER_SHORTCUTS[command.id] ?? command.id, command.title);
+  return (
+    <button type="button" title={title} aria-pressed={command.pressed} onClick={command.run}>
+      {command.title}
+    </button>
   );
 }
 

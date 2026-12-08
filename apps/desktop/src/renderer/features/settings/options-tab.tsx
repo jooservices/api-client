@@ -15,12 +15,15 @@ export function OptionsTab({
   settings,
   title,
   visible = () => true,
+  only,
 }: {
   readonly tab: SettingsTab;
   readonly settings: UseAppSettings;
   readonly title: string;
   /** Hides options that do not apply to the values now chosen (the fixed theme while the system sync is on). */
   readonly visible?: (definition: SettingDefinition, values: SettingValues) => boolean;
+  /** The options that match the search of the window; undefined shows every option. */
+  readonly only?: ReadonlySet<string> | undefined;
 }): ReactNode {
   const { t } = useI18n();
   const { state, update, reset } = settings;
@@ -28,7 +31,8 @@ export function OptionsTab({
     return <p>{state.status === 'loading' ? t('appSettings.options.loading') : t('appSettings.options.failed')}</p>;
   const values = state.settings.values;
   const definitions = state.settings.definitions.filter(
-    (definition) => definition.tab === tab && visible(definition, values),
+    (definition) =>
+      definition.tab === tab && visible(definition, values) && (only === undefined || only.has(definition.key)),
   );
   const sections = settingsSections(t);
   return (
