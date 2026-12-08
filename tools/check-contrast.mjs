@@ -56,12 +56,23 @@ function extractColorVars(block) {
   return vars;
 }
 
-export function parseTokenThemes(css) {
-  const darkMatch = /@media\s*\(\s*prefers-color-scheme:\s*dark\s*\)\s*\{([\s\S]*?\})\s*\}/.exec(css);
-  const lightCss = darkMatch ? css.replace(darkMatch[0], '') : css;
-  const light = extractColorVars(lightCss);
-  const dark = { ...light, ...(darkMatch ? extractColorVars(darkMatch[1]) : {}) };
-  return { light, dark };
+/** The colour tokens of every theme block (`data-theme="name"` in the selector), by theme name. */
+export function parseThemes(css) {
+  const themes = {};
+  for (const block of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const name of [...block[1].matchAll(/data-theme=['"]([\w-]+)['"]/g)].map((match) => match[1])) {
+      themes[name] = { ...themes[name], ...extractColorVars(block[2]) };
+    }
+  }
+  return themes;
+}
+
+/** Every token that any theme defines must be defined by every theme. */
+export function checkTokenSets(themes) {
+  const all = new Set(Object.values(themes).flatMap((tokens) => Object.keys(tokens)));
+  return Object.entries(themes).flatMap(([name, tokens]) =>
+    [...all].filter((token) => !(token in tokens)).map((token) => `${name}: missing token ${token}`),
+  );
 }
 
 function checkPair(themeName, tokens, fgName, bgName, minimum) {
@@ -87,8 +98,11 @@ export function checkThemeContrast(themeName, tokens) {
 }
 
 export function run(root) {
-  const { light, dark } = parseTokenThemes(readFileSync(join(root, 'ui', 'src', 'tokens.css'), 'utf8'));
-  return [...checkThemeContrast('light', light), ...checkThemeContrast('dark', dark)];
+  const themes = parseThemes(readFileSync(join(root, 'ui', 'src', 'tokens.css'), 'utf8'));
+  return [
+    ...checkTokenSets(themes),
+    ...Object.entries(themes).flatMap(([name, tokens]) => checkThemeContrast(name, tokens)),
+  ];
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -90,7 +90,7 @@ describe('the keyboard listener', () => {
 });
 
 describe('zoom', () => {
-  it('Given the zoom commands, when used, then the window size changes in steps of ten percent within the limits and resets', () => {
+  it('Given the zoom commands, when used, then the window size changes in steps of ten percent within the limits of 50 to 200 percent and resets', () => {
     const { result } = renderHook(() => useZoom());
     expect(document.documentElement.style.zoom).toBe('1');
     act(() => {
@@ -113,7 +113,7 @@ describe('zoom', () => {
         result.current.zoomIn();
       });
     }
-    expect(document.documentElement.style.zoom).toBe('3');
+    expect(document.documentElement.style.zoom).toBe('2');
     act(() => {
       result.current.reset();
     });

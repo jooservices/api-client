@@ -35,6 +35,9 @@ const state = vi.hoisted(() => ({
   openOptions: undefined as { properties: string[] } | undefined,
   window: undefined as { webContents: { send: (channel: string, payload: unknown) => void } } | undefined,
   pushed: [] as unknown[],
+  dark: false,
+  themeListeners: new Map<string, () => void>(),
+  themeRemoved: [] as string[],
 }));
 
 interface FakeChild {
@@ -98,6 +101,13 @@ vi.mock('electron', () => {
       on: (event: string, listener: () => void) => state.listeners.set(event, listener),
     },
     BrowserWindow,
+    nativeTheme: {
+      get shouldUseDarkColors(): boolean {
+        return state.dark;
+      },
+      on: (event: string, listener: () => void) => state.themeListeners.set(event, listener),
+      removeListener: (event: string) => state.themeRemoved.push(event),
+    },
     dialog: {
       showMessageBox: (options: unknown) => {
         state.shown.push(options);
@@ -183,6 +193,9 @@ function fresh(): string {
   state.keychain = false;
   state.listeners.clear();
   state.windowEvents.clear();
+  state.themeListeners.clear();
+  state.themeRemoved = [];
+  state.dark = false;
   state.shown = [];
   state.external = [];
   state.openedPaths = [];
@@ -227,6 +240,18 @@ describe('start', () => {
     });
     state.windowEvents.get('ready-to-show')?.();
     expect(state.shown).toContain('window');
+  });
+
+  it('Given the system appearance, when it is asked and when it changes, then the renderer gets it and the listener is removed on close', async () => {
+    await start();
+    expect(await ipcCall('app.appearance')).toEqual({ ok: true, value: { appearance: 'light' } });
+    state.dark = true;
+    expect(await ipcCall('app.appearance')).toEqual({ ok: true, value: { appearance: 'dark' } });
+    state.themeListeners.get('updated')?.();
+    expect(state.pushed).toContain('dark');
+    expect(state.sent).toContain('app.appearanceChanged');
+    state.windowEvents.get('closed')?.();
+    expect(state.themeRemoved).toEqual(['updated']);
   });
 
   it('Given a link opened from the window, when it is https, then the system browser opens it', async () => {

@@ -1,7 +1,7 @@
 import { SHORTCUT_COMMANDS, SHORTCUT_PREFIX } from './shortcuts.js';
 
 /** The tabs of the settings window that hold options stored in the profile. */
-export type SettingsTab = 'general' | 'update' | 'shortcuts';
+export type SettingsTab = 'general' | 'themes' | 'update' | 'shortcuts';
 
 export type SettingValue = boolean | number | string;
 
@@ -52,6 +52,15 @@ const text = (key: string, section: string, maxLength: number, value: string): S
   default: value,
 });
 
+/** A theme option: the names are the themes of the interface (`ui/` THEMES), not a setting of this module. */
+const themeChoice = (key: string, options: readonly string[], value: string): SettingDefinition => ({
+  key,
+  tab: 'themes',
+  section: 'theme',
+  kind: { kind: 'choice', options },
+  default: value,
+});
+
 /**
  * Every option of the settings window with its default (BR FR-APP-07-1 to FR-APP-07-6 and FR-APP-07-10). The keys are
  * stable: they are stored with the profile and read by the features the options control.
@@ -91,6 +100,10 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   toggle('application.notificationBadge', 'general', 'application', true),
   toggle('application.checkForUpdates', 'general', 'application', true),
   toggle('application.hardwareAcceleration', 'general', 'application', true),
+  toggle('theme.sync', 'themes', 'theme', true),
+  themeChoice('theme.light', ['light', 'light-contrast'], 'light'),
+  themeChoice('theme.dark', ['dark', 'dark-contrast'], 'dark'),
+  themeChoice('theme.fixed', ['light', 'light-contrast', 'dark', 'dark-contrast'], 'light'),
   toggle('update.autoDownload', 'update', 'update', true),
   toggle('shortcuts.enabled', 'shortcuts', 'global', true),
   ...SHORTCUT_COMMANDS.map((command): SettingDefinition => ({

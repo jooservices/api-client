@@ -67,6 +67,21 @@ describe('the schema', () => {
     });
   });
 
+  it('Given the Themes tab, when read, then the sync is on with the plain light and dark themes and a theme can be fixed', () => {
+    expect(defaults()).toMatchObject({
+      'theme.sync': true,
+      'theme.light': 'light',
+      'theme.dark': 'dark',
+      'theme.fixed': 'light',
+    });
+    expect(SETTING_DEFINITIONS.filter((definition) => definition.tab === 'themes')).toHaveLength(4);
+    expect(definitionOf('theme.fixed')?.kind).toEqual({
+      kind: 'choice',
+      options: ['light', 'light-contrast', 'dark', 'dark-contrast'],
+    });
+    expect(problemWith(definitionOf('theme.dark') as never, 'light')).toBeDefined();
+  });
+
   it('Given a key, when looked up, then its definition is found and an unknown key is not', () => {
     expect(definitionOf('editor.fontSize')?.kind).toEqual({ kind: 'integer', min: 8, max: 32 });
     expect(definitionOf('nope')).toBeUndefined();

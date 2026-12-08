@@ -46,6 +46,28 @@ const DEFINITIONS: SettingDefinition[] = [
     default: 'x',
   },
   { key: 'misc.count', tab: 'general', section: 'misc', kind: { kind: 'integer', min: 0, max: 9 }, default: 3 },
+  { key: 'theme.sync', tab: 'themes', section: 'theme', kind: { kind: 'boolean' }, default: true },
+  {
+    key: 'theme.light',
+    tab: 'themes',
+    section: 'theme',
+    kind: { kind: 'choice', options: ['light', 'light-contrast'] },
+    default: 'light',
+  },
+  {
+    key: 'theme.dark',
+    tab: 'themes',
+    section: 'theme',
+    kind: { kind: 'choice', options: ['dark', 'dark-contrast'] },
+    default: 'dark',
+  },
+  {
+    key: 'theme.fixed',
+    tab: 'themes',
+    section: 'theme',
+    kind: { kind: 'choice', options: ['light', 'light-contrast', 'dark', 'dark-contrast'] },
+    default: 'light',
+  },
 ];
 
 const DEFAULTS: SettingValues = {
@@ -337,10 +359,27 @@ describe('the settings window', () => {
     expect(await screen.findByText('Settings could not be loaded.')).toBeTruthy();
   });
 
+  it('Given the Themes tab, when opened, then the sync shows the light and dark choice and turning it off shows the fixed theme', async () => {
+    const api = fakeApi();
+    open(api);
+    fireEvent.click(screen.getByRole('tab', { name: 'Themes' }));
+    expect(await screen.findByRole('checkbox', { name: 'Sync with system' })).toBeTruthy();
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Light theme' }).value).toBe('light');
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Dark theme' }).value).toBe('dark');
+    expect(screen.queryByRole('combobox', { name: 'Theme' })).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Dark theme' }), { target: { value: 'dark-contrast' } });
+    await waitFor(() => {
+      expect(api.updates).toContainEqual(['theme.dark', 'dark-contrast']);
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sync with system' }));
+    expect(await screen.findByRole('combobox', { name: 'Theme' })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Light theme' })).toBeNull();
+    expect(api.updates).toContainEqual(['theme.sync', false]);
+  });
+
   it('Given the tabs of later stories, when they are opened, then each says what arrives later', () => {
     open();
     for (const [tab, text] of [
-      ['Themes', 'Themes arrive with the appearance settings.'],
       ['Certificates', 'CA and client certificates arrive with the network settings.'],
       ['Proxy', 'Proxy settings arrive with the network settings.'],
     ] as const) {

@@ -7,6 +7,7 @@ import { Router } from '@api-client/ipc';
 import { sqliteVersion } from '@api-client/storage';
 import { app, ipcMain } from 'electron';
 import {
+  appearanceChannel,
   declineRecoveryChannel,
   discardAndQuitChannel,
   recoverChannel,
@@ -30,6 +31,7 @@ import {
 } from '../shared/profile-channels.js';
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
+import { appearance } from './appearance.js';
 import { registerNetworkChannels } from './network-ipc.js';
 import { registerEnvironmentChannels } from './environments-ipc.js';
 import { createMessageResolver, registerVariableChannels } from './variables-ipc.js';
@@ -95,6 +97,7 @@ export function registerIpc(
     },
   });
   router.register(versionsChannel, () => Promise.resolve(versions()));
+  router.register(appearanceChannel, () => Promise.resolve({ appearance: appearance() }));
   router.register(sessionChannel, () => Promise.resolve(session.snapshot()));
   router.register(startGuestChannel, () => Promise.resolve(session.startGuest()));
   router.register(recoverChannel, () => Promise.resolve(session.recover()));

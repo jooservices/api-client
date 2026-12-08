@@ -4,6 +4,7 @@ import type { WorkspacesApi } from './api.js';
 import { DocumentsPanel } from './documents-panel.js';
 import { Overview } from './overview.js';
 import { SettingsPanel } from './settings-panel.js';
+import { useWorkspaceColour } from './use-workspace-colour.js';
 import { useWorkspaces } from './use-workspaces.js';
 import { WorkspaceDetails } from './workspace-details.js';
 import { WorkspaceMenu } from './workspace-menu.js';
@@ -24,6 +25,7 @@ export function WorkspacesPane({
   const [state, actions] = useWorkspaces(api, initialId);
   const { overview } = state;
   const selected = overview?.workspace.id;
+  useWorkspaceColour(overview?.workspace.themeColor);
   useEffect(() => {
     onSelectedChange?.(selected);
   }, [onSelectedChange, selected]);

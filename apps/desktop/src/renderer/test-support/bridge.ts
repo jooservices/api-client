@@ -10,6 +10,8 @@ export interface Fake {
   /** The requests of every call, in order, as `[channel, request]`. */
   readonly requests: [string, unknown][];
   close(): void;
+  /** Tells the window that the appearance of the system changed. */
+  appearance(next: string): void;
 }
 
 export interface FakeOptions {
@@ -22,6 +24,7 @@ export function fake(initial: SessionSnapshot, options: FakeOptions = {}): Fake 
   const calls: string[] = [];
   const requests: [string, unknown][] = [];
   let closeListener: (() => void) | undefined;
+  let appearanceListener: ((appearance: unknown) => void) | undefined;
   const results: Record<string, unknown> = {
     'profiles.list': { profiles: [] },
     'workspaces.list': { recent: [], all: [] },
@@ -51,9 +54,18 @@ export function fake(initial: SessionSnapshot, options: FakeOptions = {}): Fake 
           closeListener = undefined;
         };
       },
+      onAppearanceChanged: (listener) => {
+        appearanceListener = listener;
+        return () => {
+          appearanceListener = undefined;
+        };
+      },
     },
     close: () => {
       closeListener?.();
+    },
+    appearance: (next) => {
+      appearanceListener?.(next);
     },
   };
 }

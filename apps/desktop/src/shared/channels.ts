@@ -29,6 +29,12 @@ const versions = z.object({
 const nothing = z.object({});
 
 export const versionsChannel = defineChannel('app.versions', nothing, versions);
+/** How the operating system looks now: the theme follows it while "Sync with system" is on. */
+export const appearanceChannel = defineChannel(
+  'app.appearance',
+  nothing,
+  z.object({ appearance: z.enum(['light', 'dark']) }),
+);
 export const sessionChannel = defineChannel('session.get', nothing, session);
 export const startGuestChannel = defineChannel('session.startGuest', nothing, session);
 export const recoverChannel = defineChannel('session.recover', nothing, session);
@@ -37,6 +43,7 @@ export const discardAndQuitChannel = defineChannel('session.discardAndQuit', not
 
 export const channels = [
   versionsChannel,
+  appearanceChannel,
   sessionChannel,
   startGuestChannel,
   recoverChannel,
@@ -63,3 +70,6 @@ export const channels = [
 
 /** Sent by the main process when the user tries to close a window that has a guest session. */
 export const CLOSE_REQUESTED_EVENT = 'app.closeRequested';
+
+/** Sent by the main process with the new appearance when the operating system changes between light and dark. */
+export const APPEARANCE_CHANGED_EVENT = 'app.appearanceChanged';

@@ -180,9 +180,12 @@ export function Workbench({
   home,
   search,
   appSettings,
+  onSettingsChanged,
 }: Machine & {
   /** The application settings (Ctrl or Cmd and comma); without it the settings window is not offered. */
   readonly appSettings?: AppSettingsApi | undefined;
+  /** Called after the settings window changed an option, for what lives above the workbench (the theme). */
+  readonly onSettingsChanged?: (() => void) | undefined;
   /** The examples of saved requests; without it Save as example and the Examples panel are not offered. */
   readonly examples?: ExamplesApi | undefined;
   readonly profiles: ProfilesApi;
@@ -218,7 +221,12 @@ export function Workbench({
   }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const shortcutConfig = useShortcutConfig(appSettings);
-  const appSettingsWindow = useSettingsWindow(appSettings, locked, shortcutConfig.refresh);
+  const refreshShortcuts = shortcutConfig.refresh;
+  const settingsChanged = useCallback((): void => {
+    refreshShortcuts();
+    onSettingsChanged?.();
+  }, [refreshShortcuts, onSettingsChanged]);
+  const appSettingsWindow = useSettingsWindow(appSettings, locked, settingsChanged);
   const [tree, actions] = useCollections(collections, workspaceId, `${String(profile?.id)}:${String(changes)}`);
   const saveLayout = useCallback(
     (layout: string): void => {
