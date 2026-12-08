@@ -6,6 +6,8 @@ import { useSelectionMenu } from '../variables/selection-menu.js';
 export interface UrlBarProps {
   readonly url: string;
   readonly onChange: (url: string) => void;
+  /** Takes over a paste into the box (a cURL command fills the whole request); true when it did. */
+  readonly onPasteText?: ((text: string) => boolean) | undefined;
 }
 
 /**
@@ -13,7 +15,7 @@ export interface UrlBarProps {
  * menu on selected text offers EncodeURIComponent and DecodeURIComponent (and Set as variable). `{{variables}}` in it
  * are marked, explained on hover and completed while typing.
  */
-export function UrlBar({ url, onChange }: UrlBarProps): ReactNode {
+export function UrlBar({ url, onChange, onPasteText }: UrlBarProps): ReactNode {
   const { t } = useI18n();
   const menu = useSelectionMenu();
   return (
@@ -23,6 +25,7 @@ export function UrlBar({ url, onChange }: UrlBarProps): ReactNode {
         placeholder={t('request.urlPlaceholder')}
         value={url}
         onChange={onChange}
+        onPaste={onPasteText}
         onBlur={() => {
           const completed = ensureScheme(url);
           if (completed !== url) onChange(completed);

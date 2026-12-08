@@ -2,6 +2,7 @@ import { Menu, MenuButton, TagChip, Toast, VirtualList, methodColor, useI18n, ty
 import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { statusLabel } from '../../../shared/collection-channels.js';
 import type { NodeView } from './api.js';
+import { useCopyAsCurl, type CurlSource } from './copy-as-curl.js';
 import {
   allTags,
   dropTarget,
@@ -24,7 +25,13 @@ const KEY_MOVES: Readonly<Record<string, KeyMove>> = {
   ArrowRight: 'in',
 };
 
-function rowMenu(node: NodeView, actions: CollectionsActions, hasClipboard: boolean, close: () => void): MenuItem[] {
+function rowMenu(
+  node: NodeView,
+  actions: CollectionsActions,
+  hasClipboard: boolean,
+  close: () => void,
+  copyAsCurl: ((node: NodeView) => void) | undefined,
+): MenuItem[] {
   const item = (label: string, run: () => void): MenuItem => ({
     label,
     onSelect: () => {
@@ -54,6 +61,13 @@ function rowMenu(node: NodeView, actions: CollectionsActions, hasClipboard: bool
           ]
       : []),
     item('Duplicate', () => void actions.duplicate(node.id)),
+    ...(copyAsCurl === undefined || container
+      ? []
+      : [
+          item('Copy as cURL', () => {
+            copyAsCurl(node);
+          }),
+        ]),
     item('Delete', () => void actions.remove(node.id)),
   ];
 }
@@ -353,11 +367,14 @@ export interface CollectionsTreeProps {
   readonly actions: CollectionsActions;
   /** Opening a request uses the preview tab of the window. */
   readonly onOpenRequest: (node: NodeView) => void;
+  /** Reads a saved request as a cURL command; without it the context menu has no Copy as cURL. */
+  readonly curlOf?: CurlSource | undefined;
 }
 
 /** The Collections sidebar: a virtualised tree with drag and drop, keyboard moves, sorting and a context menu. */
-export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTreeProps): ReactNode {
+export function CollectionsTree({ state, actions, onOpenRequest, curlOf }: CollectionsTreeProps): ReactNode {
   const { t } = useI18n();
+  const curl = useCopyAsCurl(curlOf);
   const rows = visibleRows(filterByTags(state.nodes, state.tagFilter), state.expanded);
   const dragging = useRef<NodeView | undefined>(undefined);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
@@ -402,6 +419,7 @@ export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTr
       </div>
       <TagFilter tags={allTags(state.nodes)} selected={state.tagFilter} actions={actions} />
       {state.message === '' ? null : <p role="alert">{state.message}</p>}
+      {curl.note === '' ? null : <p role="status">{curl.note}</p>}
       {state.undo === undefined ? null : <UndoNote undo={state.undo} actions={actions} />}
       {rows.length === 0 ? (
         <p>{t('common.nothingHereYet')}</p>
@@ -441,9 +459,15 @@ export function CollectionsTree({ state, actions, onOpenRequest }: CollectionsTr
       {menuNode === undefined ? null : (
         <Menu
           label={t('collections.actionsFor', { name: menuNode.name })}
-          items={rowMenu(menuNode, actions, state.clipboard.length > 0, () => {
-            setMenuNode(undefined);
-          })}
+          items={rowMenu(
+            menuNode,
+            actions,
+            state.clipboard.length > 0,
+            () => {
+              setMenuNode(undefined);
+            },
+            curl.copy,
+          )}
           onClose={() => {
             setMenuNode(undefined);
           }}

@@ -414,6 +414,28 @@ describe('single-line variable input', () => {
     expect(onBlur).toHaveBeenCalledOnce();
   });
 
+  it('Given a paste, when the owner takes it over, then the field is left alone; otherwise the paste goes on', () => {
+    const onPaste = vi.fn((text: string) => text.startsWith('curl'));
+    const onChange = vi.fn();
+    const { container, rerender } = render(<VariableInput label="L" value="" onChange={onChange} onPaste={onPaste} />);
+    const paste = (text: string | undefined): void => {
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      if (text !== undefined) Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
+      contentOf(container).dispatchEvent(event);
+    };
+    paste('curl https://a.test');
+    expect(onPaste).toHaveBeenLastCalledWith('curl https://a.test');
+    expect(onChange).not.toHaveBeenCalled();
+    paste('plain');
+    expect(onChange).toHaveBeenLastCalledWith('plain');
+    paste(undefined);
+    expect(onPaste).toHaveBeenLastCalledWith('');
+    rerender(<VariableInput label="L" value="" onChange={onChange} />);
+    onChange.mockClear();
+    paste('curl x');
+    expect(onChange).toHaveBeenLastCalledWith('plaincurl x');
+  });
+
   it('Given selected text, when the right button is used, then the menu is asked for with the text and the position; without a selection or a handler the default menu stays', () => {
     const onSelectionMenu = vi.fn();
     const { container, rerender } = render(

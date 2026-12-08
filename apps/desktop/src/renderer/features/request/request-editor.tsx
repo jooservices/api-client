@@ -8,6 +8,7 @@ import {
 import { MenuButton, useI18n, type MenuItem } from '@api-client/ui';
 import { withoutReference } from '@api-client/variables';
 import { useState, type ReactNode } from 'react';
+import { CurlNoticeLine, useCurlPaste } from './curl-import.js';
 import { RequestParts } from './request-parts.js';
 import type { PresetsApi } from './presets-api.js';
 import { MethodSelector } from './method-selector.js';
@@ -171,6 +172,7 @@ function Builder({
   const { t } = useI18n();
   const [panel, setPanel] = useState(false);
   const { send, dialog } = useSendGuard(request, scope, onSend);
+  const curl = useCurlPaste(request, onChange);
   const edit = (change: DraftChange): void => {
     onChange(updateRequestDraft(request, change));
   };
@@ -225,9 +227,11 @@ function Builder({
                 onChange={(url) => {
                   edit({ kind: 'url', url });
                 }}
+                onPasteText={curl.paste}
               />
               <SendButtons run={run} send={send} onCancel={onCancel} />
             </div>
+            <CurlNoticeLine notice={curl.notice} onDismiss={curl.dismiss} />
             {variables === undefined ? null : (
               <UndefinedVariables
                 {...variables}

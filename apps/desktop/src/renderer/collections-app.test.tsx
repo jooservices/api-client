@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { newHttpRequest, serializeRequest } from '@api-client/requests';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from './app.js';
 import { bridge } from './test-support/collections-bridge.js';
@@ -16,6 +17,51 @@ describe('collections in the window', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Expand Orders' }));
     fireEvent.click(await within(panel).findByText('List orders'));
     expect(await screen.findByRole('tab', { name: /List orders/ })).toBeTruthy();
+  });
+
+  it('Given a saved request, when Copy as cURL is chosen in the sidebar, then its command is put on the clipboard', async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: (text: string) => {
+          written.push(text);
+          return Promise.resolve();
+        },
+      },
+    });
+    const request = { ...newHttpRequest(), url: 'https://api.test/orders?id=1', method: 'DELETE' };
+    const { bridge: b, calls } = bridge({
+      'requests.read': (input) => ({
+        ok: true,
+        value: {
+          node: {
+            id: (input as { id: string }).id,
+            workspaceId: 'w1',
+            kind: 'request',
+            name: 'List orders',
+            position: 0,
+            description: '',
+            tags: [],
+            status: 'draft',
+            method: 'DELETE',
+            protocol: 'http',
+            createdAt: '2026-11-28T10:00:00.000Z',
+            modifiedAt: '2026-11-28T10:00:00.000Z',
+          },
+          content: serializeRequest(request),
+        },
+      }),
+    });
+    render(<App bridge={b} />);
+    const panel = await screen.findByRole('tabpanel', { name: 'Collections' });
+    fireEvent.click(await within(panel).findByRole('button', { name: 'Expand Orders' }));
+    fireEvent.contextMenu(await within(panel).findByText('List orders'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy as cURL' }));
+    await waitFor(() => {
+      expect(written).toEqual([`curl 'https://api.test/orders?id=1' \\\n  -X 'DELETE' \\\n  -L`]);
+    });
+    expect(calls.some((c) => c.startsWith('requests.read {"id":"r1"}'))).toBe(true);
   });
 
   it('Given New > Collection, when it is chosen, then a collection is created in the workspace with an inline name and its page opens', async () => {

@@ -25,6 +25,8 @@ export interface VariableInputProps {
   readonly suggest?: Suggest | undefined;
   /** Asked for when the user right-clicks selected text. */
   readonly onSelectionMenu?: ((request: SelectionMenuRequest) => void) | undefined;
+  /** Asked for with the text the user pastes; answering true takes the paste over, so the field is not changed. */
+  readonly onPaste?: ((text: string) => boolean) | undefined;
 }
 
 /** One line only: a change that would add a line is refused. */
@@ -44,15 +46,16 @@ export function VariableInput({
   onBlur,
   suggest,
   onSelectionMenu,
+  onPaste,
 }: VariableInputProps): ReactNode {
   const [host, setHost] = useState<HTMLSpanElement | null>(null);
   const [editor, setEditor] = useState<EditorView | null>(null);
   const variables = useVariableExtension(editor, suggest);
-  const callbacks = useRef({ onChange, onBlur, onSelectionMenu });
+  const callbacks = useRef({ onChange, onBlur, onSelectionMenu, onPaste });
   const first = useRef({ value, label, placeholder, variables });
   useEffect(() => {
-    callbacks.current = { onChange, onBlur, onSelectionMenu };
-  }, [onChange, onBlur, onSelectionMenu]);
+    callbacks.current = { onChange, onBlur, onSelectionMenu, onPaste };
+  }, [onChange, onBlur, onSelectionMenu, onPaste]);
 
   useEffect(() => {
     if (host === null) return undefined;
@@ -74,6 +77,12 @@ export function VariableInput({
         EditorView.domEventHandlers({
           blur: () => {
             callbacks.current.onBlur?.();
+          },
+          paste: (event) => {
+            const text = event.clipboardData?.getData('text/plain') ?? '';
+            if (callbacks.current.onPaste?.(text) !== true) return false;
+            event.preventDefault();
+            return true;
           },
           contextmenu: (event, view) => {
             const range = view.state.selection.main;
