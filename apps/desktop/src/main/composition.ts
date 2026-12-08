@@ -1,6 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname } from 'node:path';
+import { AuthService, defaultAuthRegistry, type AuthRegistry } from '@api-client/auth';
+import {
+  AUTH_ENCRYPTED_COLUMN,
+  SqliteAuthStore,
+  authMigrations,
+  type WorkspaceKey,
+} from '@api-client/auth/adapters';
 import {
   CryptoArchiveSealer,
   CryptoKeyWrapper,
@@ -33,6 +40,7 @@ import {
   normalizePlatform,
   openConnection,
   platformMigrations,
+  type Connection,
 } from '@api-client/storage';
 import {
   ChangelogService,
@@ -59,6 +67,7 @@ import {
   WorkspaceService,
   rootCollectionId,
   workspaceMigrations,
+  type NodeRepository,
   type RecentElements,
 } from '@api-client/workspaces';
 import { Environments, Variables } from '@api-client/variables';
@@ -68,6 +77,9 @@ import { randomUUID } from 'node:crypto';
 import type { VariableServices } from './variables-ipc.js';
 
 type Env = Readonly<Record<string, string | undefined>>;
+
+/** The data keys of the open sessions; they live only in memory and are shared by everything that encrypts values. */
+const dataKeys = new MemoryKeyStore();
 
 const clock = { now: () => new Date() };
 const newIds = { next: () => randomUUID() };
@@ -128,6 +140,18 @@ export interface CollectionServices {
   readonly recent: RecentElements;
   /** The variables of the global and the collection scopes, and how a saved request finds its collection. */
   readonly variableServices: VariableServices;
+  /** The authorization of requests, folders and collections. */
+  readonly auth: AuthServices;
+}
+
+/** The authorization service with what the tree adds to it: the chain of parents and the name of an element. */
+export interface AuthServices {
+  readonly service: AuthService;
+  readonly registry: AuthRegistry;
+  /** The ids of the parents of an element, from the nearest up to the collection. */
+  readonly ancestorsOf: (elementId: string) => string[];
+  /** What the window shows of an element that provides authorization. */
+  readonly describe: (elementId: string) => { readonly name: string; readonly kind: string } | undefined;
 }
 
 /** The collections, folders and requests of the workspaces, kept in the same database as the sessions. */
@@ -151,7 +175,18 @@ export function createCollections(env: Env): CollectionServices {
     ids,
   });
   const trash = new TrashService({ nodes, trash: new SqliteTrashRepository(connection), changelog, clock, ids });
+  const registry = defaultAuthRegistry();
+  const auth: AuthServices = {
+    service: new AuthService(new SqliteAuthStore(connection, workspaceKey(connection)), registry),
+    registry,
+    ancestorsOf: (elementId) => ancestorsOf(nodes, elementId),
+    describe: (elementId) => {
+      const node = nodes.find(elementId);
+      return node === undefined ? undefined : { name: node.name, kind: node.kind };
+    },
+  };
   return {
+    auth,
     tree: new CollectionService({ nodes, activity, clock, ids }),
     saved: new SavedRequestService({ nodes, contents, examples, activity, clock, ids }),
     examples: new ExampleService({ nodes, contents, examples, activity, clock, ids }),
@@ -167,6 +202,27 @@ export function createCollections(env: Env): CollectionServices {
       dynamic: () => dynamicVariables.list(),
     },
   };
+}
+
+/** The data key of the profile that owns a workspace. */
+function workspaceKey(connection: Connection): WorkspaceKey {
+  return (workspaceId) => {
+    const row = connection.prepare('SELECT profile_id FROM workspace WHERE id = ?').get(workspaceId) as
+      | { profile_id: string }
+      | undefined;
+    const key = row === undefined ? undefined : dataKeys.get(row.profile_id);
+    if (key === undefined) throw new Error('There is no open session to decrypt the authorization.');
+    return key;
+  };
+}
+
+/** The ids of the parents of an element, from the nearest up to the collection. */
+function ancestorsOf(nodes: NodeRepository, elementId: string): string[] {
+  const chain: string[] = [];
+  for (let node = nodes.find(elementId); node?.parentId !== undefined; node = nodes.find(node.parentId)) {
+    chain.push(node.parentId);
+  }
+  return chain;
 }
 
 /** What the owner of a profile manages (fields, password, recovery key, export, deletion), in the same database. */
@@ -196,14 +252,15 @@ export async function createSession(env: Env, keychain: KeychainStore): Promise<
     ...searchMigrations,
     ...networkMigrations,
     ...settingsMigrations,
+    ...authMigrations,
   ]);
   const connection = openConnection(path);
   const ids = newIds;
   return new SessionService(
     {
       profiles: new SqliteProfileRepository(connection),
-      mover: new SqliteGuestDataMover(connection, { ids }),
-      keys: new MemoryKeyStore(),
+      mover: new SqliteGuestDataMover(connection, { ids, encrypted: [AUTH_ENCRYPTED_COLUMN] }),
+      keys: dataKeys,
       hasher: new CryptoPasswordHasher(),
       wrapper: new CryptoKeyWrapper(),
       keychain,

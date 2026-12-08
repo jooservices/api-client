@@ -11,6 +11,7 @@ import {
   authorize,
   bearerStrategy,
   checkFields,
+  defaultAuthRegistry,
   inherits,
   parseAuthConfig,
   previewHeaders,
@@ -37,7 +38,7 @@ class MemoryStore implements AuthStore {
   }
 }
 
-const registry = (): AuthRegistry => new AuthRegistry().register(bearerStrategy);
+const registry = (): AuthRegistry => defaultAuthRegistry();
 
 describeAuthContract(registry(), bearerStrategy, { valid: { token: 'tok-123' } });
 

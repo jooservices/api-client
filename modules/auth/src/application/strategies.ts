@@ -1,5 +1,6 @@
 import { AuthError } from '../domain/index.js';
 import type { AuthHeader, AuthStrategy, FieldSpec } from './ports.js';
+import { AuthRegistry } from './registry.js';
 
 /** A header value must stay on one line; a line break would let a field add headers of its own. */
 const hasLineBreak = (value: string): boolean => /[\r\n]/.test(value);
@@ -27,3 +28,8 @@ export const bearerStrategy: AuthStrategy = {
     return [{ name: 'Authorization', value: `Bearer ${fields['token'] ?? ''}` }];
   },
 };
+
+/** The registry with every strategy that is implemented; each story of the authorization types adds its own. */
+export function defaultAuthRegistry(): AuthRegistry {
+  return new AuthRegistry().register(bearerStrategy);
+}
