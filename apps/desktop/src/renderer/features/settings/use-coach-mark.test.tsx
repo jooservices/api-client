@@ -18,6 +18,8 @@ function api(
   };
 }
 
+const settingsOnce = api({});
+
 describe('the first-start coach mark state', () => {
   it('Given a profile that never dismissed it, when loaded, then it shows; dismissing hides it and remembers it in the profile', async () => {
     const update = vi.fn(() => Promise.resolve({ ok: true as const, values: { [COACH_SEARCH_KEY]: true } }));
@@ -60,9 +62,16 @@ describe('the first-start coach mark state', () => {
     expect(result.current.visible).toBe(false);
   });
 
+  it('Given a window that closes before the settings arrive, when they arrive, then nothing is shown', async () => {
+    const { result, unmount } = renderHook(() => useCoachMark(settingsOnce));
+    unmount();
+    await act(() => Promise.resolve());
+    expect(result.current.visible).toBe(false);
+  });
+
   it('Given a profile that cannot save the choice, when dismissed, then the mark still goes away', async () => {
     const update = vi.fn(() => Promise.reject(new Error('disk')));
-    const settings = api({}, update as never);
+    const settings = api({}, update);
     const { result } = renderHook(() => useCoachMark(settings));
     await waitFor(() => {
       expect(result.current.visible).toBe(true);

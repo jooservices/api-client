@@ -641,6 +641,21 @@ function requestOfExample(example: { readonly title: string; readonly request: s
   return withName(parseSavedRequest(example.request) ?? newHttpRequest(), example.title);
 }
 
+/** The first-start coach mark for the search shortcut; nothing while it is dismissed or the search has no shortcut. */
+function SearchCoach({
+  coach,
+  shortcut,
+}: {
+  readonly coach: MainWindowProps['coach'];
+  readonly shortcut: string | undefined;
+}): ReactNode {
+  const { t } = useI18n();
+  if (coach?.visible !== true || shortcut === undefined) return null;
+  return (
+    <CoachMark message={t('coach.search', { shortcut })} dismissLabel={t('coach.dismiss')} onDismiss={coach.dismiss} />
+  );
+}
+
 /** The main window: header, sidebar, tabs with their menus and shortcuts, right rail and footer. */
 export function MainWindow({
   banner,
@@ -910,13 +925,7 @@ export function MainWindow({
                 </HomeOr>
                 {exampleSupport.notice}
                 <DetailsBar saved={saved} tab={active} />
-                {coach?.visible === true && hints.has('search') ? (
-                  <CoachMark
-                    message={t('coach.search', { shortcut: hints.get('search') ?? '' })}
-                    dismissLabel={t('coach.dismiss')}
-                    onDismiss={coach.dismiss}
-                  />
-                ) : null}
+                <SearchCoach coach={coach} shortcut={hints.get('search')} />
                 {exampleSupport.panel(active)}
                 {collectionPage}
                 {workspaces}

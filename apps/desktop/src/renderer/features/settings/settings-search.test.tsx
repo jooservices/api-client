@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppSettingsApi, SettingValues } from './api.js';
 import { settingsLabels } from './copy.js';
-import { settingsIndex } from './settings-search.js';
+import { settingsIndex, settingsTextOf } from './settings-search.js';
 import { SettingsWindow } from './settings-window.js';
 
 afterEach(cleanup);
@@ -38,6 +38,17 @@ describe('the settings index of the interface', () => {
       expect(index.haystackOf(`${SHORTCUT_PREFIX}${command.id}`)).toContain(command.label.toLowerCase());
     }
     expect(index.haystackOf('shortcuts.enabled')).toContain('keyboard shortcuts are on');
+  });
+
+  it('Given an option or a shortcut row that nothing describes, when its words are read, then the key itself is the label', () => {
+    const unknown = (key: string): (typeof SETTING_DEFINITIONS)[0] =>
+      ({ ...SETTING_DEFINITIONS[0], key }) as (typeof SETTING_DEFINITIONS)[0];
+    expect(settingsTextOf(t)(unknown(`${SHORTCUT_PREFIX}nothing`)).label).toBe(`${SHORTCUT_PREFIX}nothing`);
+    expect(settingsTextOf(t)(unknown('no.such.option'))).toMatchObject({
+      label: 'no.such.option',
+      hint: '',
+      choices: [],
+    });
   });
 
   it('Given a key the labels do not know, when indexed, then the key itself is the label', () => {

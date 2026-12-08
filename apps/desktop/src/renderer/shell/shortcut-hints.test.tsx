@@ -39,10 +39,11 @@ describe('the shortcut shown in the tooltip of a button', () => {
     const hints = shortcutHints(true, resolveBindings({}, false));
     render(
       <ShortcutHintsProvider hints={hints}>
-        <FooterItems commands={footerCommands({ console: run(), settings: run(), trash: run() })} />
+        <FooterItems commands={footerCommands({ console: run(), runner: run(), trash: run() })} />
       </ShortcutHintsProvider>,
     );
     expect(title('Console')).toBe('Console (Ctrl+Alt+C)');
+    expect(title('Runner')).toBeNull();
   });
 });
 
