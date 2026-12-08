@@ -43,7 +43,7 @@ test('Given the Settings search box, when words of an option, a tab or a shortcu
   await exit(app);
 });
 
-test('Given the buttons of the window, when their tooltips are read, then each shows the shortcut of its command from the registry and follows a change', async () => {
+test('Given the buttons of the window, when their tooltips are read, then each shows the shortcut of its command from the registry', async () => {
   const { app, page } = await guest();
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toHaveAttribute('title', `Send (${mod}+Enter)`);
   await expect(page.getByRole('button', { name: 'New tab' })).toHaveAttribute('title', `New tab (${mod}+T)`);
