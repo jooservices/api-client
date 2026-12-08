@@ -1,7 +1,7 @@
 import { SHORTCUT_COMMANDS, SHORTCUT_PREFIX } from './shortcuts.js';
 
 /** The tabs of the settings window that hold options stored in the profile. */
-export type SettingsTab = 'general' | 'themes' | 'update' | 'shortcuts';
+export type SettingsTab = 'general' | 'themes' | 'update' | 'shortcuts' | 'state';
 
 export type SettingValue = boolean | number | string;
 
@@ -105,6 +105,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   themeChoice('theme.dark', ['dark', 'dark-contrast'], 'dark'),
   themeChoice('theme.fixed', ['light', 'light-contrast', 'dark', 'dark-contrast'], 'light'),
   toggle('update.autoDownload', 'update', 'update', true),
+  toggle('coach.search', 'state', 'coach', false),
   toggle('shortcuts.enabled', 'shortcuts', 'global', true),
   ...SHORTCUT_COMMANDS.map((command): SettingDefinition => ({
     key: `${SHORTCUT_PREFIX}${command.id}`,

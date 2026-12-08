@@ -10,7 +10,7 @@ import {
 
 export type SettingValue = boolean | number | string;
 export type SettingValues = Readonly<Record<string, SettingValue>>;
-export type SettingsTab = 'general' | 'themes' | 'update' | 'shortcuts';
+export type SettingsTab = 'general' | 'themes' | 'update' | 'shortcuts' | 'state';
 
 type SettingKind =
   | { readonly kind: 'boolean' }

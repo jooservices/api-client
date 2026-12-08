@@ -97,9 +97,12 @@ function Row({
 export function ShortcutsTab({
   settings,
   mac = isMac(),
+  only,
 }: {
   readonly settings: UseAppSettings;
   readonly mac?: boolean;
+  /** The commands that match the search of the settings window (as `shortcut.<id>` keys); undefined shows every command. */
+  readonly only?: ReadonlySet<string> | undefined;
 }): ReactNode {
   const { state, update, reset } = settings;
   const [query, setQuery] = useState('');
@@ -109,8 +112,10 @@ export function ShortcutsTab({
   const values = state.settings.values;
   const bindings = resolveBindings(values, mac);
   const needle = query.trim().toLowerCase();
-  const rows = SHORTCUT_COMMANDS.filter((command) =>
-    `${command.label} ${shown(bindings.get(command.id))}`.toLowerCase().includes(needle),
+  const rows = SHORTCUT_COMMANDS.filter(
+    (command) =>
+      (only === undefined || only.has(keyOf(command))) &&
+      `${command.label} ${shown(bindings.get(command.id))}`.toLowerCase().includes(needle),
   );
   const finish = (): void => {
     setEditing(undefined);
