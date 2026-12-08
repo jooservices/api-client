@@ -36,6 +36,7 @@ const host: ExecutionHost = {
   chooseSavePath: () => Promise.resolve(undefined),
   copyFile: () => Promise.resolve(),
   chooseFiles: () => Promise.resolve([]),
+  chooseDirectory: () => Promise.resolve(undefined),
   writeBodyFile: () => Promise.resolve('/tmp/x'),
 };
 
@@ -124,6 +125,7 @@ async function rig(): Promise<Rig> {
     host,
     new ResponseBodies(),
     () => Promise.resolve(),
+    undefined,
     undefined,
     undefined,
     undefined,
