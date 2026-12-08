@@ -24,6 +24,7 @@ export const WORKSPACE_SCOPED_TABLES = [
   'environment',
   'environment_pin',
   'workspace_element',
+  'auth_config',
 ] as const;
 
 /** Tables that have a `profile_id` column but are not content: they belong to the profile itself. */

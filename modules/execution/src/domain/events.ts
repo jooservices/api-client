@@ -75,6 +75,15 @@ export const DEFAULT_HTTP_OPTIONS: HttpOptions = {
   cipherSuites: [],
 };
 
+/**
+ * The authorization a send carries: a type and its fields, after the variables were put in. The "authorize" stage
+ * turns it into headers and removes it, so a secret never reaches an adapter or an event.
+ */
+export interface AuthInput {
+  readonly type: string;
+  readonly fields: Readonly<Record<string, string>>;
+}
+
 /** What an adapter needs to execute one request. */
 export interface ExecutionContext {
   readonly requestId: string;
@@ -91,6 +100,8 @@ export interface ExecutionContext {
   readonly http?: Partial<HttpOptions>;
   /** Set when the request is sent in a protected environment; the protection stage decides on it. */
   readonly protection?: Protection;
+  /** The authorization to apply; present between the snapshot and the "authorize" stage only. */
+  readonly auth?: AuthInput;
 }
 
 export type ExecutionEvent =

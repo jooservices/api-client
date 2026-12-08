@@ -1,4 +1,5 @@
 import { decryptField, encryptField, generateDataKey, type KdfParams } from '@api-client/crypto';
+import { authMigrations } from '@api-client/auth/adapters';
 import { networkMigrations } from '@api-client/network/adapters';
 import { settingsMigrations } from '@api-client/settings/adapters';
 import { requestMigrations } from '@api-client/requests/adapters';
@@ -35,6 +36,7 @@ const MIGRATIONS = [
   ...requestMigrations,
   ...workspaceMigrations,
   ...networkMigrations,
+  ...authMigrations,
   ...settingsMigrations,
 ];
 const NOW = new Date('2026-11-29T09:00:00Z');

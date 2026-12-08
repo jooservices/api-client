@@ -3,5 +3,19 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Authorization types and the OAuth 2.0 token manager"
+  "description": "Authorization types and the OAuth 2.0 token manager",
+  "exports": {
+    ".": "./src/index.ts",
+    "./adapters": "./src/adapters/index.ts",
+    "./contract": "./src/contract/auth.contract.ts"
+  },
+  "dependencies": {
+    "@api-client/crypto": "workspace:*",
+    "@api-client/storage": "workspace:*"
+  },
+  "devDependencies": {
+    "@api-client/profiles": "workspace:*",
+    "@api-client/testing": "workspace:*",
+    "@api-client/workspaces": "workspace:*"
+  }
 }
