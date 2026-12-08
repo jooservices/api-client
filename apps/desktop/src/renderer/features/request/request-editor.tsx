@@ -6,6 +6,7 @@ import {
   type ProtocolType,
 } from '@api-client/requests';
 import { MenuButton, useI18n, type MenuItem } from '@api-client/ui';
+import { withoutReference } from '@api-client/variables';
 import { useState, type ReactNode } from 'react';
 import { RequestParts } from './request-parts.js';
 import type { PresetsApi } from './presets-api.js';
@@ -227,7 +228,17 @@ function Builder({
               />
               <SendButtons run={run} send={send} onCancel={onCancel} />
             </div>
-            {variables === undefined ? null : <UndefinedVariables {...variables} texts={variableTexts(request)} />}
+            {variables === undefined ? null : (
+              <UndefinedVariables
+                {...variables}
+                texts={variableTexts(request)}
+                empty={emptyVariables(variableTexts(request), scope?.overview).map((info) => info.name)}
+                url={request.url}
+                onRemoveFromUrl={(name) => {
+                  edit({ kind: 'url', url: withoutReference(request.url, name) });
+                }}
+              />
+            )}
             <p role="status">{describeRun(run)}</p>
             {request.verifyTls ? null : <p role="status">{t('request.tlsOffNotice')}</p>}
             <label>
