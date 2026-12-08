@@ -19,6 +19,7 @@ import { CollectionVariables } from '../environments/collection-variables.js';
 import type { VariablesApi } from '../variables/api.js';
 import type { AppSettingsApi } from '../settings/api.js';
 import { useSettingsWindow } from '../settings/use-settings-window.js';
+import { useCoachMark } from '../settings/use-coach-mark.js';
 import { useShortcutConfig } from '../settings/use-shortcut-config.js';
 import { MainWindow } from '../../shell/main-window.js';
 import { parseLayout, type Layout } from '../../shell/layout.js';
@@ -221,6 +222,7 @@ export function Workbench({
   }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const shortcutConfig = useShortcutConfig(appSettings);
+  const coachMark = useCoachMark(appSettings);
   const refreshShortcuts = shortcutConfig.refresh;
   const settingsChanged = useCallback((): void => {
     refreshShortcuts();
@@ -274,6 +276,7 @@ export function Workbench({
           sessionLabel={sessionLabel(snapshot)}
           extraFooter={appSettingsWindow.footer}
           shortcuts={shortcutConfig.config}
+          coach={coachMark}
           onOpenSettings={appSettingsWindow.open}
           saving={{
             api: saved,

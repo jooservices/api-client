@@ -5,7 +5,7 @@ import {
   type HttpRequest,
   type ProtocolType,
 } from '@api-client/requests';
-import { MenuButton, useI18n, type MenuItem } from '@api-client/ui';
+import { MenuButton, useCommandTitle, useI18n, type MenuItem } from '@api-client/ui';
 import { useState, type ReactNode } from 'react';
 import { RequestParts } from './request-parts.js';
 import type { PresetsApi } from './presets-api.js';
@@ -119,6 +119,7 @@ function SendButtons({
   readonly onCancel: (() => void) | undefined;
 }): ReactNode {
   const { t } = useI18n();
+  const sendTitle = useCommandTitle('sendRequest', t('request.send'));
   if (run.status === 'sending') {
     return (
       <button type="button" onClick={onCancel}>
@@ -130,6 +131,7 @@ function SendButtons({
     <>
       <button
         type="button"
+        title={sendTitle}
         onClick={() => {
           send(false);
         }}

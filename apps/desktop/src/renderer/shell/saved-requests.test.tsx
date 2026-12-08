@@ -464,6 +464,14 @@ describe('dialogs and failures', () => {
   });
 });
 
+describe('the shortcuts shown on the save buttons', () => {
+  it('Given the save buttons, when they are hovered, then each tooltip names the shortcut of its command', async () => {
+    render(<MainWindow banner={null} saving={fake()} shortcuts={defaultShortcuts(false)} />);
+    expect((await screen.findByRole('button', { name: 'Save' })).getAttribute('title')).toBe('Save (Ctrl+S)');
+    expect(screen.getByRole('button', { name: 'Save As' }).getAttribute('title')).toBe('Save As (Ctrl+Shift+S)');
+  });
+});
+
 describe('requests without content', () => {
   it('Given a request that was only added to the tree, when its tab opens, then it opens empty with its title and its information', async () => {
     const f = fake(TREE, { r1: { node: REQUEST } });

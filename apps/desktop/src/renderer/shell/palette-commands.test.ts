@@ -1,7 +1,7 @@
 import { resolveBindings } from '@api-client/settings';
 import { describe, expect, it, vi } from 'vitest';
 import { footerCommands } from './footer-commands.js';
-import { paletteCommands } from './palette-commands.js';
+import { paletteCommands, shortcutHints } from './palette-commands.js';
 
 const handler = (): { pressed: boolean; run: () => void } => ({ pressed: false, run: vi.fn() });
 
@@ -37,5 +37,17 @@ describe('the commands of the palette', () => {
       ['Trash', undefined],
       ['Settings', undefined],
     ]);
+  });
+});
+
+describe('the shortcut hints of the buttons', () => {
+  it('Given shortcuts that are on, when the hints are built, then each command shows the shortcut the user has now', () => {
+    const hints = shortcutHints(true, resolveBindings({ 'shortcut.saveRequest': 'Ctrl+Alt+S' }, false));
+    expect(hints.get('saveRequest')).toBe('Ctrl+Alt+S');
+    expect(hints.get('sendRequest')).toBe('Ctrl+Enter');
+  });
+
+  it('Given shortcuts that are off, when the hints are built, then no button shows one', () => {
+    expect(shortcutHints(false, resolveBindings({}, false)).size).toBe(0);
   });
 });

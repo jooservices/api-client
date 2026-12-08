@@ -117,6 +117,8 @@ export const EN_CATALOGUE: Catalogue = {
   'appSettings.section.ui': 'User interface',
   'appSettings.section.update': 'Update',
   'appSettings.section.workingDirectory': 'Working directory',
+  'coach.search': 'Tip: press {shortcut} to search everything.',
+  'coach.dismiss': 'Got it',
   'appSettings.search': 'Search settings',
   'appSettings.searchNone': 'No setting matches the search.',
   'appSettings.sectionsLabel': 'Settings sections',
