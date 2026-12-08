@@ -43,6 +43,7 @@ export {
   type DynamicVariableEntry,
   type DynamicVariableGroup,
   type DynamicVariableProvider,
+  withoutReference,
   type Environment,
   type EnvironmentColor,
   type Found,

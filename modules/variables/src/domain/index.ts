@@ -28,3 +28,4 @@ export {
 export { persistAll, problemOf, resetAll, type VariablesProblem } from './persist.js';
 export { describeFound, describeName, referencesIn, type VariableInfo, type VariableState } from './describe.js';
 export { withCurrentValue } from './edit.js';
+export { withoutReference } from './remove.js';
