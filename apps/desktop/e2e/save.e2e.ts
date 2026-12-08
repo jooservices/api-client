@@ -45,7 +45,7 @@ test('Given a request in the tree, when it is copied and pasted, deleted and res
   await newCollection(page, 'Orders');
   await page.getByRole('tab', { name: /Untitled Request/ }).click();
   await saveInto(page, 'Orders', 'Get a');
-  await (await menuOf(page, 'Get a')).getByRole('menuitem', { name: 'Copy' }).click();
+  await (await menuOf(page, 'Get a')).getByRole('menuitem', { name: 'Copy', exact: true }).click();
   await (await menuOf(page, 'Orders')).getByRole('menuitem', { name: 'Paste', exact: true }).click();
   await expect(page.getByRole('treeitem', { name: /Get a copy/ })).toBeVisible();
   await (await menuOf(page, 'Orders')).getByRole('menuitem', { name: 'Paste as copy' }).click();
