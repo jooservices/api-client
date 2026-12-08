@@ -102,7 +102,8 @@ test('Given a saved request, when Copy as cURL is chosen in its context menu, th
   await saveInto(page, 'Orders', 'Remove');
   await (await menuOf(page, 'Remove')).getByRole('menuitem', { name: 'Copy as cURL' }).click();
   await expect(page.getByText('Copied "Remove" as a cURL command.')).toBeVisible();
-  const copied = await app.evaluate(({ clipboard }) => clipboard.readText());
+  // Windows turns line feeds on the clipboard into carriage return and line feed.
+  const copied = (await app.evaluate(({ clipboard }) => clipboard.readText())).replace(/\r\n/g, '\n');
   expect(copied).toBe(`curl 'https://api.test/x?y=1' \\\n  -X 'DELETE' \\\n  -L \\\n  -H 'X-A: 1'`);
   await exit(app);
 });
