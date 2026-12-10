@@ -64,6 +64,7 @@ function fake(parent: { id: string; name: string; kind: string; config: AuthConf
       stored.set(ownerId, config);
       return Promise.resolve({ ok: true as const, config });
     },
+    chooseKeyFile: () => Promise.resolve(undefined),
     effective: (own) => {
       const used = own.type === 'inherit' ? parent?.config : own;
       const headers =
@@ -353,6 +354,7 @@ describe('the authorization API of the window', () => {
         'auth.get': { config },
         'auth.set': { ok: true, config },
         'auth.effective': { source: 'none', headers: [] },
+        'auth.chooseKeyFile': { text: 'KEY' },
       };
       return Promise.resolve({ ok: true, value: value[channel] });
     }) as unknown as Invoke;
@@ -362,12 +364,14 @@ describe('the authorization API of the window', () => {
     expect(await api.set('r1', 'w1', config)).toEqual({ ok: true, config });
     expect(await api.effective(config, undefined)).toEqual({ source: 'none', headers: [] });
     await api.effective(config, 'r1');
+    expect(await api.chooseKeyFile()).toBe('KEY');
     expect(calls.map((call) => call.channel)).toEqual([
       'auth.types',
       'auth.get',
       'auth.set',
       'auth.effective',
       'auth.effective',
+      'auth.chooseKeyFile',
     ]);
     expect(calls[3]?.request).toEqual({ own: config });
     expect(calls[4]?.request).toEqual({ own: config, elementId: 'r1' });

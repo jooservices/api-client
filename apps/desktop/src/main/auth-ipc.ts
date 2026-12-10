@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { INHERIT_CONFIG, previewHeaders, AuthError, type AuthConfig } from '@api-client/auth';
 import type { Router } from '@api-client/ipc';
-import { authEffectiveChannel, authGetChannel, authSetChannel, authTypesChannel } from '../shared/auth-channels.js';
+import {
+  authChooseKeyFileChannel,
+  authEffectiveChannel,
+  authGetChannel,
+  authSetChannel,
+  authTypesChannel,
+} from '../shared/auth-channels.js';
 import type { SendInputMessage } from '../shared/execution-channels.js';
 import type { AuthServices } from './composition.js';
+import type { ExecutionHost } from './execution-ipc.js';
 
 /** A configuration for the messages of the window: the fields are plain and writable. */
 const plain = (config: AuthConfig): { type: string; fields: Record<string, string> } => ({
@@ -46,6 +53,14 @@ export function registerAuthChannels(router: Router, auth: AuthServices): void {
         : { provider: { id: effective.providerId, ...provider } }),
       headers: previewHeaders(auth.registry, effective.config, contextNow()).map((header) => ({ ...header })),
     });
+  });
+}
+
+/** Registers the file dialog of a private key: the text of the chosen file, or nothing when the person cancels. */
+export function registerKeyFileChannel(router: Router, host: ExecutionHost): void {
+  router.register(authChooseKeyFileChannel, async () => {
+    const [path] = await host.chooseFiles(false);
+    return path === undefined ? {} : { text: Buffer.from(await host.readFile(path)).toString('utf8') };
   });
 }
 

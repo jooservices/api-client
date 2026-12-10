@@ -55,6 +55,22 @@ export const authEffectiveChannel = defineChannel(
   }),
 );
 
-export const authChannels = [authTypesChannel, authGetChannel, authSetChannel, authEffectiveChannel] as const;
+/**
+ * Asks for a private key file (JWT Bearer, ASAP) and answers with its text, so that the window never reads the disk;
+ * no text when the person cancels.
+ */
+export const authChooseKeyFileChannel = defineChannel(
+  'auth.chooseKeyFile',
+  z.object({}),
+  z.object({ text: z.string().optional() }),
+);
+
+export const authChannels = [
+  authTypesChannel,
+  authGetChannel,
+  authSetChannel,
+  authEffectiveChannel,
+  authChooseKeyFileChannel,
+] as const;
 
 export type AuthConfigMessage = z.infer<typeof authConfigSchema>;

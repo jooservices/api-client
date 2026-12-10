@@ -33,7 +33,7 @@ import {
 import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { appearance } from './appearance.js';
-import { createAuthResolver, registerAuthChannels } from './auth-ipc.js';
+import { createAuthResolver, registerAuthChannels, registerKeyFileChannel } from './auth-ipc.js';
 import { createTlsResolver, registerCertificateChannels } from './certificate-ipc.js';
 import { cookieExchange, registerCookieChannels } from './cookie-ipc.js';
 import { createProxyResolver, registerProxyChannels, type SystemProxyLookup } from './proxy-ipc.js';
@@ -194,6 +194,7 @@ export function registerIpc(
     profileId: profile,
   });
   registerAuthChannels(router, collections.auth);
+  registerKeyFileChannel(router, execution.host);
   registerFileChannels(router, execution.host, account.fileServices, access, profile);
   registerCookieChannels(router, account.cookies, account.settings, profile);
   registerCertificateChannels(router, account.certificates, execution.host, profile);
