@@ -10,6 +10,7 @@ import {
   type SettingDefinition,
   type SettingValues,
 } from './api.js';
+import type { CertificatesApi } from '../certificates/api.js';
 import { SettingsWindow } from './settings-window.js';
 import { useAppSettings } from './use-app-settings.js';
 import { useSettingsWindow } from './use-settings-window.js';
@@ -60,6 +61,14 @@ const DEFINITIONS: SettingDefinition[] = [
     section: 'workingDirectory',
     kind: { kind: 'boolean' },
     default: false,
+  },
+  { key: 'certificates.caEnabled', tab: 'certificates', section: 'ca', kind: { kind: 'boolean' }, default: false },
+  {
+    key: 'certificates.caPath',
+    tab: 'certificates',
+    section: 'ca',
+    kind: { kind: 'text', maxLength: 1024 },
+    default: '',
   },
   { key: 'theme.sync', tab: 'themes', section: 'theme', kind: { kind: 'boolean' }, default: true },
   {
@@ -426,15 +435,37 @@ describe('the settings window', () => {
     expect(api.updates).toContainEqual(['theme.sync', false]);
   });
 
-  it('Given the tabs of later stories, when they are opened, then each says what arrives later', () => {
+  it('Given the Certificates tab, when it is opened, then the CA options are shown with their defaults and a change applies at once', async () => {
+    const api = fakeApi();
+    open(api);
+    fireEvent.click(screen.getByRole('tab', { name: 'Certificates' }));
+    const toggle = await screen.findByRole<HTMLInputElement>('checkbox', { name: 'CA certificates' });
+    expect(toggle.checked).toBe(false);
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'CA certificates file (PEM)' }).value).toBe('');
+    fireEvent.click(toggle);
+    await waitFor(() => {
+      expect(api.updates).toContainEqual(['certificates.caEnabled', true]);
+    });
+    expect(screen.queryByText('Client certificates')).toBeNull();
+  });
+
+  it('Given the client certificates api, when the Certificates tab is opened, then the list of client certificates is shown under the CA options', async () => {
+    const certificates: CertificatesApi = {
+      list: () => Promise.resolve([]),
+      save: () => Promise.reject(new Error('unused')),
+      remove: () => Promise.resolve(true),
+      chooseFile: () => Promise.resolve(undefined),
+    };
+    render(<SettingsWindow api={fakeApi()} onClose={vi.fn()} certificates={certificates} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Certificates' }));
+    expect(await screen.findByText('No client certificate yet.')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'CA certificates' })).toBeTruthy();
+  });
+
+  it('Given the tab of a later story, when it is opened, then it says what arrives later', () => {
     open();
-    for (const [tab, text] of [
-      ['Certificates', 'CA and client certificates arrive with the network settings.'],
-      ['Proxy', 'Proxy settings arrive with the network settings.'],
-    ] as const) {
-      fireEvent.click(screen.getByRole('tab', { name: tab }));
-      expect(screen.getByText(text)).toBeTruthy();
-    }
+    fireEvent.click(screen.getByRole('tab', { name: 'Proxy' }));
+    expect(screen.getByText('Proxy settings arrive with the network settings.')).toBeTruthy();
   });
 
   it('Given the Update tab, when it is opened, then it shows the version, check now, release notes and the download option', async () => {

@@ -17,8 +17,14 @@ import {
   profileMigrations,
   type KeychainStore,
 } from '@api-client/profiles';
-import { CookieJarService, HeaderPresets } from '@api-client/network';
-import { SqliteCookieRepository, SqliteHeaderPresetRepository, networkMigrations } from '@api-client/network/adapters';
+import { Certificates, CookieJarService, HeaderPresets } from '@api-client/network';
+import {
+  CERTIFICATE_ENCRYPTED_COLUMN,
+  SqliteCertificateRepository,
+  SqliteCookieRepository,
+  SqliteHeaderPresetRepository,
+  networkMigrations,
+} from '@api-client/network/adapters';
 import { SearchService } from '@api-client/search';
 import { SqliteSearchIndex, searchMigrations } from '@api-client/search/adapters';
 import { SettingsService } from '@api-client/settings';
@@ -110,6 +116,16 @@ export function createHistory(env: Env): History {
 /** The cookie jars and the allowed domains of the profiles, kept in the same database as the sessions. */
 export function createCookies(env: Env): CookieJarService {
   return new CookieJarService(new SqliteCookieRepository(openConnection(databasePath(env))), () => new Date());
+}
+
+/** The client certificates of the profiles; their passphrases are encrypted with the data key of the profile. */
+export function createCertificates(env: Env): Certificates {
+  const repository = new SqliteCertificateRepository(openConnection(databasePath(env)), (profileId) => {
+    const key = dataKeys.get(profileId);
+    if (key === undefined) throw new Error('There is no open session to decrypt the certificate passphrases.');
+    return key;
+  });
+  return new Certificates(repository, newIds);
 }
 
 /** The header presets of the profiles, kept in the same database as the sessions. */
@@ -264,7 +280,10 @@ export async function createSession(env: Env, keychain: KeychainStore): Promise<
   return new SessionService(
     {
       profiles: new SqliteProfileRepository(connection),
-      mover: new SqliteGuestDataMover(connection, { ids, encrypted: [AUTH_ENCRYPTED_COLUMN] }),
+      mover: new SqliteGuestDataMover(connection, {
+        ids,
+        encrypted: [AUTH_ENCRYPTED_COLUMN, CERTIFICATE_ENCRYPTED_COLUMN],
+      }),
       keys: dataKeys,
       hasher: new CryptoPasswordHasher(),
       wrapper: new CryptoKeyWrapper(),

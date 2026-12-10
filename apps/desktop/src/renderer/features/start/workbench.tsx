@@ -13,6 +13,7 @@ import type { HomeApi } from '../home/api.js';
 import type { SearchApi } from '../search/api.js';
 import type { SearchSupport } from '../../shell/use-search.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
+import type { CertificatesApi } from '../certificates/api.js';
 import type { CookiesApi } from '../cookies/api.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import type { AuthApi } from '../auth/api.js';
@@ -208,6 +209,7 @@ export function Workbench({
   history,
   requestConsole,
   cookies,
+  certificates,
   examples,
   changelog,
   home,
@@ -241,6 +243,8 @@ export function Workbench({
   readonly requestConsole: ConsoleApi;
   /** The cookie jar of the open workspace and Manage Cookies. */
   readonly cookies: CookiesApi;
+  /** The client certificates of Settings > Certificates; without it that tab shows only the CA options. */
+  readonly certificates?: CertificatesApi | undefined;
   readonly changelog: ChangelogApi;
   readonly home: HomeApi;
   /** The search box and find and replace of the open workspace. */
@@ -264,7 +268,7 @@ export function Workbench({
     refreshShortcuts();
     onSettingsChanged?.();
   }, [refreshShortcuts, onSettingsChanged]);
-  const appSettingsWindow = useSettingsWindow(appSettings, locked, settingsChanged);
+  const appSettingsWindow = useSettingsWindow(appSettings, locked, settingsChanged, certificates);
   const [tree, actions] = useCollections(collections, workspaceId, `${String(profile?.id)}:${String(changes)}`);
   const parent = useParentFocus(tree.selectedId, actions.select);
   const saveLayout = useCallback(

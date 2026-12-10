@@ -23,3 +23,17 @@ export {
   type CookieDefaults,
   type ResponseCookie,
 } from './set-cookie.js';
+export {
+  InvalidCertificateError,
+  certificateFor,
+  certificateLabel,
+  checkCertificateInput,
+  effectivePort,
+  hostMatches,
+  normalizeCertificateHost,
+  type CertificateProblem,
+  type ClientCertificate,
+  type ClientCertificateInput,
+  type ClientCertificateSecret,
+} from './certificate.js';
+export { TlsMaterials, type LoadedClientCertificate, type TlsForUrl, type TlsMaterialData } from './tls-materials.js';

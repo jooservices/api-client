@@ -1,6 +1,10 @@
 import { decryptField, encryptField, generateDataKey, type KdfParams } from '@api-client/crypto';
 import { AUTH_ENCRYPTED_COLUMN, SqliteAuthStore, authMigrations } from '@api-client/auth/adapters';
-import { networkMigrations } from '@api-client/network/adapters';
+import {
+  CERTIFICATE_ENCRYPTED_COLUMN,
+  SqliteCertificateRepository,
+  networkMigrations,
+} from '@api-client/network/adapters';
 import { settingsMigrations } from '@api-client/settings/adapters';
 import { requestMigrations } from '@api-client/requests/adapters';
 import { FakeKeychain, createTestDatabase } from '@api-client/testing';
@@ -297,6 +301,30 @@ describe('saving a guest session into a new profile', () => {
     expect((await r.session.saveIntoNewProfile(FORM)).ok).toBe(true);
     expect(store.find('g-api-Work')).toEqual({ type: 'bearer', fields: { token: 'tok-guest' } });
     expect(r.db.connection.prepare("SELECT fields FROM auth_config WHERE id = 'g-api-Work'").get()).not.toEqual(before);
+    r.db.dispose();
+  });
+
+  it('Given a client certificate with a passphrase made in the guest session, when the guest creates a profile, then it belongs to the profile and the passphrase reads back with its key', async () => {
+    const r = await rig({ encrypted: [CERTIFICATE_ENCRYPTED_COLUMN] });
+    const guest = r.session.startGuest().profile?.id ?? '';
+    seedGuest(r.db, guest);
+    const store = new SqliteCertificateRepository(r.db.connection, (profileId) => r.keys.get(profileId) as Uint8Array);
+    store.insert(guest, {
+      certificate: { id: 'c1', host: 'a.test', crtPath: '/c', keyPath: '/k', hasPassphrase: true },
+      passphrase: 'hunter2',
+    });
+    const before = r.db.connection.prepare("SELECT passphrase FROM client_certificate WHERE id = 'c1'").get();
+    expect((await r.session.saveIntoNewProfile(FORM)).ok).toBe(true);
+    const profile = r.session.snapshot().profile?.id ?? '';
+    expect(store.list(profile)).toEqual([
+      {
+        certificate: { id: 'c1', host: 'a.test', crtPath: '/c', keyPath: '/k', hasPassphrase: true },
+        passphrase: 'hunter2',
+      },
+    ]);
+    expect(r.db.connection.prepare("SELECT passphrase FROM client_certificate WHERE id = 'c1'").get()).not.toEqual(
+      before,
+    );
     r.db.dispose();
   });
 

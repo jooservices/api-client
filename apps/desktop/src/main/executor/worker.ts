@@ -11,6 +11,7 @@ import {
   valueStage,
 } from '@api-client/execution';
 import { FileBodySinks } from '@api-client/execution/adapters';
+import { TlsMaterials } from '@api-client/network';
 import { HttpAdapter } from '@api-client/protocols';
 import type { FromExecutor, MessagePort, ToExecutor } from './messages.js';
 import { RecordingJar } from './recording-jar.js';
@@ -34,7 +35,13 @@ function createPipeline(): RequestPipeline {
 export function startWorker(port: MessagePort, bodyDirectory: string): SendRequest {
   const registry = new ProtocolRegistry();
   const jars = new Map<string, RecordingJar>();
-  registry.register(new HttpAdapter({ jarFor: (context) => jars.get(context.requestId) }));
+  const certificates = new Map<string, TlsMaterials>();
+  registry.register(
+    new HttpAdapter({
+      jarFor: (context) => jars.get(context.requestId),
+      tlsFor: (context) => certificates.get(context.requestId),
+    }),
+  );
   const sender = new SendRequest({ registry, sinks: new FileBodySinks(bodyDirectory), pipeline: createPipeline() });
   const post = (message: FromExecutor): void => {
     port.postMessage(message);
@@ -48,12 +55,14 @@ export function startWorker(port: MessagePort, bodyDirectory: string): SendReque
     const { requestId } = message.input;
     const jar = message.cookies === undefined ? undefined : new RecordingJar(message.cookies);
     if (jar !== undefined) jars.set(requestId, jar);
+    if (message.tls !== undefined) certificates.set(requestId, new TlsMaterials(message.tls));
     void sender
       .execute(message.input, (event) => {
         post({ type: 'event', requestId, event });
       })
       .then((result) => {
         jars.delete(requestId);
+        certificates.delete(requestId);
         if (jar !== undefined) post({ type: 'cookies', requestId, changes: jar.changes });
         post({ type: 'result', result });
       });

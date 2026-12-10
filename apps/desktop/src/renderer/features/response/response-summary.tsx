@@ -81,6 +81,9 @@ function TlsRows({ network }: { readonly network: NetworkView }): ReactNode {
     <>
       {network.tlsProtocol === undefined ? null : <Row name="TLS protocol" value={network.tlsProtocol} />}
       {network.cipher === undefined ? null : <Row name="Cipher" value={network.cipher} />}
+      {network.clientCertificate === undefined ? null : (
+        <Row name="Client certificate" value={network.clientCertificate} />
+      )}
       {certificate === undefined ? null : (
         <>
           <Row name="Certificate subject" value={certificate.subject} />

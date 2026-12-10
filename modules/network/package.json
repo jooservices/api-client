@@ -9,6 +9,7 @@
     "./adapters": "./src/adapters/index.ts"
   },
   "dependencies": {
+    "@api-client/crypto": "workspace:*",
     "@api-client/storage": "workspace:*"
   },
   "devDependencies": {

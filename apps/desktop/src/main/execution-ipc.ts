@@ -14,6 +14,8 @@ import {
   executionSendChannel,
   type SendInputMessage,
 } from '../shared/execution-channels.js';
+import { CertificateFileError } from '@api-client/network';
+import type { TlsResolver } from './certificate-ipc.js';
 import type { CookieExchange, ExecutorClient } from './executor/client.js';
 import type { ResponseBodies } from './response-bodies.js';
 import type { Report, Resolved } from '@api-client/variables';
@@ -69,7 +71,21 @@ const NO_AUTH: AuthResolver = (message) => message;
 
 const NO_COOKIES: CookieResolver = () => undefined;
 
+const NO_TLS: TlsResolver = () => Promise.resolve(undefined);
+
 const NO_VARIABLES: MessageResolver = (message) => ({ value: message, report: { undefinedNames: [], cycles: [] } });
+
+/** The certificates of a send, or the sentence that says which file could not be used. */
+async function loadTls(
+  resolve: TlsResolver,
+): Promise<{ readonly material: Awaited<ReturnType<TlsResolver>> } | { readonly failure: string }> {
+  try {
+    return { material: await resolve() };
+  } catch (error) {
+    if (error instanceof CertificateFileError) return { failure: error.message };
+    throw error;
+  }
+}
 
 /** Registers send, cancel and save-body behind the router; bodies stay in the temp folder until they are saved. */
 export function registerExecution(
@@ -83,12 +99,19 @@ export function registerExecution(
   authorize: AuthResolver = NO_AUTH,
   bodyIo: BodyIo = host,
   cookies: CookieResolver = NO_COOKIES,
+  tlsMaterial: TlsResolver = NO_TLS,
 ): void {
   router.register(executionSendChannel, async (message) => {
     const { value: resolved, report } = resolveVariables(authorize(message));
     const prepared = await tryPrepareSend(resolved, bodyIo);
     if ('failure' in prepared) {
       const failed = { kind: 'invalid' as const, message: prepared.failure };
+      host.emit(message.requestId, { type: 'error', ...failed });
+      return { requestId: message.requestId, outcome: 'failed' as const, error: failed };
+    }
+    const tls = await loadTls(tlsMaterial);
+    if ('failure' in tls) {
+      const failed = { kind: 'invalid' as const, message: tls.failure };
       host.emit(message.requestId, { type: 'error', ...failed });
       return { requestId: message.requestId, outcome: 'failed' as const, error: failed };
     }
@@ -100,6 +123,7 @@ export function registerExecution(
         host.emit(input.requestId, event);
       },
       cookies(message),
+      tls.material,
     );
     await observe(message, result, input, { resolved, report });
     if (result.response === undefined) return result as Omit<ExecutionResult, 'response'>;

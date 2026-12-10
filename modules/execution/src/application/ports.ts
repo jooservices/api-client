@@ -27,6 +27,23 @@ export interface CookieJar {
   store(url: URL, setCookies: readonly string[]): void;
 }
 
+/** The certificate material a TLS handshake to one URL uses; what is not set is left to Node's defaults. */
+export interface TlsMaterialForUrl {
+  /** Authorities to trust in addition to the ones of the system. */
+  readonly ca?: readonly string[];
+  readonly cert?: string;
+  readonly key?: string;
+  readonly pfx?: Uint8Array;
+  readonly passphrase?: string;
+  /** How the client certificate that was chosen is named in the Console and the response. */
+  readonly certificateLabel?: string;
+}
+
+/** The CA and client certificates of the application, asked for every URL a request goes to (a redirect may change it). */
+export interface TlsProvider {
+  forUrl(url: URL): TlsMaterialForUrl;
+}
+
 /** History and the console read results from here (P01-S09, P01-S10). */
 export interface ResultRecorder {
   record(result: ExecutionResult): void;

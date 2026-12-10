@@ -56,6 +56,7 @@ const network = z.object({
   remoteAddress: z.string().optional(),
   tlsProtocol: z.string().optional(),
   cipher: z.string().optional(),
+  clientCertificate: z.string().optional(),
   certificate: z
     .object({
       subject: z.string(),

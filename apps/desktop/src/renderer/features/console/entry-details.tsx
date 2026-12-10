@@ -48,6 +48,7 @@ function networkLines(view: ConsoleView): string[] {
     ['Remote address', network.remoteAddress],
     ['TLS protocol', network.tlsProtocol],
     ['Cipher', network.cipher],
+    ['Client certificate', network.clientCertificate],
   ];
   return lines.flatMap(([label, value]) => (value === undefined ? [] : [`${label}: ${value}`]));
 }

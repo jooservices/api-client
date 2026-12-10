@@ -1,5 +1,5 @@
 import type { ExecutionEvent, ExecutionResult, SendInput } from '@api-client/execution';
-import type { CookieChange, StoredCookie } from '@api-client/network';
+import type { CookieChange, StoredCookie, TlsMaterialData } from '@api-client/network';
 import type { FromExecutor, ToExecutor } from './messages.js';
 
 /** The cookie jar of one send: what it starts from, and where the changes the responses made are handed back. */
@@ -36,10 +36,16 @@ export class ExecutorClient {
     input: SendInput,
     onEvent: (event: ExecutionEvent) => void,
     jar?: CookieExchange,
+    tls?: TlsMaterialData,
   ): Promise<ExecutionResult> {
     return new Promise((resolve) => {
       this.pending.set(input.requestId, { onEvent, onChanges: jar?.onChanges, resolve });
-      this.post(jar === undefined ? { type: 'send', input } : { type: 'send', input, cookies: jar.cookies });
+      this.post({
+        type: 'send',
+        input,
+        ...(jar === undefined ? {} : { cookies: jar.cookies }),
+        ...(tls === undefined ? {} : { tls }),
+      });
     });
   }
 

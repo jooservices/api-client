@@ -14,7 +14,15 @@ export {
   type SendInput,
   type StageName,
 } from './pipeline.js';
-export type { BodySink, BodySinks, CookieJar, ProtocolAdapter, ResultRecorder } from './ports.js';
+export type {
+  BodySink,
+  BodySinks,
+  CookieJar,
+  ProtocolAdapter,
+  ResultRecorder,
+  TlsMaterialForUrl,
+  TlsProvider,
+} from './ports.js';
 export { ProtocolRegistry } from './registry.js';
 export { SendRequest, type SendRequestDependencies } from './send-request.js';
 export { SkipToday } from './skip-today.js';
