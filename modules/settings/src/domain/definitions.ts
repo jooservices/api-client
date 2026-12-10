@@ -1,7 +1,7 @@
 import { SHORTCUT_COMMANDS, SHORTCUT_PREFIX } from './shortcuts.js';
 
 /** The tabs of the settings window that hold options stored in the profile. */
-export type SettingsTab = 'general' | 'themes' | 'certificates' | 'update' | 'shortcuts' | 'state';
+export type SettingsTab = 'general' | 'themes' | 'certificates' | 'proxy' | 'update' | 'shortcuts' | 'state';
 
 export type SettingValue = boolean | number | string;
 
@@ -52,6 +52,9 @@ const text = (key: string, section: string, maxLength: number, value: string): S
   default: value,
 });
 
+/** An option of the Proxy tab: the key names the option, the section the group it is shown under. */
+const proxyOption = (definition: SettingDefinition): SettingDefinition => ({ ...definition, tab: 'proxy' });
+
 /** An option the application remembers for a feature (not shown in the settings window): the tab is `state`. */
 const remembered = (definition: SettingDefinition): SettingDefinition => ({ ...definition, tab: 'state' });
 
@@ -65,7 +68,7 @@ const themeChoice = (key: string, options: readonly string[], value: string): Se
 });
 
 /**
- * Every option of the settings window with its default (BR FR-APP-07-1 to FR-APP-07-6, FR-APP-07-8 and FR-APP-07-10). The keys are
+ * Every option of the settings window with its default (BR FR-APP-07-1 to FR-APP-07-6, FR-APP-07-8 to FR-APP-07-10). The keys are
  * stable: they are stored with the profile and read by the features the options control.
  */
 export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
@@ -112,6 +115,17 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     kind: { kind: 'text', maxLength: 1024 },
     default: '',
   },
+  toggle('proxy.useSystem', 'proxy', 'system', true),
+  toggle('proxy.useEnvironment', 'proxy', 'system', true),
+  toggle('proxy.customEnabled', 'proxy', 'custom', false),
+  toggle('proxy.forHttp', 'proxy', 'custom', true),
+  toggle('proxy.forHttps', 'proxy', 'custom', true),
+  proxyOption(choice('proxy.type', 'custom', ['http', 'socks4', 'socks5'], 'http')),
+  proxyOption(text('proxy.host', 'custom', 253, '')),
+  proxyOption(integer('proxy.port', 'custom', 1, 65_535, 8080)),
+  toggle('proxy.authEnabled', 'proxy', 'auth', false),
+  proxyOption(text('proxy.username', 'auth', 256, '')),
+  proxyOption(text('proxy.bypass', 'bypass', 2048, '')),
   toggle('theme.sync', 'themes', 'theme', true),
   themeChoice('theme.light', ['light', 'light-contrast'], 'light'),
   themeChoice('theme.dark', ['dark', 'dark-contrast'], 'dark'),
