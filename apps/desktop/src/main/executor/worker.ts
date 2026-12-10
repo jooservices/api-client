@@ -11,7 +11,7 @@ import {
   valueStage,
 } from '@api-client/execution';
 import { FileBodySinks } from '@api-client/execution/adapters';
-import { TlsMaterials } from '@api-client/network';
+import { ProxyPolicy, TlsMaterials } from '@api-client/network';
 import { HttpAdapter } from '@api-client/protocols';
 import type { FromExecutor, MessagePort, ToExecutor } from './messages.js';
 import { RecordingJar } from './recording-jar.js';
@@ -36,10 +36,12 @@ export function startWorker(port: MessagePort, bodyDirectory: string): SendReque
   const registry = new ProtocolRegistry();
   const jars = new Map<string, RecordingJar>();
   const certificates = new Map<string, TlsMaterials>();
+  const proxies = new Map<string, ProxyPolicy>();
   registry.register(
     new HttpAdapter({
       jarFor: (context) => jars.get(context.requestId),
       tlsFor: (context) => certificates.get(context.requestId),
+      proxyFor: (context) => proxies.get(context.requestId),
     }),
   );
   const sender = new SendRequest({ registry, sinks: new FileBodySinks(bodyDirectory), pipeline: createPipeline() });
@@ -56,6 +58,7 @@ export function startWorker(port: MessagePort, bodyDirectory: string): SendReque
     const jar = message.cookies === undefined ? undefined : new RecordingJar(message.cookies);
     if (jar !== undefined) jars.set(requestId, jar);
     if (message.tls !== undefined) certificates.set(requestId, new TlsMaterials(message.tls));
+    if (message.proxy !== undefined) proxies.set(requestId, new ProxyPolicy(message.proxy));
     void sender
       .execute(message.input, (event) => {
         post({ type: 'event', requestId, event });
@@ -63,6 +66,7 @@ export function startWorker(port: MessagePort, bodyDirectory: string): SendReque
       .then((result) => {
         jars.delete(requestId);
         certificates.delete(requestId);
+        proxies.delete(requestId);
         if (jar !== undefined) post({ type: 'cookies', requestId, changes: jar.changes });
         post({ type: 'result', result });
       });

@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import type { FooterHandler } from '../../shell/footer-commands.js';
 import type { CertificatesApi } from '../certificates/api.js';
+import type { ProxyApi } from '../proxy/api.js';
 import type { AppSettingsApi } from './api.js';
 import { SettingsWindow } from './settings-window.js';
 
@@ -19,6 +20,7 @@ export function useSettingsWindow(
   locked: boolean,
   onChanged?: () => void,
   certificates?: CertificatesApi,
+  proxy?: ProxyApi,
 ): SettingsWindowControl {
   const [isOpen, setOpen] = useState(false);
   const available = api !== undefined && !locked;
@@ -34,6 +36,7 @@ export function useSettingsWindow(
           api={api}
           onChanged={onChanged}
           certificates={certificates}
+          proxy={proxy}
           onClose={() => {
             setOpen(false);
           }}

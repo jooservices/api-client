@@ -11,6 +11,7 @@ import {
   type SettingValues,
 } from './api.js';
 import type { CertificatesApi } from '../certificates/api.js';
+import type { ProxyApi } from '../proxy/api.js';
 import { SettingsWindow } from './settings-window.js';
 import { useAppSettings } from './use-app-settings.js';
 import { useSettingsWindow } from './use-settings-window.js';
@@ -70,6 +71,11 @@ const DEFINITIONS: SettingDefinition[] = [
     kind: { kind: 'text', maxLength: 1024 },
     default: '',
   },
+  { key: 'proxy.useSystem', tab: 'proxy', section: 'system', kind: { kind: 'boolean' }, default: true },
+  { key: 'proxy.customEnabled', tab: 'proxy', section: 'custom', kind: { kind: 'boolean' }, default: false },
+  { key: 'proxy.host', tab: 'proxy', section: 'custom', kind: { kind: 'text', maxLength: 253 }, default: '' },
+  { key: 'proxy.authEnabled', tab: 'proxy', section: 'auth', kind: { kind: 'boolean' }, default: false },
+  { key: 'proxy.username', tab: 'proxy', section: 'auth', kind: { kind: 'text', maxLength: 256 }, default: '' },
   { key: 'theme.sync', tab: 'themes', section: 'theme', kind: { kind: 'boolean' }, default: true },
   {
     key: 'theme.light',
@@ -462,10 +468,105 @@ describe('the settings window', () => {
     expect(screen.getByRole('checkbox', { name: 'CA certificates' })).toBeTruthy();
   });
 
-  it('Given the tab of a later story, when it is opened, then it says what arrives later', () => {
+  it('Given the Proxy tab, when it is opened, then the system options show and the custom proxy options wait for it to be turned on', async () => {
     open();
     fireEvent.click(screen.getByRole('tab', { name: 'Proxy' }));
-    expect(screen.getByText('Proxy settings arrive with the network settings.')).toBeTruthy();
+    expect(await screen.findByRole('checkbox', { name: 'Use system proxy' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Proxy server' })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Use a custom proxy' }));
+    expect(await screen.findByRole('textbox', { name: 'Proxy server' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'User name' })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'The proxy needs authentication' }));
+    expect(await screen.findByRole('textbox', { name: 'User name' })).toBeTruthy();
+  });
+
+  describe('the proxy password', () => {
+    const authenticated = (): AppSettingsApi =>
+      fakeApi({ values: { ...DEFAULTS, 'proxy.customEnabled': true, 'proxy.authEnabled': true } });
+
+    const proxyApi = (has: boolean, accepted = true): ProxyApi & { readonly stored: string[]; cleared: number } => {
+      const stored: string[] = [];
+      let present = has;
+      const api = {
+        stored,
+        cleared: 0,
+        hasPassword: () => Promise.resolve(present),
+        setPassword: (password: string) => {
+          stored.push(password);
+          present = accepted;
+          return Promise.resolve(accepted);
+        },
+        clearPassword: () => {
+          api.cleared += 1;
+          present = false;
+          return Promise.resolve();
+        },
+      };
+      return api;
+    };
+
+    const openProxy = async (api: AppSettingsApi, proxy: ProxyApi | undefined): Promise<void> => {
+      render(<SettingsWindow api={api} onClose={vi.fn()} proxy={proxy} />);
+      fireEvent.click(screen.getByRole('tab', { name: 'Proxy' }));
+      await screen.findByRole('checkbox', { name: 'Use system proxy' });
+    };
+
+    it('Given authentication on a custom proxy and a stored password, when the tab opens, then it says a password is stored and offers to remove it', async () => {
+      const proxy = proxyApi(true);
+      await openProxy(authenticated(), proxy);
+      expect(await screen.findByText('A password is stored.')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove password' }));
+      expect(await screen.findByText('No password is stored.')).toBeTruthy();
+      expect(proxy.cleared).toBe(1);
+    });
+
+    it('Given a password typed, when it is saved, then it is sent once, the box is emptied and the state says it is stored', async () => {
+      const proxy = proxyApi(false);
+      await openProxy(authenticated(), proxy);
+      expect(await screen.findByText('No password is stored.')).toBeTruthy();
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save password' }).disabled).toBe(true);
+      const box = screen.getByLabelText<HTMLInputElement>('Proxy password');
+      fireEvent.change(box, { target: { value: 'hunter2' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
+      expect(await screen.findByText('A password is stored.')).toBeTruthy();
+      expect(proxy.stored).toEqual(['hunter2']);
+      expect(box.value).toBe('');
+    });
+
+    it('Given a password the main process refuses, when it is saved, then the refusal is shown and the state is unchanged', async () => {
+      const proxy = proxyApi(false, false);
+      await openProxy(authenticated(), proxy);
+      await screen.findByText('No password is stored.');
+      fireEvent.change(screen.getByLabelText('Proxy password'), { target: { value: 'x' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
+      expect((await screen.findByRole('alert')).textContent).toContain('could not be saved');
+      expect(screen.getByText('No password is stored.')).toBeTruthy();
+    });
+
+    it('Given the window closes while the state is loading, when the answer arrives, then nothing is set', async () => {
+      let answer: (has: boolean) => void = () => undefined;
+      const proxy: ProxyApi = {
+        hasPassword: () =>
+          new Promise<boolean>((resolve) => {
+            answer = resolve;
+          }),
+        setPassword: () => Promise.resolve(true),
+        clearPassword: () => Promise.resolve(),
+      };
+      render(<SettingsWindow api={authenticated()} onClose={vi.fn()} proxy={proxy} />);
+      fireEvent.click(screen.getByRole('tab', { name: 'Proxy' }));
+      expect(await screen.findByText('Loading the proxy password state')).toBeTruthy();
+      cleanup();
+      answer(true);
+    });
+
+    it('Given no authentication or no proxy api, when the tab opens, then there is no password section', async () => {
+      await openProxy(fakeApi(), proxyApi(false));
+      expect(screen.queryByLabelText('Proxy password')).toBeNull();
+      cleanup();
+      await openProxy(authenticated(), undefined);
+      expect(screen.queryByLabelText('Proxy password')).toBeNull();
+    });
   });
 
   it('Given the Update tab, when it is opened, then it shows the version, check now, release notes and the download option', async () => {

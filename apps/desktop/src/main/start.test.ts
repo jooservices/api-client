@@ -164,6 +164,7 @@ vi.mock('electron', () => {
     },
     session: {
       defaultSession: {
+        resolveProxy: () => Promise.resolve('DIRECT'),
         setPermissionRequestHandler: (handler: typeof state.permissionRequest) => (state.permissionRequest = handler),
         setPermissionCheckHandler: (handler: typeof state.permissionCheck) => (state.permissionCheck = handler),
       },

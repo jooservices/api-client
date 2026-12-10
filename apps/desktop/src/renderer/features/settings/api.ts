@@ -18,7 +18,7 @@ import {
 
 export type SettingValue = boolean | number | string;
 export type SettingValues = Readonly<Record<string, SettingValue>>;
-export type SettingsTab = 'general' | 'themes' | 'certificates' | 'update' | 'shortcuts' | 'state';
+export type SettingsTab = 'general' | 'themes' | 'certificates' | 'proxy' | 'update' | 'shortcuts' | 'state';
 
 type SettingKind =
   | { readonly kind: 'boolean' }
