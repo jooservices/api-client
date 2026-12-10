@@ -52,7 +52,13 @@ describe('the authorization channels', () => {
     };
     expect(types).toHaveLength(14);
     expect(types[0]).toMatchObject({ id: 'inherit', label: 'Inherit auth from parent', inheritOnly: true });
-    expect(types.filter((type) => type.available).map((type) => type.id)).toEqual(['inherit', 'none', 'bearer']);
+    expect(types.filter((type) => type.available).map((type) => type.id)).toEqual([
+      'inherit',
+      'none',
+      'apikey',
+      'bearer',
+      'basic',
+    ]);
     for (const type of types) expect(type.helpUrl).toMatch(/^https:/);
   });
 

@@ -298,6 +298,40 @@ describe('executor worker', () => {
     expect(failed).toMatchObject({ result: { outcome: 'failed', error: { kind: 'invalid' } } });
   });
 
+  it('Given Basic and API Key authorization, then the server receives the Basic header, the key header, and the key in the query', async () => {
+    server = createServer((request, response) => {
+      response.end(
+        JSON.stringify({ basic: request.headers.authorization, key: request.headers['x-key'], url: request.url }),
+      );
+    });
+    const listening = server;
+    await new Promise<void>((resolve) => listening.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${String((listening.address() as AddressInfo).port)}/p`;
+    const { port: parent, deliver, posted } = port();
+    startWorker(parent, mkdtempSync(join(tmpdir(), 'apic-worker-')));
+    const sent = async (
+      requestId: string,
+      auth: { type: string; fields: Record<string, string> },
+    ): Promise<unknown> => {
+      deliver({ type: 'send', input: { requestId, method: 'GET', url, headers: [], auth } });
+      await vi.waitFor(() => {
+        expect(posted.some((m) => m.type === 'result' && m.result.requestId === requestId)).toBe(true);
+      });
+      const done = posted.find((m) => m.type === 'result' && m.result.requestId === requestId);
+      const file = done?.type === 'result' ? (done.result.response?.bodyFile ?? '') : '';
+      return JSON.parse(readFileSync(file, 'utf8'));
+    };
+    expect(await sent('basic', { type: 'basic', fields: { username: 'user', password: 'pass' } })).toMatchObject({
+      basic: 'Basic dXNlcjpwYXNz',
+    });
+    expect(await sent('header', { type: 'apikey', fields: { key: 'X-Key', value: 'k1', in: 'header' } })).toMatchObject(
+      { key: 'k1', url: '/p' },
+    );
+    expect(await sent('query', { type: 'apikey', fields: { key: 'key', value: 'k2', in: 'query' } })).toMatchObject({
+      url: '/p?key=k2',
+    });
+  });
+
   it('Given a request in flight, when a cancel message arrives, then the result is cancelled', async () => {
     const url = await slowServer();
     const { port: parent, deliver, posted } = port();

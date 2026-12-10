@@ -74,3 +74,34 @@ describe('the authorize stage', () => {
     expect(pipeline.prepare(input({ auth: AUTH })).headers).toEqual([{ name: 'Authorization', value: 'Bearer t-1' }]);
   });
 });
+
+describe('the authorize stage with query parameters', () => {
+  const key = (): { name: string; value: string }[] => [{ name: 'api key', value: 'a&b' }];
+  const run = (url: string, query: typeof key = key): string =>
+    authorizeStage(() => [], query).run(snapshotOf({ ...input({ auth: AUTH }), url })).url;
+
+  it('Given an API key in the query, then it is appended to the URL, encoded, before any fragment', () => {
+    expect(run('https://example.test/p')).toBe('https://example.test/p?api%20key=a%26b');
+    expect(run('https://example.test/p?x=1')).toBe('https://example.test/p?x=1&api%20key=a%26b');
+    expect(run('https://example.test/p?')).toBe('https://example.test/p?api%20key=a%26b');
+    expect(run('https://example.test/p?x=1&')).toBe('https://example.test/p?x=1&api%20key=a%26b');
+    expect(run('https://example.test/p#top')).toBe('https://example.test/p?api%20key=a%26b#top');
+  });
+
+  it('Given no query parameter, then the URL is unchanged', () => {
+    expect(run('https://example.test/p', () => [])).toBe('https://example.test/p');
+    const plain = authorizeStage(() => []).run(snapshotOf({ ...input({ auth: AUTH }), url: 'https://example.test/p' }));
+    expect(plain.url).toBe('https://example.test/p');
+  });
+
+  it('Given the query authorizer throws, then the send fails as invalid', () => {
+    expect(() =>
+      authorizeStage(
+        () => [],
+        () => {
+          throw new Error('The key needs a name.');
+        },
+      ).run(snapshotOf(input({ auth: AUTH }))),
+    ).toThrow(expect.objectContaining({ kind: 'invalid' }) as Error);
+  });
+});

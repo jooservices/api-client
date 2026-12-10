@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { authorize, defaultAuthRegistry } from '@api-client/auth';
+import { authorize, authorizeQuery, defaultAuthRegistry } from '@api-client/auth';
 import {
   ProtocolRegistry,
   RequestPipeline,
@@ -21,7 +21,10 @@ function createPipeline(): RequestPipeline {
   return new RequestPipeline([
     scopeStage,
     valueStage,
-    authorizeStage((auth) => authorize(registry, auth, { now: new Date(), nonce: randomUUID() })),
+    authorizeStage(
+      (auth) => authorize(registry, auth, { now: new Date(), nonce: randomUUID() }),
+      (auth) => authorizeQuery(registry, auth, { now: new Date(), nonce: randomUUID() }),
+    ),
     protectionStage,
     policyStage,
   ]);

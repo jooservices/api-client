@@ -45,6 +45,88 @@ function SecretField({
   );
 }
 
+/** A plain field of an authorization form. */
+function TextField({
+  label,
+  value,
+  onChange,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+}): ReactNode {
+  return (
+    <label>
+      {label}
+      <input
+        type="text"
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+    </label>
+  );
+}
+
+function BasicForm({ fields, onChange }: AuthFormProps): ReactNode {
+  const { t } = useI18n();
+  return (
+    <>
+      <TextField
+        label={t('auth.username')}
+        value={fields['username'] ?? ''}
+        onChange={(username) => {
+          onChange({ ...fields, username });
+        }}
+      />
+      <SecretField
+        label={t('auth.password')}
+        value={fields['password'] ?? ''}
+        onChange={(password) => {
+          onChange({ ...fields, password });
+        }}
+      />
+    </>
+  );
+}
+
+function ApiKeyForm({ fields, onChange }: AuthFormProps): ReactNode {
+  const { t } = useI18n();
+  return (
+    <>
+      <TextField
+        label={t('auth.key')}
+        value={fields['key'] ?? ''}
+        onChange={(key) => {
+          onChange({ ...fields, key });
+        }}
+      />
+      <SecretField
+        label={t('auth.value')}
+        value={fields['value'] ?? ''}
+        onChange={(value) => {
+          onChange({ ...fields, value });
+        }}
+      />
+      <label>
+        {t('auth.addTo')}
+        <select
+          value={fields['in'] ?? 'header'}
+          onChange={(event) => {
+            onChange({ ...fields, in: event.target.value });
+          }}
+        >
+          <option value="header">{t('auth.addToHeader')}</option>
+          <option value="query">{t('auth.addToQuery')}</option>
+        </select>
+      </label>
+    </>
+  );
+}
+
 function BearerForm({ fields, onChange }: AuthFormProps): ReactNode {
   const { t } = useI18n();
   return (
@@ -60,5 +142,7 @@ function BearerForm({ fields, onChange }: AuthFormProps): ReactNode {
 
 /** The form of each authorization type that has fields; the stories of the other types register theirs here. */
 export const AUTH_FORMS: Readonly<Record<string, (props: AuthFormProps) => ReactNode>> = {
+  apikey: ApiKeyForm,
+  basic: BasicForm,
   bearer: BearerForm,
 };

@@ -70,27 +70,43 @@ export const valueStage: PrepareStage = { name: 'value', run: (context) => conte
 /** Turns an authorization into the headers it adds; it throws when the configuration cannot be sent. */
 export type Authorizer = (auth: AuthInput) => readonly Header[];
 
+/** Turns an authorization into the query parameters it appends to the URL (an API key sent in the query). */
+export type QueryAuthorizer = (auth: AuthInput) => readonly Header[];
+
+/** The URL with the parameters appended before any fragment, each name and value percent-encoded. */
+function withQuery(url: string, params: readonly Header[]): string {
+  if (params.length === 0) return url;
+  const hash = url.indexOf('#');
+  const base = hash === -1 ? url : url.slice(0, hash);
+  const fragment = hash === -1 ? '' : url.slice(hash);
+  const text = params.map(({ name, value }) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`).join('&');
+  const glue = !base.includes('?') ? '?' : /[?&]$/.test(base) ? '' : '&';
+  return `${base}${glue}${text}${fragment}`;
+}
+
 /**
  * Authorization: the headers of the authorization are added after the values are in. A header the user wrote with
  * the same name wins (it replaces the generated one, as the hidden headers view shows). The authorization is removed
  * from the context, so that a secret reaches neither an adapter nor an event; a configuration that cannot be sent
  * stops the send like any invalid request.
  */
-export function authorizeStage(authorizer: Authorizer): PrepareStage {
+export function authorizeStage(authorizer: Authorizer, queryAuthorizer?: QueryAuthorizer): PrepareStage {
   return {
     name: 'authorize',
     run: (context) => {
       const { auth, ...rest } = context;
       if (auth === undefined) return context;
       let added: readonly Header[];
+      let query: readonly Header[] = [];
       try {
         added = authorizer(auth);
+        query = queryAuthorizer?.(auth) ?? [];
       } catch (error) {
         throw new ExecutionError('invalid', error instanceof Error ? error.message : String(error));
       }
       const written = new Set(context.headers.map((header) => header.name.toLowerCase()));
       const fresh = added.filter((header) => !written.has(header.name.toLowerCase()));
-      return { ...rest, headers: [...context.headers, ...fresh] };
+      return { ...rest, url: withQuery(context.url, query), headers: [...context.headers, ...fresh] };
     },
   };
 }

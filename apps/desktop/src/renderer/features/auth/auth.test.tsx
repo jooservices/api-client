@@ -30,15 +30,15 @@ const TYPE_LABELS = [
   'Akamai EdgeGrid',
   'ASAP (Atlassian)',
 ];
-const USABLE = ['inherit', 'none', 'bearer'];
+const USABLE = ['inherit', 'none', 'apikey', 'basic', 'bearer'];
 const TYPES: AuthTypeView[] = TYPE_LABELS.map((label, index) => {
-  const id = ['inherit', 'none', 'apikey', 'bearer'][index] ?? `type${String(index)}`;
+  const id = ['inherit', 'none', 'apikey', 'bearer', 'jwt', 'basic'][index] ?? `type${String(index)}`;
   return {
-    id: label === 'Bearer Token' ? 'bearer' : id,
+    id,
     label,
     help: `Help for ${label}.`,
     helpUrl: `https://docs.example/${String(index)}`,
-    available: USABLE.includes(label === 'Bearer Token' ? 'bearer' : id),
+    available: USABLE.includes(id),
     ...(index === 0 ? { inheritOnly: true } : {}),
   };
 });
@@ -101,7 +101,9 @@ describe('the Auth Type dropdown', () => {
     expect(options.filter((option) => !(option as HTMLOptionElement).disabled).map((o) => o.textContent)).toEqual([
       'Inherit auth from parent',
       'No Auth',
+      'API Key',
       'Bearer Token',
+      'Basic Auth',
     ]);
     expect(screen.getByText(/Help for Inherit auth from parent/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Learn more' }).getAttribute('href')).toBe('https://docs.example/0');
@@ -158,6 +160,42 @@ describe('the Auth Type dropdown', () => {
     expect(onChange).toHaveBeenCalledWith({ type: 'bearer', fields: { token: '{{token}}' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hide Token' }));
     expect(input.type).toBe('password');
+  });
+
+  it('Given Basic Auth, then the username is plain, the password is masked and typing reports each field', () => {
+    const onChange = vi.fn();
+    panel({ type: 'basic', fields: { username: 'u', password: 'p' } }, true, { onChange });
+    expect(screen.getByLabelText<HTMLInputElement>('Username').type).toBe('text');
+    expect(screen.getByLabelText<HTMLInputElement>('Password').type).toBe('password');
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'me' } });
+    expect(onChange).toHaveBeenLastCalledWith({ type: 'basic', fields: { username: 'me', password: 'p' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pw' } });
+    expect(onChange).toHaveBeenLastCalledWith({ type: 'basic', fields: { username: 'u', password: 'pw' } });
+  });
+
+  it('Given an API key, then Key, Value and Add to report their changes and the place defaults to Header', () => {
+    const onChange = vi.fn();
+    panel({ type: 'apikey', fields: {} }, true, { onChange });
+    expect(screen.getByLabelText<HTMLSelectElement>('Add to').value).toBe('header');
+    expect(screen.getByLabelText<HTMLInputElement>('Value').type).toBe('password');
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'X-Key' } });
+    expect(onChange).toHaveBeenLastCalledWith({ type: 'apikey', fields: { key: 'X-Key' } });
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: 'v' } });
+    expect(onChange).toHaveBeenLastCalledWith({ type: 'apikey', fields: { value: 'v' } });
+    fireEvent.change(screen.getByLabelText('Add to'), { target: { value: 'query' } });
+    expect(onChange).toHaveBeenLastCalledWith({ type: 'apikey', fields: { in: 'query' } });
+  });
+
+  it('Given an API key with every field set, then the fields show their values', () => {
+    panel({ type: 'apikey', fields: { key: 'k', value: 'v', in: 'query' } }, true);
+    expect(screen.getByLabelText<HTMLInputElement>('Key').value).toBe('k');
+    expect(screen.getByLabelText<HTMLInputElement>('Value').value).toBe('v');
+    expect(screen.getByLabelText<HTMLSelectElement>('Add to').value).toBe('query');
+  });
+
+  it('Given a Basic Auth without fields, then both are empty', () => {
+    panel({ type: 'basic', fields: {} }, true);
+    expect(screen.getByLabelText<HTMLInputElement>('Username').value).toBe('');
   });
 
   it('Given a bearer without a token field, then the field is empty', () => {
