@@ -37,4 +37,20 @@ CREATE TABLE cookie_allowed_domain (
   PRIMARY KEY (profile_id, domain)
 );`,
   },
+  {
+    version: 402,
+    name: 'client_certificate',
+    sql: `CREATE TABLE client_certificate (
+  id TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profile (id) ON DELETE CASCADE,
+  host TEXT NOT NULL,
+  port INTEGER,
+  crt_path TEXT,
+  key_path TEXT,
+  pfx_path TEXT,
+  passphrase TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX client_certificate_target ON client_certificate (profile_id, host, coalesce(port, 0));`,
+  },
 ];

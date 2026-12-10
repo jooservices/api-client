@@ -8,6 +8,7 @@ export const PROFILE_SCOPED_TABLES = [
   'header_preset',
   'cookie',
   'cookie_allowed_domain',
+  'client_certificate',
   'custom_method',
   'history_entry',
   'history_setting',

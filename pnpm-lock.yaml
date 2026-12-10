@@ -421,6 +421,9 @@ importers:
 
   modules/network:
     dependencies:
+      '@api-client/crypto':
+        specifier: workspace:*
+        version: link:../../platform/crypto
       '@api-client/storage':
         specifier: workspace:*
         version: link:../../platform/storage
