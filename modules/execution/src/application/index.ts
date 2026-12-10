@@ -19,6 +19,8 @@ export type {
   BodySinks,
   CookieJar,
   ProtocolAdapter,
+  ProxyProvider,
+  ProxyTarget,
   ResultRecorder,
   TlsMaterialForUrl,
   TlsProvider,

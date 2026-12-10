@@ -476,6 +476,9 @@ importers:
       '@api-client/execution':
         specifier: workspace:*
         version: link:../execution
+      socks:
+        specifier: 2.8.11
+        version: 2.8.11
     devDependencies:
       '@api-client/network':
         specifier: workspace:*

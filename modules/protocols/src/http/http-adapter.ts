@@ -1,4 +1,11 @@
-import type { CookieJar, ExecutionContext, ExecutionEvent, ProtocolAdapter, TlsProvider } from '@api-client/execution';
+import type {
+  CookieJar,
+  ExecutionContext,
+  ExecutionEvent,
+  ProtocolAdapter,
+  ProxyProvider,
+  TlsProvider,
+} from '@api-client/execution';
 import { EventQueue } from './event-queue.js';
 import { Exchange } from './exchange.js';
 
@@ -9,6 +16,8 @@ export interface HttpAdapterDependencies {
   readonly jarFor?: (context: ExecutionContext) => CookieJar | undefined;
   /** The CA and client certificates of one request; without them Node's own authorities are used and none is sent. */
   readonly tlsFor?: (context: ExecutionContext) => TlsProvider | undefined;
+  /** The proxy policy of one request; without it every hop connects directly. */
+  readonly proxyFor?: (context: ExecutionContext) => ProxyProvider | undefined;
 }
 
 /**
@@ -29,6 +38,7 @@ export class HttpAdapter implements ProtocolAdapter {
       queue,
       this.dependencies.jarFor?.(context) ?? this.dependencies.jar,
       this.dependencies.tlsFor?.(context),
+      this.dependencies.proxyFor?.(context),
     ).start();
     return queue;
   }

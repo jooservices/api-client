@@ -44,6 +44,20 @@ export interface TlsProvider {
   forUrl(url: URL): TlsMaterialForUrl;
 }
 
+/** The proxy one hop goes through; credentials are only held for the send and never shown or logged. */
+export interface ProxyTarget {
+  readonly type: 'http' | 'socks4' | 'socks5';
+  readonly host: string;
+  readonly port: number;
+  readonly username?: string;
+  readonly password?: string;
+}
+
+/** The proxy policy of the application, asked for every URL a request goes to; no proxy means a direct connection. */
+export interface ProxyProvider {
+  forUrl(url: URL): ProxyTarget | undefined;
+}
+
 /** History and the console read results from here (P01-S09, P01-S10). */
 export interface ResultRecorder {
   record(result: ExecutionResult): void;
