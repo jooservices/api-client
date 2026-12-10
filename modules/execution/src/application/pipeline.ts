@@ -1,4 +1,5 @@
 import {
+  DEFAULT_REQUEST_AGENT,
   ExecutionError,
   protectionDecision,
   type AuthInput,
@@ -6,6 +7,7 @@ import {
   type Header,
   type HttpOptions,
   type Protection,
+  type RequestAgent,
 } from '../domain/index.js';
 
 export const STAGE_ORDER = [
@@ -36,6 +38,8 @@ export interface SendInput {
   readonly protection?: Protection;
   /** The authorization of the send (own or inherited), with its variables already resolved. */
   readonly auth?: AuthInput;
+  /** The agent the person chose and that is available; the desktop agent when missing. */
+  readonly agent?: RequestAgent;
 }
 
 export interface PrepareStage {
@@ -55,6 +59,7 @@ export function snapshotOf(input: SendInput): ExecutionContext {
     url: input.url,
     headers: (input.headers ?? []).map((header) => ({ ...header })),
     timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    agent: input.agent ?? DEFAULT_REQUEST_AGENT,
     ...(input.body === undefined ? {} : { body: input.body }),
     ...(input.verifyTls === undefined ? {} : { verifyTls: input.verifyTls }),
     ...(input.http === undefined ? {} : { http: input.http }),

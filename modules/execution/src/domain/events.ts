@@ -1,4 +1,5 @@
 import type { Protection } from './protection.js';
+import type { RequestAgent } from './request-agent.js';
 
 export type ErrorKind = 'dns' | 'refused' | 'timeout' | 'tls' | 'network' | 'invalid' | 'protected';
 
@@ -104,6 +105,8 @@ export interface ExecutionContext {
   readonly protection?: Protection;
   /** The authorization to apply; present between the snapshot and the "authorize" stage only. */
   readonly auth?: AuthInput;
+  /** Where the request is sent from; the snapshot names one (the desktop agent by default). */
+  readonly agent?: RequestAgent;
 }
 
 export type ExecutionEvent =

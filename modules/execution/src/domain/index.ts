@@ -28,3 +28,4 @@ export {
   type ProtectionDecision,
   type RequestOrigin,
 } from './protection.js';
+export { BUILT_IN_AGENTS, DEFAULT_REQUEST_AGENT, selectRequestAgent, type RequestAgent } from './request-agent.js';
