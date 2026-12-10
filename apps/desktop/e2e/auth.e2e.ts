@@ -37,7 +37,7 @@ test('Given a collection with Bearer {{token}} and a request that inherits, then
     'No Auth',
     'API Key',
     'Bearer Token',
-    `JWT Bearer${UNAVAILABLE}`,
+    'JWT Bearer',
     'Basic Auth',
     `Digest Auth${UNAVAILABLE}`,
     `OAuth 1.0${UNAVAILABLE}`,
@@ -46,7 +46,7 @@ test('Given a collection with Bearer {{token}} and a request that inherits, then
     `AWS Signature${UNAVAILABLE}`,
     `NTLM Authentication${UNAVAILABLE}`,
     `Akamai EdgeGrid${UNAVAILABLE}`,
-    `ASAP (Atlassian)${UNAVAILABLE}`,
+    'ASAP (Atlassian)',
   ]);
   await expect(shop.getByRole('link', { name: 'Learn more' })).toHaveAttribute('href', /^https:\/\//);
   await type.selectOption('bearer');
@@ -99,6 +99,15 @@ test('Given a collection with Bearer {{token}} and a request that inherits, then
   await request.getByRole('textbox', { name: 'Token' }).fill('mine');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect.poll(() => String(local.last().headers.authorization)).toBe('Bearer mine');
+
+  // JWT Bearer signs a token over the payload with the secret.
+  await request.getByLabel('Auth Type').selectOption('jwt');
+  await request.getByRole('textbox', { name: 'Secret' }).fill('s3cret');
+  await request.getByRole('textbox', { name: 'Payload (JSON)' }).fill('{"user":"ann"}');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => String(local.last().headers.authorization)).toMatch(/^Bearer ey/);
+  const claimsPart = String(local.last().headers.authorization).split('.')[1] ?? '';
+  expect(JSON.parse(Buffer.from(claimsPart, 'base64url').toString())).toEqual({ user: 'ann' });
 
   // No Auth on the request sends nothing.
   await request.getByLabel('Auth Type').selectOption('none');

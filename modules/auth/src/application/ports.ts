@@ -24,6 +24,8 @@ export interface FieldSpec {
   readonly label: string;
   /** A secret is masked in the form and in the Console, and stored encrypted. */
   readonly secret: boolean;
+  /** A key or a JSON text: it may span lines because it is signed or parsed, never sent as a header value. */
+  readonly multiline?: boolean;
 }
 
 /** How one authorization type turns its fields into what is sent. */

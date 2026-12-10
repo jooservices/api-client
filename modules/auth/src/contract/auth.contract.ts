@@ -37,8 +37,8 @@ export function describeAuthContract(registry: AuthRegistry, strategy: AuthStrat
       }).toThrow(AuthError);
     });
 
-    it('rejects a value that spans lines with a typed error', () => {
-      for (const spec of strategy.fields) {
+    it('rejects a value that spans lines with a typed error, except in a field declared multiline', () => {
+      for (const spec of strategy.fields.filter((field) => field.multiline !== true)) {
         expect(() => {
           strategy.validate({ ...sample.valid, [spec.name]: 'a\r\nInjected: yes' });
         }).toThrow(expect.objectContaining({ code: 'INVALID_CONFIG' }) as Error);

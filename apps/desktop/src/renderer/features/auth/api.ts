@@ -1,5 +1,6 @@
 import { createClient, type Invoke } from '@api-client/ipc';
 import {
+  authChooseKeyFileChannel,
   authEffectiveChannel,
   authGetChannel,
   authSetChannel,
@@ -36,6 +37,8 @@ export interface AuthApi {
   get(ownerId: string): Promise<AuthConfigView>;
   set(ownerId: string, workspaceId: string, config: AuthConfigView): Promise<SaveAuthOutcome>;
   effective(own: AuthConfigView, elementId: string | undefined): Promise<EffectiveAuthView>;
+  /** Asks for a private key file and returns its text; undefined when the person cancels. */
+  chooseKeyFile(): Promise<string | undefined>;
 }
 
 export function createAuthApi(invoke: Invoke): AuthApi {
@@ -46,6 +49,7 @@ export function createAuthApi(invoke: Invoke): AuthApi {
     set: (ownerId, workspaceId, config) => call(authSetChannel, { ownerId, workspaceId, config }),
     effective: (own, elementId) =>
       call(authEffectiveChannel, { own, ...(elementId === undefined ? {} : { elementId }) }),
+    chooseKeyFile: async () => (await call(authChooseKeyFileChannel, {})).text,
   };
 }
 

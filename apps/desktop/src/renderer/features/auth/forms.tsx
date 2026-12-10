@@ -1,75 +1,7 @@
 import { useI18n } from '@api-client/ui';
-import { useState, type ReactNode } from 'react';
-
-export interface AuthFormProps {
-  readonly fields: Readonly<Record<string, string>>;
-  readonly onChange: (fields: Record<string, string>) => void;
-}
-
-/** A secret field: masked, with a toggle that shows the value. Variables and vault references are written as text. */
-function SecretField({
-  label,
-  value,
-  onChange,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-}): ReactNode {
-  const { t } = useI18n();
-  const [revealed, setRevealed] = useState(false);
-  return (
-    <div>
-      <label>
-        {label}
-        <input
-          type={revealed ? 'text' : 'password'}
-          autoComplete="off"
-          spellCheck={false}
-          value={value}
-          onChange={(event) => {
-            onChange(event.target.value);
-          }}
-        />
-      </label>
-      <button
-        type="button"
-        aria-pressed={revealed}
-        onClick={() => {
-          setRevealed(!revealed);
-        }}
-      >
-        {revealed ? t('auth.hideField', { label }) : t('auth.revealField', { label })}
-      </button>
-    </div>
-  );
-}
-
-/** A plain field of an authorization form. */
-function TextField({
-  label,
-  value,
-  onChange,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-}): ReactNode {
-  return (
-    <label>
-      {label}
-      <input
-        type="text"
-        autoComplete="off"
-        spellCheck={false}
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-      />
-    </label>
-  );
-}
+import type { ReactNode } from 'react';
+import { SecretField, TextField, type AuthFormProps } from './fields.js';
+import { AsapForm, JwtForm } from './token-forms.js';
 
 function BasicForm({ fields, onChange }: AuthFormProps): ReactNode {
   const { t } = useI18n();
@@ -143,6 +75,8 @@ function BearerForm({ fields, onChange }: AuthFormProps): ReactNode {
 /** The form of each authorization type that has fields; the stories of the other types register theirs here. */
 export const AUTH_FORMS: Readonly<Record<string, (props: AuthFormProps) => ReactNode>> = {
   apikey: ApiKeyForm,
+  asap: AsapForm,
   basic: BasicForm,
   bearer: BearerForm,
+  jwt: JwtForm,
 };

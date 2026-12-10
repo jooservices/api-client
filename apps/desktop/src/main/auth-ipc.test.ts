@@ -1,7 +1,7 @@
 import type { SendInput } from '@api-client/execution';
 import { Router } from '@api-client/ipc';
 import { describe, expect, it, vi } from 'vitest';
-import { registerAuthChannels, createAuthResolver } from './auth-ipc.js';
+import { registerAuthChannels, registerKeyFileChannel, createAuthResolver } from './auth-ipc.js';
 import { collectionHarness, type CollectionHarness } from './collections-harness.js';
 import { registerCollectionChannels } from './collections-ipc.js';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
@@ -57,7 +57,9 @@ describe('the authorization channels', () => {
       'none',
       'apikey',
       'bearer',
+      'jwt',
       'basic',
+      'asap',
     ]);
     for (const type of types) expect(type.helpUrl).toMatch(/^https:/);
   });
@@ -123,6 +125,24 @@ describe('the authorization channels', () => {
   });
 });
 
+describe('the private key file dialog', () => {
+  const answer = async (host: Pick<ExecutionHost, 'chooseFiles' | 'readFile'>): Promise<unknown> => {
+    const router = new Router({ isTrustedSender: () => true, onRejected: vi.fn() });
+    registerKeyFileChannel(router, host as ExecutionHost);
+    return ((await router.handle('auth.chooseKeyFile', 'app://bundle/', {})) as { value: unknown }).value;
+  };
+
+  it('Given a file is chosen, then its text is the answer; given the dialog is cancelled, then there is none', async () => {
+    const read = vi.fn(() => Promise.resolve(new TextEncoder().encode('text of a key file')));
+    expect(await answer({ chooseFiles: () => Promise.resolve(['/keys/a.pem']), readFile: read })).toEqual({
+      text: 'text of a key file',
+    });
+    expect(read).toHaveBeenCalledWith('/keys/a.pem');
+    expect(await answer({ chooseFiles: () => Promise.resolve([]), readFile: read })).toEqual({});
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('sending with authorization', () => {
   const host: ExecutionHost = {
     readFile: () => Promise.resolve(new Uint8Array()),
@@ -174,6 +194,17 @@ describe('sending with authorization', () => {
     await value(r, 'auth.set', { ownerId: r.collection, workspaceId: r.h.workspaceId, config: BEARER('{{token}}') });
     const input = await send(r, { elementId: r.request, auth: INHERIT });
     expect(input.auth).toEqual(BEARER('secret-1'));
+  });
+
+  it('Given a JWT payload with {{user}}, then the value is put in before the token is signed', async () => {
+    const r = await rig();
+    const where = { workspaceId: r.h.workspaceId, elementId: r.request };
+    await r.h.call('variables.create', { ...where, scope: 'collection', name: 'user', value: 'ann' });
+    const jwt = { type: 'jwt', fields: { secret: 's', payload: '{"user":"{{user}}"}' } };
+    const input = await send(r, { elementId: r.request, auth: jwt });
+    expect(input.auth).toEqual({ type: 'jwt', fields: { secret: 's', payload: '{"user":"ann"}' } });
+    const effective = await value(r, 'auth.effective', { own: jwt, elementId: r.request });
+    expect((effective as { headers: { value: string }[] }).headers[0]?.value).toMatch(/^Bearer ey/);
   });
 
   it('Given the request overrides the parent, then its own auth is sent', async () => {

@@ -1,5 +1,6 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, readFileSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -298,11 +299,18 @@ describe('executor worker', () => {
     expect(failed).toMatchObject({ result: { outcome: 'failed', error: { kind: 'invalid' } } });
   });
 
-  it('Given Basic and API Key authorization, then the server receives the Basic header, the key header, and the key in the query', async () => {
+  /** A worker and a local server that echoes what it got; `sent` sends one request with an authorization. */
+  async function authRig(echo: (request: IncomingMessage) => object): Promise<{
+    readonly deliver: ReturnType<typeof port>['deliver'];
+    readonly posted: ReturnType<typeof port>['posted'];
+    readonly url: string;
+    readonly sent: (
+      requestId: string,
+      auth: { type: string; fields: Record<string, string> },
+    ) => Promise<Record<string, string | undefined>>;
+  }> {
     server = createServer((request, response) => {
-      response.end(
-        JSON.stringify({ basic: request.headers.authorization, key: request.headers['x-key'], url: request.url }),
-      );
+      response.end(JSON.stringify(echo(request)));
     });
     const listening = server;
     await new Promise<void>((resolve) => listening.listen(0, '127.0.0.1', resolve));
@@ -312,15 +320,24 @@ describe('executor worker', () => {
     const sent = async (
       requestId: string,
       auth: { type: string; fields: Record<string, string> },
-    ): Promise<unknown> => {
+    ): Promise<Record<string, string | undefined>> => {
       deliver({ type: 'send', input: { requestId, method: 'GET', url, headers: [], auth } });
       await vi.waitFor(() => {
         expect(posted.some((m) => m.type === 'result' && m.result.requestId === requestId)).toBe(true);
       });
       const done = posted.find((m) => m.type === 'result' && m.result.requestId === requestId);
       const file = done?.type === 'result' ? (done.result.response?.bodyFile ?? '') : '';
-      return JSON.parse(readFileSync(file, 'utf8'));
+      return JSON.parse(readFileSync(file, 'utf8')) as Record<string, string | undefined>;
     };
+    return { deliver, posted, url, sent };
+  }
+
+  it('Given Basic and API Key authorization, then the server receives the Basic header, the key header, and the key in the query', async () => {
+    const { sent } = await authRig((request) => ({
+      basic: request.headers.authorization,
+      key: request.headers['x-key'],
+      url: request.url,
+    }));
     expect(await sent('basic', { type: 'basic', fields: { username: 'user', password: 'pass' } })).toMatchObject({
       basic: 'Basic dXNlcjpwYXNz',
     });
@@ -330,6 +347,34 @@ describe('executor worker', () => {
     expect(await sent('query', { type: 'apikey', fields: { key: 'key', value: 'k2', in: 'query' } })).toMatchObject({
       url: '/p?key=k2',
     });
+  });
+
+  it('Given JWT Bearer and ASAP authorization, then the server receives a signed token in the header or the query', async () => {
+    const { sent } = await authRig((request) => ({
+      authorization: request.headers.authorization,
+      url: request.url,
+    }));
+    const claims = (token: string | undefined): Record<string, unknown> =>
+      JSON.parse(Buffer.from((token ?? '').split('.')[1] ?? '', 'base64url').toString()) as Record<string, unknown>;
+    const header = await sent('jwt-header', { type: 'jwt', fields: { secret: 's', payload: '{"user":"ann"}' } });
+    expect(claims(header['authorization']?.replace('Bearer ', ''))).toEqual({ user: 'ann' });
+    const query = await sent('jwt-query', {
+      type: 'jwt',
+      fields: { secret: 's', payload: '{"user":"bob"}', addTokenTo: 'queryParam', queryParamKey: 'jwt' },
+    });
+    expect(query['authorization']).toBeUndefined();
+    expect(claims(new URL(query['url'] ?? '', 'http://x').searchParams.get('jwt') ?? '')).toEqual({ user: 'bob' });
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const asap = await sent('asap', {
+      type: 'asap',
+      fields: {
+        iss: 'issuer',
+        aud: 'audience',
+        kid: 'issuer/1',
+        privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+      },
+    });
+    expect(claims(asap['authorization']?.replace('Bearer ', ''))).toMatchObject({ iss: 'issuer', aud: 'audience' });
   });
 
   it('Given a request in flight, when a cancel message arrives, then the result is cancelled', async () => {
