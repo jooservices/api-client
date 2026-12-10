@@ -193,6 +193,10 @@ export function moveGuestSession(env: MoveEnvironment, request: MoveRequest): vo
   connection
     .prepare('UPDATE OR IGNORE client_certificate SET profile_id = ? WHERE profile_id = ?')
     .run(profileId, guestId);
+  // The proxy password: the receiving profile keeps its own.
+  connection
+    .prepare('UPDATE OR IGNORE proxy_credential SET profile_id = ? WHERE profile_id = ?')
+    .run(profileId, guestId);
   connection.prepare('UPDATE OR IGNORE custom_method SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
   connection.prepare('UPDATE history_entry SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);
   connection.prepare('UPDATE embedded_file SET profile_id = ? WHERE profile_id = ?').run(profileId, guestId);

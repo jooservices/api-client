@@ -2,7 +2,9 @@ import { decryptField, encryptField, generateDataKey, type KdfParams } from '@ap
 import { AUTH_ENCRYPTED_COLUMN, SqliteAuthStore, authMigrations } from '@api-client/auth/adapters';
 import {
   CERTIFICATE_ENCRYPTED_COLUMN,
+  PROXY_ENCRYPTED_COLUMN,
   SqliteCertificateRepository,
+  SqliteProxyCredentialRepository,
   networkMigrations,
 } from '@api-client/network/adapters';
 import { settingsMigrations } from '@api-client/settings/adapters';
@@ -323,6 +325,26 @@ describe('saving a guest session into a new profile', () => {
       },
     ]);
     expect(r.db.connection.prepare("SELECT passphrase FROM client_certificate WHERE id = 'c1'").get()).not.toEqual(
+      before,
+    );
+    r.db.dispose();
+  });
+
+  it('Given a proxy password stored in the guest session, when the guest creates a profile, then it belongs to the profile and reads back with its key', async () => {
+    const r = await rig({ encrypted: [PROXY_ENCRYPTED_COLUMN] });
+    const guest = r.session.startGuest().profile?.id ?? '';
+    seedGuest(r.db, guest);
+    const store = new SqliteProxyCredentialRepository(
+      r.db.connection,
+      (profileId) => r.keys.get(profileId) as Uint8Array,
+      { next: () => 'proxy-row' },
+    );
+    store.set(guest, 'hunter2');
+    const before = r.db.connection.prepare("SELECT password FROM proxy_credential WHERE id = 'proxy-row'").get();
+    expect((await r.session.saveIntoNewProfile(FORM)).ok).toBe(true);
+    const profile = r.session.snapshot().profile?.id ?? '';
+    expect(store.get(profile)).toBe('hunter2');
+    expect(r.db.connection.prepare("SELECT password FROM proxy_credential WHERE id = 'proxy-row'").get()).not.toEqual(
       before,
     );
     r.db.dispose();
