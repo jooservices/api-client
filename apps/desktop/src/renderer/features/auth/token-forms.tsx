@@ -1,5 +1,6 @@
 import { useI18n } from '@api-client/ui';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { AuthApi } from './api.js';
 import { useAuth } from './context.js';
 import { AreaField, SelectField } from './area-fields.js';
 import { SecretField, TextField, type AuthFormProps } from './fields.js';
@@ -26,7 +27,11 @@ const ASAP_ALGORITHMS = JWT_ALGORITHMS.slice(3);
 const asOptions = (values: readonly string[]): { value: string; label: string }[] =>
   values.map((value) => ({ value, label: value }));
 
-/** The private key: its text, and a button that reads it from a file through the main process. */
+/**
+ * The private key: its text, and a button that reads it from a file through the main process. The answer is applied
+ * through the latest change callback (the person may have edited another field meanwhile), dropped when the form is
+ * gone, and a file that cannot be read leaves the key as it was and says so.
+ */
 function KeyField({
   value,
   onChange,
@@ -36,6 +41,29 @@ function KeyField({
 }): ReactNode {
   const { t } = useI18n();
   const env = useAuth();
+  const [failed, setFailed] = useState(false);
+  const latest = useRef(onChange);
+  useEffect(() => {
+    latest.current = onChange;
+  }, [onChange]);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
+  const choose = (api: AuthApi): void => {
+    setFailed(false);
+    api.chooseKeyFile().then(
+      (text) => {
+        if (mounted.current && text !== undefined) latest.current(text);
+      },
+      () => {
+        if (mounted.current) setFailed(true);
+      },
+    );
+  };
   return (
     <>
       <AreaField label={t('auth.privateKey')} value={value} secret onChange={onChange} />
@@ -43,14 +71,13 @@ function KeyField({
         <button
           type="button"
           onClick={() => {
-            void env.api.chooseKeyFile().then((text) => {
-              if (text !== undefined) onChange(text);
-            });
+            choose(env.api);
           }}
         >
           {t('auth.chooseKeyFile')}
         </button>
       )}
+      {failed ? <p role="alert">{t('auth.keyFileFailed')}</p> : null}
     </>
   );
 }

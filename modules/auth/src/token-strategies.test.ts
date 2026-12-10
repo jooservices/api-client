@@ -185,6 +185,36 @@ describe('JWT Bearer with a private key', () => {
   });
 });
 
+/** Node supports RSA-PSS keys, but its type declarations do not list them. */
+const generatePss = generateKeyPairSync as unknown as (
+  type: 'rsa-pss',
+  options: Record<string, unknown>,
+) => { privateKey: KeyObject; publicKey: KeyObject };
+
+describe('RSA-PSS keys', () => {
+  const pssKey = generatePss('rsa-pss', { modulusLength: 2048 });
+  const restricted = generatePss('rsa-pss', {
+    modulusLength: 2048,
+    hashAlgorithm: 'sha384',
+    mgf1HashAlgorithm: 'sha384',
+    saltLength: 48,
+  });
+
+  it('Given an RSA-PSS key, then PS256 signs a token that verifies and RS256 refuses the key', () => {
+    const token = tokenOf(jwt({ algorithm: 'PS256', privateKey: pem(pssKey.privateKey) }));
+    expect(verifies(token, 'PS256', pssKey.publicKey)).toBe(true);
+    expect(() => tokenOf(jwt({ algorithm: 'RS256', privateKey: pem(pssKey.privateKey) }))).toThrow(/RSA private key/);
+  });
+
+  it('Given an RSA-PSS key restricted to SHA-384, then PS384 signs and PS256 is refused', () => {
+    const token = tokenOf(jwt({ algorithm: 'PS384', privateKey: pem(restricted.privateKey) }));
+    expect(verifies(token, 'PS384', restricted.publicKey)).toBe(true);
+    expect(() => tokenOf(jwt({ algorithm: 'PS256', privateKey: pem(restricted.privateKey) }))).toThrow(
+      /cannot sign with PS256/,
+    );
+  });
+});
+
 describe('JWT Bearer refuses what it cannot sign', () => {
   const refused = (fields: Record<string, string>, message: RegExp): void => {
     expect(() => authorize(registry, jwt(fields), CONTEXT)).toThrow(AuthError);
@@ -194,6 +224,10 @@ describe('JWT Bearer refuses what it cannot sign', () => {
 
   it('Given an unknown algorithm, then it is refused', () => {
     refused({ algorithm: 'none', secret: 's' }, /not supported/);
+  });
+
+  it('Given a Base64 secret that decodes to nothing, then it is refused', () => {
+    refused({ secret: '=', isSecretBase64Encoded: 'true' }, /decodes to nothing/);
   });
 
   it('Given no secret or no private key, then it is refused', () => {

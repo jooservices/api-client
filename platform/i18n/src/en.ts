@@ -200,6 +200,7 @@ export const EN_CATALOGUE: Catalogue = {
   'auth.issuer': 'Issuer',
   'auth.jwtHeaders': 'JWT headers (JSON)',
   'auth.key': 'Key',
+  'auth.keyFileFailed': 'The key file could not be read.',
   'auth.keyId': 'Key ID',
   'auth.learnMore': 'Learn more',
   'auth.noProvider': 'No parent provides authorization, so the request is sent without it.',

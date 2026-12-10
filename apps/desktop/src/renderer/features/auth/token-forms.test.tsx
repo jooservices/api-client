@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AuthApi, AuthConfigView } from './api.js';
 import { AuthProvider } from './context.js';
 import { AUTH_FORMS } from './forms.js';
+import { AsapForm } from './token-forms.js';
 
 afterEach(cleanup);
 
@@ -158,6 +160,73 @@ describe('the private key file', () => {
       expect(chooseKeyFile).toHaveBeenCalledTimes(2);
     });
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('Given the file cannot be read, then a message is shown and the key is left as it was', async () => {
+    const onChange = vi.fn();
+    const chooseKeyFile = vi.fn<AuthApi['chooseKeyFile']>().mockRejectedValue(new Error('unreadable'));
+    show({ type: 'asap', fields: { privateKey: 'OLD' } }, onChange, api(chooseKeyFile));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose key file' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('The key file could not be read.');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Private key').value).toBe('OLD');
+  });
+
+  it('Given another field is edited while the file is read, then the key is applied to the latest fields', async () => {
+    let finish: (text: string) => void = () => undefined;
+    const chooseKeyFile = vi.fn<AuthApi['chooseKeyFile']>(
+      () =>
+        new Promise<string>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const onChange = vi.fn();
+    const environment = api(chooseKeyFile);
+    const form = (fields: Record<string, string>): ReactNode => (
+      <AuthProvider value={{ api: environment, openParent: vi.fn() }}>
+        <AsapForm fields={fields} onChange={onChange} />
+      </AuthProvider>
+    );
+    const view = render(form({ iss: 'old' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose key file' }));
+    view.rerender(form({ iss: 'new' }));
+    finish('KEY');
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith({ iss: 'new', privateKey: 'KEY' });
+    });
+  });
+
+  it('Given the form is gone before the file is read, then nothing is applied', async () => {
+    let finish: (text: string) => void = () => undefined;
+    const chooseKeyFile = vi.fn<AuthApi['chooseKeyFile']>(
+      () =>
+        new Promise<string>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const onChange = vi.fn();
+    const view = show({ type: 'asap', fields: {} }, onChange, api(chooseKeyFile));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose key file' }));
+    view.unmount();
+    finish('KEY');
+    await Promise.resolve();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('Given the form is gone before the file fails to read, then nothing happens', async () => {
+    let fail: (reason: Error) => void = () => undefined;
+    const chooseKeyFile = vi.fn<AuthApi['chooseKeyFile']>(
+      () =>
+        new Promise<string>((_resolve, reject) => {
+          fail = reject;
+        }),
+    );
+    const view = show({ type: 'asap', fields: {} }, vi.fn(), api(chooseKeyFile));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose key file' }));
+    view.unmount();
+    fail(new Error('unreadable'));
+    await Promise.resolve();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('Given JWT with a key algorithm, then the same button is offered', () => {

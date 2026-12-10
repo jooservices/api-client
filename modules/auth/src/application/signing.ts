@@ -81,7 +81,8 @@ export function checkKeyFits(key: KeyObject, algorithm: string): void {
     }
     return;
   }
-  if (key.asymmetricKeyType !== 'rsa') throw invalid(`${algorithm} needs an RSA private key.`);
+  const rsaTypes = algorithm.startsWith('PS') ? ['rsa', 'rsa-pss'] : ['rsa'];
+  if (!rsaTypes.includes(key.asymmetricKeyType ?? '')) throw invalid(`${algorithm} needs an RSA private key.`);
   if (modulusLength < MIN_RSA_BITS) throw invalid(`The RSA key must have at least ${String(MIN_RSA_BITS)} bits.`);
 }
 
@@ -109,5 +110,9 @@ const encode = (value: Buffer | string): string => Buffer.from(value).toString('
 /** A JSON Web Token in compact form: the header with `alg` set to the algorithm, the payload and the signature. */
 export function signToken(algorithm: string, header: JsonObject, payload: JsonObject, key: Buffer | KeyObject): string {
   const input = `${encode(JSON.stringify({ ...header, alg: algorithm }))}.${encode(JSON.stringify(payload))}`;
-  return `${input}.${encode(signature(algorithm, Buffer.from(input), key))}`;
+  try {
+    return `${input}.${encode(signature(algorithm, Buffer.from(input), key))}`;
+  } catch {
+    throw invalid(`The key cannot sign with ${algorithm}.`);
+  }
 }

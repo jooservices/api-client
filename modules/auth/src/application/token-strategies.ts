@@ -42,7 +42,9 @@ function jwtKey(fields: Fields, algorithm: string): Buffer | KeyObject {
   if (oneOf(SECRET_ALGORITHMS, algorithm)) {
     const secret = text(fields, 'secret');
     if (secret === '') throw invalid('The JWT needs a secret.');
-    return Buffer.from(secret, fields['isSecretBase64Encoded'] === 'true' ? 'base64' : 'utf8');
+    const bytes = Buffer.from(secret, fields['isSecretBase64Encoded'] === 'true' ? 'base64' : 'utf8');
+    if (bytes.length === 0) throw invalid('The secret decodes to nothing.');
+    return bytes;
   }
   const pem = text(fields, 'privateKey');
   if (pem.trim() === '') throw invalid('The JWT needs a private key.');
