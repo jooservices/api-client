@@ -14,6 +14,7 @@ import type { SearchApi } from '../search/api.js';
 import type { SearchSupport } from '../../shell/use-search.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
 import type { CertificatesApi } from '../certificates/api.js';
+import type { ProxyApi } from '../proxy/api.js';
 import type { SnippetApi } from '../code/api.js';
 import type { CookiesApi } from '../cookies/api.js';
 import type { PresetsApi } from '../request/presets-api.js';
@@ -211,6 +212,7 @@ export function Workbench({
   requestConsole,
   cookies,
   certificates,
+  proxy,
   examples,
   changelog,
   snippets,
@@ -247,6 +249,8 @@ export function Workbench({
   readonly cookies: CookiesApi;
   /** The client certificates of Settings > Certificates; without it that tab shows only the CA options. */
   readonly certificates?: CertificatesApi | undefined;
+  /** The proxy password of Settings > Proxy; without it that tab shows only the options. */
+  readonly proxy?: ProxyApi | undefined;
   readonly changelog: ChangelogApi;
   /** The Code panel of the right sidebar. */
   readonly snippets: SnippetApi;
@@ -272,7 +276,7 @@ export function Workbench({
     refreshShortcuts();
     onSettingsChanged?.();
   }, [refreshShortcuts, onSettingsChanged]);
-  const appSettingsWindow = useSettingsWindow(appSettings, locked, settingsChanged, certificates);
+  const appSettingsWindow = useSettingsWindow(appSettings, locked, settingsChanged, certificates, proxy);
   const [tree, actions] = useCollections(collections, workspaceId, `${String(profile?.id)}:${String(changes)}`);
   const parent = useParentFocus(tree.selectedId, actions.select);
   const saveLayout = useCallback(

@@ -145,6 +145,24 @@ describe('ErrorPanel', () => {
     ).toBe(true);
   });
 
+  it('Given a proxy error, when shown, then it says what failed and lists how to fix the proxy settings and how to start without proxy variables', () => {
+    const error: ErrorView = {
+      kind: 'proxy',
+      message: 'Could not connect to the proxy 127.0.0.1:3128.',
+      code: 'PROXY_UNREACHABLE',
+    };
+    render(<ErrorPanel error={error} verifyTls={true} onDisableVerification={vi.fn()} />);
+    expect(screen.getByText('The proxy could not be used')).toBeTruthy();
+    expect(screen.getByText('Could not connect to the proxy 127.0.0.1:3128.')).toBeTruthy();
+    expect(screen.getByText('Troubleshooting help')).toBeTruthy();
+    expect(screen.getByText(/Check Settings > Proxy/)).toBeTruthy();
+    expect(screen.getByText(/turn on authentication in Settings > Proxy/)).toBeTruthy();
+    expect(screen.getByText(/Respect HTTP_PROXY, HTTPS_PROXY and NO_PROXY/)).toBeTruthy();
+    expect(screen.getByText(/env -u HTTP_PROXY/)).toBeTruthy();
+    expect(screen.getByText(/set HTTP_PROXY=/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Disable SSL verification for this request' })).toBeNull();
+  });
+
   it('Given any other error, when shown, then it has its title and message and no TLS actions', () => {
     render(
       <ErrorPanel

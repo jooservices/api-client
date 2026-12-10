@@ -12,6 +12,7 @@ import {
   createEmbeddedFiles,
   createHistory,
   createCertificates,
+  createProxyCredentials,
   createCookies,
   createHeaderPresets,
   createManageProfile,
@@ -125,6 +126,8 @@ export async function start(): Promise<void> {
       },
       cookies: createCookies(process.env),
       certificates: createCertificates(process.env),
+      proxyCredentials: createProxyCredentials(process.env),
+      systemProxy: session.defaultSession.resolveProxy.bind(session.defaultSession),
       about: {
         build: `${process.platform} ${process.arch}, Electron ${process.versions.electron}`,
         databasePath: databasePath(process.env),

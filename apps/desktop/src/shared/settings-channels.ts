@@ -10,7 +10,7 @@ const kind = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('text'), maxLength: z.number() }),
 ]);
 
-const tab = z.enum(['general', 'themes', 'certificates', 'update', 'shortcuts', 'state']);
+const tab = z.enum(['general', 'themes', 'certificates', 'proxy', 'update', 'shortcuts', 'state']);
 
 const definition = z.object({ key: z.string(), tab, section: z.string(), kind, default: value });
 

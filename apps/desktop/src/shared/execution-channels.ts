@@ -4,7 +4,7 @@ import { authConfigSchema } from './auth-channels.js';
 import { bodySchema } from './body-schema.js';
 
 const header = z.object({ name: z.string(), value: z.string() });
-const kind = z.enum(['dns', 'refused', 'timeout', 'tls', 'network', 'invalid', 'protected']);
+const kind = z.enum(['dns', 'refused', 'timeout', 'tls', 'proxy', 'network', 'invalid', 'protected']);
 
 /** How the HTTP adapter sends the request: version, redirects, parser, cookies and TLS handshake. */
 const httpOptions = z.object({

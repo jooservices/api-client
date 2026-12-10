@@ -244,6 +244,7 @@ describe('run status text', () => {
       ['dns', 'The host name could not be found'],
       ['timeout', 'The request timed out'],
       ['tls', 'The secure connection failed'],
+      ['proxy', 'The proxy could not be used'],
       ['network', 'The network request failed'],
       ['invalid', 'The request is not valid'],
     ] as const) {

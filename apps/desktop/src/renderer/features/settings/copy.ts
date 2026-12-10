@@ -23,13 +23,6 @@ export function settingsTabs(t: Translate): readonly TabCopy[] {
   ];
 }
 
-/** The tabs whose content arrives with a later story, and the story that delivers it. */
-export function settingsLater(t: Translate): Readonly<Partial<Record<TabId, string>>> {
-  return {
-    proxy: t('appSettings.later.proxy'),
-  };
-}
-
 /** Localized section headings shown in OptionsTab fieldsets. */
 export function settingsSections(t: Translate): Readonly<Record<string, string>> {
   return {
@@ -42,6 +35,10 @@ export function settingsSections(t: Translate): Readonly<Record<string, string>>
     update: t('appSettings.section.update'),
     theme: t('appSettings.section.theme'),
     ca: t('appSettings.section.ca'),
+    system: t('appSettings.section.system'),
+    custom: t('appSettings.section.custom'),
+    auth: t('appSettings.section.auth'),
+    bypass: t('appSettings.section.bypass'),
   };
 }
 
@@ -99,6 +96,31 @@ function requestLabels(t: Translate): Readonly<Record<string, Label>> {
     'headers.clientToken': { label: t('appSettings.option.headers.clientToken') },
     'headers.retainOnLinks': { label: t('appSettings.option.headers.retainOnLinks') },
     'headers.followRedirects': { label: t('appSettings.option.headers.followRedirects') },
+  };
+}
+
+function proxyLabels(t: Translate): Readonly<Record<string, Label>> {
+  return {
+    'proxy.useSystem': { label: t('appSettings.option.proxy.useSystem') },
+    'proxy.useEnvironment': {
+      label: t('appSettings.option.proxy.useEnvironment'),
+      hint: t('appSettings.option.proxy.useEnvironmentHint'),
+    },
+    'proxy.customEnabled': {
+      label: t('appSettings.option.proxy.customEnabled'),
+      hint: t('appSettings.option.proxy.customEnabledHint'),
+    },
+    'proxy.forHttp': { label: t('appSettings.option.proxy.forHttp') },
+    'proxy.forHttps': { label: t('appSettings.option.proxy.forHttps') },
+    'proxy.type': {
+      label: t('appSettings.option.proxy.type'),
+      choices: { http: 'HTTP', socks4: t('appSettings.choice.socks4'), socks5: t('appSettings.choice.socks5') },
+    },
+    'proxy.host': { label: t('appSettings.option.proxy.host'), hint: t('appSettings.option.proxy.hostHint') },
+    'proxy.port': { label: t('appSettings.option.proxy.port') },
+    'proxy.authEnabled': { label: t('appSettings.option.proxy.authEnabled') },
+    'proxy.username': { label: t('appSettings.option.proxy.username') },
+    'proxy.bypass': { label: t('appSettings.option.proxy.bypass'), hint: t('appSettings.option.proxy.bypassHint') },
   };
 }
 
@@ -168,7 +190,7 @@ function themeLabels(t: Translate): Readonly<Record<string, Label>> {
 
 /** Labels, hints and choice captions for typed settings. */
 export function settingsLabels(t: Translate): Readonly<Record<string, Label>> {
-  return { ...requestLabels(t), ...interfaceLabels(t), ...appLabels(t), ...themeLabels(t) };
+  return { ...requestLabels(t), ...proxyLabels(t), ...interfaceLabels(t), ...appLabels(t), ...themeLabels(t) };
 }
 
 export interface AddonCopy {
