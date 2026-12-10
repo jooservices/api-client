@@ -43,7 +43,9 @@ import { localEngine, type Engine } from '../features/response/engine.js';
 import { ResponseLayout } from '../features/response/response-pane.js';
 import { profileItems, type AccountMenu } from './account-menu.js';
 import { layoutOf, startWindow, type Layout } from './layout.js';
-import { defaultSizes, resize, type LayoutSizes } from './layout-sizes.js';
+import { LIMITS, defaultSizes, resize, type LayoutSizes } from './layout-sizes.js';
+import type { SnippetApi } from '../features/code/api.js';
+import { CodeRail } from '../features/code/code-rail.js';
 import * as store from './tab-store.js';
 import { useCompact } from './use-compact.js';
 import { useSignOut } from './use-sign-out.js';
@@ -118,6 +120,8 @@ export interface MainWindowProps {
   readonly search?: SearchSupport | undefined;
   /** The right sidebar, which shows the changelog of the selected collection. */
   readonly rail?: ReactNode;
+  /** The Code panel of the right sidebar; without it the sidebar shows only `rail`. */
+  readonly code?: { readonly api: SnippetApi } | undefined;
   /** The workspace requests are sent from and the history is listed for. */
   readonly workspaceId?: string | undefined;
   /** The variables of the workspace; without it undefined variables are not flagged and Set as variable is not offered. */
@@ -631,6 +635,14 @@ function menus(
 }
 
 /** The saved element a tab shows; none for a tab that is not a saved request. */
+/** The request of the open tab: its draft, or the new request the tab starts with; none without a tab. */
+function activeRequest(
+  tab: store.Tab | undefined,
+  drafts: Readonly<Record<string, HttpRequest>>,
+): HttpRequest | undefined {
+  return tab === undefined ? undefined : (drafts[tab.id] ?? requestOfTab(tab));
+}
+
 function elementOfTab(state: store.TabState, tabId: string | undefined): string | undefined {
   return state.tabs.find((tab) => tab.id === tabId)?.elementId;
 }
@@ -688,6 +700,7 @@ export function MainWindow({
   cookies,
   home: homeSupport,
   rail,
+  code,
   search,
   workspaceId,
   variables,
@@ -944,7 +957,26 @@ export function MainWindow({
                   {cookiesDialog.dialog}
                 </>
               }
-              rail={rail}
+              rail={
+                <CodeRail
+                  code={code}
+                  request={activeRequest(active, drafts)}
+                  origin={{
+                    workspaceId,
+                    elementId: elementOfTab(state, state.activeId),
+                    environmentId: env.selectedId,
+                  }}
+                  onOpenLink={openLink}
+                  onOpen={() => {
+                    setSizes((current) => ({
+                      ...current,
+                      rightRail: Math.max(current.rightRail, LIMITS.rightRail.max),
+                    }));
+                  }}
+                >
+                  {rail}
+                </CodeRail>
+              }
               footer={
                 <>
                   <button

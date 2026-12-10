@@ -6,6 +6,7 @@ import { defineConfig } from 'electron-vite';
 const bundled = [
   '@api-client/auth',
   '@api-client/auth/adapters',
+  '@api-client/interop',
   '@api-client/i18n',
   '@api-client/ipc',
   '@api-client/storage',

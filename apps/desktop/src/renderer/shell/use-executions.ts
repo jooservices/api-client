@@ -1,14 +1,8 @@
-import {
-  bodyHeaderInfo,
-  httpSendOptions,
-  resolveHeaders,
-  settingsOf,
-  urlToSend,
-  type HttpRequest,
-} from '@api-client/requests';
+import { urlToSend, type HttpRequest } from '@api-client/requests';
 import { useEffect, useRef, useState } from 'react';
 import type { ExecutionApi } from '../features/request/execution-api.js';
 import { IDLE, type RunState } from '../features/request/run-status.js';
+import { sendMessageOf } from '../features/request/send-message.js';
 import type { ExecutionResultMessage } from '../../shared/execution-channels.js';
 
 export interface Executions {
@@ -64,19 +58,6 @@ export const unavailableExecution: ExecutionApi = {
   onProgress: () => () => undefined,
 };
 
-/**
- * The authorization a send carries from the window: "No Auth" when the person switched the generated Authorization
- * header off, the draft of a request that is not saved, and nothing for a saved request, whose stored authorization
- * (and the one of its parents) the main process reads.
- */
-function authOf(
-  request: HttpRequest,
-  elementId: string | undefined,
-): { readonly auth?: { readonly type: string; readonly fields: Readonly<Record<string, string>> } } {
-  if (request.disabledGenerated.includes('authorization')) return { auth: { type: 'none', fields: {} } };
-  return elementId === undefined && request.auth !== undefined ? { auth: request.auth } : {};
-}
-
 /** The run of each tab: several tabs can have a request in flight at the same time. */
 export function useExecutions(
   execution?: ExecutionApi,
@@ -118,32 +99,9 @@ export function useExecutions(
     set(tabId, { status: 'sending', requestId });
     const elementId = elementOf?.(tabId);
     const environmentId = environmentOf?.();
-    const url = urlToSend(request);
-    const settings = settingsOf(request);
-    const { entries } = resolveHeaders(request, {
-      url,
-      token: globalThis.crypto.randomUUID(),
-      body: bodyHeaderInfo(request.body),
-    });
-    const sentEntries = entries.filter((entry) => entry.status === 'sent');
-    // The main process makes the Content-Type (with the multipart boundary) and the Content-Length of the body.
-    const generated = (name: string): boolean =>
-      sentEntries.some((entry) => entry.origin === 'body' && entry.name === name);
     void api
       .send({
-        requestId,
-        method: request.method,
-        url,
-        headers: sentEntries.filter((entry) => entry.origin !== 'body').map(({ name, value }) => ({ name, value })),
-        body: request.body,
-        generated: { contentType: generated('Content-Type'), contentLength: generated('Content-Length') },
-        verifyTls: request.verifyTls,
-        http: httpSendOptions(settings),
-        ...(settings.timeoutMs > 0 ? { timeoutMs: settings.timeoutMs } : {}),
-        ...(workspaceId === undefined ? {} : { workspaceId }),
-        ...(elementId === undefined ? {} : { elementId }),
-        ...(environmentId === undefined ? {} : { environmentId }),
-        ...authOf(request, elementId),
+        ...sendMessageOf(request, { requestId, workspaceId, elementId, environmentId }),
         protectionKey: confirmation.protectionKey,
         ...(confirmation.confirmed ? { protectionConfirmed: true } : {}),
       })

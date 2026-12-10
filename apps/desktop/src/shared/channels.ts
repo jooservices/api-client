@@ -5,6 +5,7 @@ import { changelogChannels } from './changelog-channels.js';
 import { consoleChannels } from './console-channels.js';
 import { certificateChannels } from './certificate-channels.js';
 import { cookieChannels } from './cookie-channels.js';
+import { snippetChannels } from './snippet-channels.js';
 import { exampleChannels } from './example-channels.js';
 import { executionChannels } from './execution-channels.js';
 import { fileChannels } from './file-channels.js';
@@ -62,6 +63,7 @@ export const channels = [
   ...networkChannels,
   ...cookieChannels,
   ...certificateChannels,
+  ...snippetChannels,
   ...collectionChannels,
   ...historyChannels,
   ...savedRequestChannels,

@@ -51,6 +51,11 @@ export class Variables {
     return resolveTree(request, this.chainFor(context), this.dynamic);
   }
 
+  /** Like `resolveRequest`, but a secret variable gives the mask instead of its value (code snippets hide secrets). */
+  public resolveRequestMasked<T>(request: T, context: ScopeContext, mask: string): Resolved<T> {
+    return resolveTree(request, this.chainFor(context).maskingSecrets(mask), this.dynamic);
+  }
+
   /** Substitutes the references of one text. */
   public resolveText(text: string, context: ScopeContext): Resolved<string> {
     return resolveText(text, this.chainFor(context), this.dynamic);

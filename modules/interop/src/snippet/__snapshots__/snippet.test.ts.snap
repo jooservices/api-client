@@ -1,0 +1,4614 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`snapshots of every target for the reference requests > apiclient:CLI 1`] = `
+{
+  "binary": {
+    "message": "A body of files cannot be written as an API Client CLI command.",
+    "ok": false,
+  },
+  "form data": {
+    "message": "A body of files cannot be written as an API Client CLI command.",
+    "ok": false,
+  },
+  "get": {
+    "ok": true,
+    "text": "apiclient request 'https://api.example.test/orders?limit=5' \\
+  --method 'GET' \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s'",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "apiclient request 'https://api.example.test/orders?limit=5' \\
+  --method 'POST' \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s' \\
+  --body '{"query":"{ viewer { id } }","variables":{"first":3}}'",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "apiclient request 'https://api.example.test/orders?limit=5' \\
+  --method 'POST' \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s' \\
+  --body '{"id":7,"tags":["a","b"]}'",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "apiclient request 'https://api.example.test/orders?limit=5' \\
+  --method 'POST' \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s' \\
+  --body 'a=1&b=two+words'",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > c:libcurl 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "CURL *curl;
+CURLcode res;
+curl = curl_easy_init();
+if(curl) {
+  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "PUT");
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.test/orders?limit=5");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+  curl_easy_setopt(curl, CURLOPT_DEFAULT_PROTOCOL, "https");
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "Accept: application/json");
+  headers = curl_slist_append(headers, "X-Token: it's");
+  headers = curl_slist_append(headers, "Content-Type: text/plain");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  curl_easy_setopt(curl,CURLOPT_POSTFIELDS,"<file contents here>");
+  res = curl_easy_perform(curl);
+  curl_slist_free_all(headers);
+}
+curl_easy_cleanup(curl);
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "CURL *curl;
+CURLcode res;
+curl = curl_easy_init();
+if(curl) {
+  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "POST");
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.test/orders?limit=5");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+  curl_easy_setopt(curl, CURLOPT_DEFAULT_PROTOCOL, "https");
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "Accept: application/json");
+  headers = curl_slist_append(headers, "X-Token: it's");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  curl_mime *mime;
+  curl_mimepart *part;
+  mime = curl_mime_init(curl);
+  part = curl_mime_addpart(mime);
+  curl_mime_name(part, "name");
+  curl_mime_type(part, "text/plain");
+  curl_mime_data(part, "Ada", CURL_ZERO_TERMINATED);
+  part = curl_mime_addpart(mime);
+  curl_mime_name(part, "plain");
+  curl_mime_data(part, "Bob", CURL_ZERO_TERMINATED);
+  part = curl_mime_addpart(mime);
+  curl_mime_name(part, "avatar");
+  curl_mime_filedata(part, "photo.png");
+  part = curl_mime_addpart(mime);
+  curl_mime_name(part, "docs");
+  curl_mime_filedata(part, "a.pdf");
+  part = curl_mime_addpart(mime);
+  curl_mime_name(part, "docs");
+  curl_mime_filedata(part, "b.pdf");
+  curl_easy_setopt(curl, CURLOPT_MIMEPOST, mime);
+  res = curl_easy_perform(curl);
+  curl_mime_free(mime);
+  curl_slist_free_all(headers);
+}
+curl_easy_cleanup(curl);
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "CURL *curl;
+CURLcode res;
+curl = curl_easy_init();
+if(curl) {
+  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "GET");
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.test/orders?limit=5");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+  curl_easy_setopt(curl, CURLOPT_DEFAULT_PROTOCOL, "https");
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "Accept: application/json");
+  headers = curl_slist_append(headers, "X-Token: it's");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  res = curl_easy_perform(curl);
+  curl_slist_free_all(headers);
+}
+curl_easy_cleanup(curl);
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "CURL *curl;
+CURLcode res;
+curl = curl_easy_init();
+if(curl) {
+  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "POST");
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.test/orders?limit=5");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+  curl_easy_setopt(curl, CURLOPT_DEFAULT_PROTOCOL, "https");
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "Accept: application/json");
+  headers = curl_slist_append(headers, "X-Token: it's");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  const char *data = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}";
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDS, data);
+  res = curl_easy_perform(curl);
+  curl_slist_free_all(headers);
+}
+curl_easy_cleanup(curl);
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "CURL *curl;
+CURLcode res;
+curl = curl_easy_init();
+if(curl) {
+  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "POST");
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.test/orders?limit=5");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+  curl_easy_setopt(curl, CURLOPT_DEFAULT_PROTOCOL, "https");
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "Accept: application/json");
+  headers = curl_slist_append(headers, "X-Token: it's");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  const char *data = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}";
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDS, data);
+  res = curl_easy_perform(curl);
+  curl_slist_free_all(headers);
+}
+curl_easy_cleanup(curl);
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "CURL *curl;
+CURLcode res;
+curl = curl_easy_init();
+if(curl) {
+  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "POST");
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.test/orders?limit=5");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+  curl_easy_setopt(curl, CURLOPT_DEFAULT_PROTOCOL, "https");
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "Accept: application/json");
+  headers = curl_slist_append(headers, "X-Token: it's");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  const char *data = "a=1&b=two%20words";
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDS, data);
+  res = curl_easy_perform(curl);
+  curl_slist_free_all(headers);
+}
+curl_easy_cleanup(curl);
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > csharp:HttpClient 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "var client = new HttpClient();
+var request = new HttpRequestMessage(HttpMethod.Put, "https://api.example.test/orders?limit=5");
+request.Headers.Add("Accept", "application/json");
+request.Headers.Add("X-Token", "it's");
+request.Content = new StreamContent(File.OpenRead("data/report.bin"));
+var response = await client.SendAsync(request);
+response.EnsureSuccessStatusCode();
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "var client = new HttpClient();
+var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.test/orders?limit=5");
+request.Headers.Add("Accept", "application/json");
+request.Headers.Add("X-Token", "it's");
+var content = new MultipartFormDataContent();
+content.Add(new StringContent("Ada"), "name");
+content.Add(new StringContent("Bob"), "plain");
+content.Add(new StreamContent(File.OpenRead("photo.png")), "avatar", "photo.png");
+content.Add(new StreamContent(File.OpenRead("a.pdf")), "docs", "a.pdf");
+content.Add(new StreamContent(File.OpenRead("b.pdf")), "docs", "b.pdf");
+request.Content = content;
+var response = await client.SendAsync(request);
+response.EnsureSuccessStatusCode();
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "var client = new HttpClient();
+var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example.test/orders?limit=5");
+request.Headers.Add("Accept", "application/json");
+request.Headers.Add("X-Token", "it's");
+var response = await client.SendAsync(request);
+response.EnsureSuccessStatusCode();
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "var client = new HttpClient();
+var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.test/orders?limit=5");
+request.Headers.Add("Accept", "application/json");
+request.Headers.Add("X-Token", "it's");
+var content = new StringContent("{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}", null, "text/plain");
+request.Content = content;
+var response = await client.SendAsync(request);
+response.EnsureSuccessStatusCode();
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "var client = new HttpClient();
+var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.test/orders?limit=5");
+request.Headers.Add("Accept", "application/json");
+request.Headers.Add("X-Token", "it's");
+var content = new StringContent("{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}", null, "text/plain");
+request.Content = content;
+var response = await client.SendAsync(request);
+response.EnsureSuccessStatusCode();
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "var client = new HttpClient();
+var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.test/orders?limit=5");
+request.Headers.Add("Accept", "application/json");
+request.Headers.Add("X-Token", "it's");
+var collection = new List<KeyValuePair<string, string>>();
+collection.Add(new("a", "1"));
+collection.Add(new("b", "two words"));
+var content = new FormUrlEncodedContent(collection);
+request.Content = content;
+var response = await client.SendAsync(request);
+response.EnsureSuccessStatusCode();
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > csharp:RestSharp 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "var options = new RestClientOptions("https://api.example.test")
+{
+  MaxTimeout = -1,
+};
+var client = new RestClient(options);
+var request = new RestRequest("/orders?limit=5", Method.Put);
+request.AddHeader("Accept", "application/json");
+request.AddHeader("X-Token", "it's");
+request.AddParameter("text/plain", "<file contents here>", ParameterType.RequestBody);
+RestResponse response = await client.ExecuteAsync(request);
+Console.WriteLine(response.Content);",
+  },
+  "form data": {
+    "ok": true,
+    "text": "var options = new RestClientOptions("https://api.example.test")
+{
+  MaxTimeout = -1,
+};
+var client = new RestClient(options);
+var request = new RestRequest("/orders?limit=5", Method.Post);
+request.AddHeader("Accept", "application/json");
+request.AddHeader("X-Token", "it's");
+request.AlwaysMultipartFormData = true;
+request.AddParameter("name", "Ada");
+request.AddParameter("plain", "Bob");
+request.AddFile("avatar", "photo.png");
+request.AddFile("docs", "a.pdf");
+request.AddFile("docs", "b.pdf");
+RestResponse response = await client.ExecuteAsync(request);
+Console.WriteLine(response.Content);",
+  },
+  "get": {
+    "ok": true,
+    "text": "var options = new RestClientOptions("https://api.example.test")
+{
+  MaxTimeout = -1,
+};
+var client = new RestClient(options);
+var request = new RestRequest("/orders?limit=5", Method.Get);
+request.AddHeader("Accept", "application/json");
+request.AddHeader("X-Token", "it's");
+RestResponse response = await client.ExecuteAsync(request);
+Console.WriteLine(response.Content);",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "var options = new RestClientOptions("https://api.example.test")
+{
+  MaxTimeout = -1,
+};
+var client = new RestClient(options);
+var request = new RestRequest("/orders?limit=5", Method.Post);
+request.AddHeader("Accept", "application/json");
+request.AddHeader("X-Token", "it's");
+var body = @"{""query"":""{ viewer { id } }"",""variables"":{""first"":3}}";
+request.AddParameter("text/plain", body,  ParameterType.RequestBody);
+RestResponse response = await client.ExecuteAsync(request);
+Console.WriteLine(response.Content);",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "var options = new RestClientOptions("https://api.example.test")
+{
+  MaxTimeout = -1,
+};
+var client = new RestClient(options);
+var request = new RestRequest("/orders?limit=5", Method.Post);
+request.AddHeader("Accept", "application/json");
+request.AddHeader("X-Token", "it's");
+var body = @"{""id"":7,""tags"":[""a"",""b""]}";
+request.AddParameter("text/plain", body,  ParameterType.RequestBody);
+RestResponse response = await client.ExecuteAsync(request);
+Console.WriteLine(response.Content);",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "var options = new RestClientOptions("https://api.example.test")
+{
+  MaxTimeout = -1,
+};
+var client = new RestClient(options);
+var request = new RestRequest("/orders?limit=5", Method.Post);
+request.AddHeader("Accept", "application/json");
+request.AddHeader("X-Token", "it's");
+request.AddParameter("a", "1");
+request.AddParameter("b", "two words");
+RestResponse response = await client.ExecuteAsync(request);
+Console.WriteLine(response.Content);",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > curl:cURL 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "curl --location --request PUT 'https://api.example.test/orders?limit=5' \\
+--header 'Accept: application/json' \\
+--header 'X-Token: it'\\''s' \\
+--header 'Content-Type: text/plain' \\
+--data-binary '@data/report.bin'",
+  },
+  "form data": {
+    "ok": true,
+    "text": "curl --location 'https://api.example.test/orders?limit=5' \\
+--header 'Accept: application/json' \\
+--header 'X-Token: it'\\''s' \\
+--form 'name="Ada";type=text/plain' \\
+--form 'plain="Bob"' \\
+--form 'avatar=@"photo.png"' \\
+--form 'docs=@"a.pdf"' \\
+--form 'docs=@"b.pdf"'",
+  },
+  "get": {
+    "ok": true,
+    "text": "curl --location 'https://api.example.test/orders?limit=5' \\
+--header 'Accept: application/json' \\
+--header 'X-Token: it'\\''s'",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "curl --location 'https://api.example.test/orders?limit=5' \\
+--header 'Accept: application/json' \\
+--header 'X-Token: it'\\''s' \\
+--data '{"query":"{ viewer { id } }","variables":{"first":3}}'",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "curl --location 'https://api.example.test/orders?limit=5' \\
+--header 'Accept: application/json' \\
+--header 'X-Token: it'\\''s' \\
+--data '{"id":7,"tags":["a","b"]}'",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "curl --location 'https://api.example.test/orders?limit=5' \\
+--header 'Accept: application/json' \\
+--header 'X-Token: it'\\''s' \\
+--data-urlencode 'a=1' \\
+--data-urlencode 'b=two words'",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > dart:dio 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s',
+  'Content-Type': 'text/plain'
+};
+var data = r'<file contents here>';
+
+var dio = Dio();
+var response = await dio.request(
+  'https://api.example.test/orders?limit=5',
+  options: Options(
+    method: 'PUT',
+    headers: headers,
+  ),
+  data: data,
+);
+
+if (response.statusCode == 200) {
+  print(json.encode(response.data));
+}
+else {
+  print(response.statusMessage);
+}",
+  },
+  "form data": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var data = FormData.fromMap({
+  'files': [
+    await MultipartFile.fromFile('photo.png', filename: 'photo.png'),
+    await MultipartFile.fromFile('a.pdf', filename: 'a.pdf'),
+    await MultipartFile.fromFile('b.pdf', filename: 'b.pdf')
+  ],
+  'name': 'Ada',
+  'plain': 'Bob'
+});
+
+var dio = Dio();
+var response = await dio.request(
+  'https://api.example.test/orders?limit=5',
+  options: Options(
+    method: 'POST',
+    headers: headers,
+  ),
+  data: data,
+);
+
+if (response.statusCode == 200) {
+  print(json.encode(response.data));
+}
+else {
+  print(response.statusMessage);
+}",
+  },
+  "get": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var dio = Dio();
+var response = await dio.request(
+  'https://api.example.test/orders?limit=5',
+  options: Options(
+    method: 'GET',
+    headers: headers,
+  ),
+);
+
+if (response.statusCode == 200) {
+  print(json.encode(response.data));
+}
+else {
+  print(response.statusMessage);
+}",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var data = '''{"query":"{ viewer { id } }","variables":{"first":3}}''';
+var dio = Dio();
+var response = await dio.request(
+  'https://api.example.test/orders?limit=5',
+  options: Options(
+    method: 'POST',
+    headers: headers,
+  ),
+  data: data,
+);
+
+if (response.statusCode == 200) {
+  print(json.encode(response.data));
+}
+else {
+  print(response.statusMessage);
+}",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var data = '''{"id":7,"tags":["a","b"]}''';
+var dio = Dio();
+var response = await dio.request(
+  'https://api.example.test/orders?limit=5',
+  options: Options(
+    method: 'POST',
+    headers: headers,
+  ),
+  data: data,
+);
+
+if (response.statusCode == 200) {
+  print(json.encode(response.data));
+}
+else {
+  print(response.statusMessage);
+}",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var data = {
+  'a': '1',
+  'b': 'two words'
+};
+var dio = Dio();
+var response = await dio.request(
+  'https://api.example.test/orders?limit=5',
+  options: Options(
+    method: 'POST',
+    headers: headers,
+  ),
+  data: data,
+);
+
+if (response.statusCode == 200) {
+  print(json.encode(response.data));
+}
+else {
+  print(response.statusMessage);
+}",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > dart:http 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s',
+  'Content-Type': 'text/plain'
+};
+var request = http.Request('PUT', Uri.parse('https://api.example.test/orders?limit=5'));
+request.body = r'<file contents here>';
+
+request.headers.addAll(headers);
+
+http.StreamedResponse response = await request.send();
+
+if (response.statusCode == 200) {
+  print(await response.stream.bytesToString());
+}
+else {
+  print(response.reasonPhrase);
+}
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var request = http.MultipartRequest('POST', Uri.parse('https://api.example.test/orders?limit=5'));
+request.fields.addAll({
+  'name': 'Ada',
+  'plain': 'Bob'
+});
+request.files.add(await http.MultipartFile.fromPath('avatar', 'photo.png'));
+request.files.add(await http.MultipartFile.fromPath('docs', 'a.pdf'));
+request.files.add(await http.MultipartFile.fromPath('docs', 'b.pdf'));
+request.headers.addAll(headers);
+
+http.StreamedResponse response = await request.send();
+
+if (response.statusCode == 200) {
+  print(await response.stream.bytesToString());
+}
+else {
+  print(response.reasonPhrase);
+}
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var request = http.Request('GET', Uri.parse('https://api.example.test/orders?limit=5'));
+
+request.headers.addAll(headers);
+
+http.StreamedResponse response = await request.send();
+
+if (response.statusCode == 200) {
+  print(await response.stream.bytesToString());
+}
+else {
+  print(response.reasonPhrase);
+}
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var request = http.Request('POST', Uri.parse('https://api.example.test/orders?limit=5'));
+request.body = '''{"query":"{ viewer { id } }","variables":{"first":3}}''';
+request.headers.addAll(headers);
+
+http.StreamedResponse response = await request.send();
+
+if (response.statusCode == 200) {
+  print(await response.stream.bytesToString());
+}
+else {
+  print(response.reasonPhrase);
+}
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var request = http.Request('POST', Uri.parse('https://api.example.test/orders?limit=5'));
+request.body = '''{"id":7,"tags":["a","b"]}''';
+request.headers.addAll(headers);
+
+http.StreamedResponse response = await request.send();
+
+if (response.statusCode == 200) {
+  print(await response.stream.bytesToString());
+}
+else {
+  print(response.reasonPhrase);
+}
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "var headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+};
+var request = http.Request('POST', Uri.parse('https://api.example.test/orders?limit=5'));
+request.bodyFields = {
+  'a': '1',
+  'b': 'two words'
+};
+request.headers.addAll(headers);
+
+http.StreamedResponse response = await request.send();
+
+if (response.statusCode == 200) {
+  print(await response.stream.bytesToString());
+}
+else {
+  print(response.reasonPhrase);
+}
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > go:Native 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "package main
+
+import (
+  "fmt"
+  "strings"
+  "net/http"
+  "io"
+)
+
+func main() {
+
+  url := "https://api.example.test/orders?limit=5"
+  method := "PUT"
+
+  payload := strings.NewReader("<file contents here>")
+
+
+  client := &http.Client {
+  }
+  req, err := http.NewRequest(method, url, payload)
+
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  req.Header.Add("Accept", "application/json")
+  req.Header.Add("X-Token", "it's")
+  req.Header.Add("Content-Type", "text/plain")
+
+  res, err := client.Do(req)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  defer res.Body.Close()
+
+  body, err := io.ReadAll(res.Body)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  fmt.Println(string(body))
+}",
+  },
+  "form data": {
+    "ok": true,
+    "text": "package main
+
+import (
+  "fmt"
+  "bytes"
+  "mime/multipart"
+  "os"
+  "path/filepath"
+  "net/http"
+  "io"
+)
+
+func main() {
+
+  url := "https://api.example.test/orders?limit=5"
+  method := "POST"
+
+  payload := &bytes.Buffer{}
+  writer := multipart.NewWriter(payload)
+
+  mimeHeader1 := make(map[string][]string)
+  mimeHeader1["Content-Disposition"] = append(mimeHeader1["Content-Disposition"], "form-data; name=\\"name\\"")
+  mimeHeader1["Content-Type"] = append(mimeHeader1["Content-Type"], "text/plain")
+  fieldWriter1, _ := writer.CreatePart(mimeHeader1)
+  fieldWriter1.Write([]byte("Ada"))
+
+  _ = writer.WriteField("plain", "Bob")
+  file, errFile3 := os.Open("photo.png")
+  defer file.Close()
+  part3,
+         errFile3 := writer.CreateFormFile("avatar",filepath.Base("photo.png"))
+  _, errFile3 = io.Copy(part3, file)
+  if errFile3 != nil {
+    fmt.Println(errFile3)
+    return
+  }
+  file, errFile4 := os.Open("a.pdf")
+  defer file.Close()
+  part4,
+         errFile4 := writer.CreateFormFile("docs",filepath.Base("a.pdf"))
+  _, errFile4 = io.Copy(part4, file)
+  if errFile4 != nil {
+    fmt.Println(errFile4)
+    return
+  }
+  file, errFile5 := os.Open("b.pdf")
+  defer file.Close()
+  part5,
+         errFile5 := writer.CreateFormFile("docs",filepath.Base("b.pdf"))
+  _, errFile5 = io.Copy(part5, file)
+  if errFile5 != nil {
+    fmt.Println(errFile5)
+    return
+  }
+  err := writer.Close()
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+
+
+  client := &http.Client {
+  }
+  req, err := http.NewRequest(method, url, payload)
+
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  req.Header.Add("Accept", "application/json")
+  req.Header.Add("X-Token", "it's")
+
+  req.Header.Set("Content-Type", writer.FormDataContentType())
+  res, err := client.Do(req)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  defer res.Body.Close()
+
+  body, err := io.ReadAll(res.Body)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  fmt.Println(string(body))
+}",
+  },
+  "get": {
+    "ok": true,
+    "text": "package main
+
+import (
+  "fmt"
+  "net/http"
+  "io"
+)
+
+func main() {
+
+  url := "https://api.example.test/orders?limit=5"
+  method := "GET"
+
+  client := &http.Client {
+  }
+  req, err := http.NewRequest(method, url, nil)
+
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  req.Header.Add("Accept", "application/json")
+  req.Header.Add("X-Token", "it's")
+
+  res, err := client.Do(req)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  defer res.Body.Close()
+
+  body, err := io.ReadAll(res.Body)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  fmt.Println(string(body))
+}",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "package main
+
+import (
+  "fmt"
+  "strings"
+  "net/http"
+  "io"
+)
+
+func main() {
+
+  url := "https://api.example.test/orders?limit=5"
+  method := "POST"
+
+  payload := strings.NewReader(\`{"query":"{ viewer { id } }","variables":{"first":3}}\`)
+
+  client := &http.Client {
+  }
+  req, err := http.NewRequest(method, url, payload)
+
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  req.Header.Add("Accept", "application/json")
+  req.Header.Add("X-Token", "it's")
+
+  res, err := client.Do(req)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  defer res.Body.Close()
+
+  body, err := io.ReadAll(res.Body)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  fmt.Println(string(body))
+}",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "package main
+
+import (
+  "fmt"
+  "strings"
+  "net/http"
+  "io"
+)
+
+func main() {
+
+  url := "https://api.example.test/orders?limit=5"
+  method := "POST"
+
+  payload := strings.NewReader(\`{"id":7,"tags":["a","b"]}\`)
+
+  client := &http.Client {
+  }
+  req, err := http.NewRequest(method, url, payload)
+
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  req.Header.Add("Accept", "application/json")
+  req.Header.Add("X-Token", "it's")
+
+  res, err := client.Do(req)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  defer res.Body.Close()
+
+  body, err := io.ReadAll(res.Body)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  fmt.Println(string(body))
+}",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "package main
+
+import (
+  "fmt"
+  "strings"
+  "net/http"
+  "io"
+)
+
+func main() {
+
+  url := "https://api.example.test/orders?limit=5"
+  method := "POST"
+
+  payload := strings.NewReader("a=1&b=two%20words")
+
+  client := &http.Client {
+  }
+  req, err := http.NewRequest(method, url, payload)
+
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  req.Header.Add("Accept", "application/json")
+  req.Header.Add("X-Token", "it's")
+
+  res, err := client.Do(req)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  defer res.Body.Close()
+
+  body, err := io.ReadAll(res.Body)
+  if err != nil {
+    fmt.Println(err)
+    return
+  }
+  fmt.Println(string(body))
+}",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > http:HTTP 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "PUT /orders?limit=5 HTTP/1.1
+Host: api.example.test
+Accept: application/json
+X-Token: it's
+Content-Type: text/plain
+Content-Length: 22
+
+"<file contents here>"",
+  },
+  "form data": {
+    "ok": true,
+    "text": "POST /orders?limit=5 HTTP/1.1
+Host: api.example.test
+Accept: application/json
+X-Token: it's
+Content-Length: 666
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="name"
+Content-Type: text/plain
+
+Ada
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="plain"
+
+Bob
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="avatar"; filename="photo.png"
+Content-Type: image/png
+
+(data)
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="docs"; filename="a.pdf"
+Content-Type: application/pdf
+
+(data)
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="docs"; filename="b.pdf"
+Content-Type: application/pdf
+
+(data)
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "GET /orders?limit=5 HTTP/1.1
+Host: api.example.test
+Accept: application/json
+X-Token: it's",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "POST /orders?limit=5 HTTP/1.1
+Host: api.example.test
+Accept: application/json
+X-Token: it's
+Content-Length: 53
+
+{"query":"{ viewer { id } }","variables":{"first":3}}",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "POST /orders?limit=5 HTTP/1.1
+Host: api.example.test
+Accept: application/json
+X-Token: it's
+Content-Length: 25
+
+{"id":7,"tags":["a","b"]}",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "POST /orders?limit=5 HTTP/1.1
+Host: api.example.test
+Accept: application/json
+X-Token: it's
+Content-Length: 17
+
+a=1&b=two%20words",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > java:OkHttp 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "OkHttpClient client = new OkHttpClient().newBuilder()
+  .build();
+MediaType mediaType = MediaType.parse("text/plain");
+RequestBody body = RequestBody.create(mediaType, "<file contents here>");
+Request request = new Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .method("PUT", body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build();
+Response response = client.newCall(request).execute();",
+  },
+  "form data": {
+    "ok": true,
+    "text": "OkHttpClient client = new OkHttpClient().newBuilder()
+  .build();
+MediaType mediaType = MediaType.parse("text/plain");
+RequestBody body = new MultipartBody.Builder().setType(MultipartBody.FORM)
+  .addFormDataPart("name", null,
+     RequestBody.create(MediaType.parse("text/plain"), "Ada".getBytes()))
+  .addFormDataPart("plain","Bob")
+  .addFormDataPart("avatar","photo.png",
+    RequestBody.create(MediaType.parse("application/octet-stream"),
+    new File("photo.png")))
+  .addFormDataPart("docs","a.pdf",
+    RequestBody.create(MediaType.parse("application/octet-stream"),
+    new File("a.pdf")))
+  .addFormDataPart("docs","b.pdf",
+    RequestBody.create(MediaType.parse("application/octet-stream"),
+    new File("b.pdf")))
+  .build();
+Request request = new Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .method("POST", body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build();
+Response response = client.newCall(request).execute();",
+  },
+  "get": {
+    "ok": true,
+    "text": "OkHttpClient client = new OkHttpClient().newBuilder()
+  .build();
+MediaType mediaType = MediaType.parse("text/plain");
+RequestBody body = RequestBody.create(mediaType, "");
+Request request = new Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .method("GET", body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build();
+Response response = client.newCall(request).execute();",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "OkHttpClient client = new OkHttpClient().newBuilder()
+  .build();
+MediaType mediaType = MediaType.parse("text/plain");
+RequestBody body = RequestBody.create(mediaType, "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}");
+Request request = new Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .method("POST", body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build();
+Response response = client.newCall(request).execute();",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "OkHttpClient client = new OkHttpClient().newBuilder()
+  .build();
+MediaType mediaType = MediaType.parse("text/plain");
+RequestBody body = RequestBody.create(mediaType, "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}");
+Request request = new Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .method("POST", body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build();
+Response response = client.newCall(request).execute();",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "OkHttpClient client = new OkHttpClient().newBuilder()
+  .build();
+MediaType mediaType = MediaType.parse("text/plain");
+RequestBody body = RequestBody.create(mediaType, "a=1&b=two words");
+Request request = new Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .method("POST", body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build();
+Response response = client.newCall(request).execute();",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > java:Unirest 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "Unirest.setTimeouts(0, 0);
+HttpResponse<String> response = Unirest.put("https://api.example.test/orders?limit=5")
+  .header("Accept", "application/json")
+  .header("X-Token", "it's")
+  .body("<file contents here>")
+  .asString();
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "Unirest.setTimeouts(0, 0);
+HttpResponse<String> response = Unirest.post("https://api.example.test/orders?limit=5")
+  .header("Accept", "application/json")
+  .header("X-Token", "it's")
+  .field("name", "Ada", "text/plain")
+  .field("plain", "Bob")
+  .field("file", new File("photo.png"))
+  .field("file", new File("a.pdf"))
+  .field("file", new File("b.pdf"))
+  .asString();
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "Unirest.setTimeouts(0, 0);
+HttpResponse<String> response = Unirest.get("https://api.example.test/orders?limit=5")
+  .header("Accept", "application/json")
+  .header("X-Token", "it's")
+  .asString();
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "Unirest.setTimeouts(0, 0);
+HttpResponse<String> response = Unirest.post("https://api.example.test/orders?limit=5")
+  .header("Accept", "application/json")
+  .header("X-Token", "it's")
+  .body("{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}")
+  .asString();
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "Unirest.setTimeouts(0, 0);
+HttpResponse<String> response = Unirest.post("https://api.example.test/orders?limit=5")
+  .header("Accept", "application/json")
+  .header("X-Token", "it's")
+  .body("{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}")
+  .asString();
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "Unirest.setTimeouts(0, 0);
+HttpResponse<String> response = Unirest.post("https://api.example.test/orders?limit=5")
+  .header("Accept", "application/json")
+  .header("X-Token", "it's")
+  .field("a", "1")
+  .field("b", "two words")
+  .asString();
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > javascript:Fetch 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "const myHeaders = new Headers();
+myHeaders.append("Accept", "application/json");
+myHeaders.append("X-Token", "it's");
+
+const file = "<file contents here>";
+
+const requestOptions = {
+  method: "PUT",
+  headers: myHeaders,
+  body: file,
+  redirect: "follow"
+};
+
+fetch("https://api.example.test/orders?limit=5", requestOptions)
+  .then((response) => response.text())
+  .then((result) => console.log(result))
+  .catch((error) => console.error(error));",
+  },
+  "form data": {
+    "ok": true,
+    "text": "const myHeaders = new Headers();
+myHeaders.append("Accept", "application/json");
+myHeaders.append("X-Token", "it's");
+
+const formdata = new FormData();
+formdata.append("name", "Ada");
+formdata.append("plain", "Bob");
+formdata.append("avatar", fileInput.files[0], "photo.png");
+formdata.append("docs", fileInput.files[0], "a.pdf");
+formdata.append("docs", fileInput.files[0], "b.pdf");
+
+const requestOptions = {
+  method: "POST",
+  headers: myHeaders,
+  body: formdata,
+  redirect: "follow"
+};
+
+fetch("https://api.example.test/orders?limit=5", requestOptions)
+  .then((response) => response.text())
+  .then((result) => console.log(result))
+  .catch((error) => console.error(error));",
+  },
+  "get": {
+    "ok": true,
+    "text": "const myHeaders = new Headers();
+myHeaders.append("Accept", "application/json");
+myHeaders.append("X-Token", "it's");
+
+const requestOptions = {
+  method: "GET",
+  headers: myHeaders,
+  redirect: "follow"
+};
+
+fetch("https://api.example.test/orders?limit=5", requestOptions)
+  .then((response) => response.text())
+  .then((result) => console.log(result))
+  .catch((error) => console.error(error));",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "const myHeaders = new Headers();
+myHeaders.append("Accept", "application/json");
+myHeaders.append("X-Token", "it's");
+
+const raw = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}";
+
+const requestOptions = {
+  method: "POST",
+  headers: myHeaders,
+  body: raw,
+  redirect: "follow"
+};
+
+fetch("https://api.example.test/orders?limit=5", requestOptions)
+  .then((response) => response.text())
+  .then((result) => console.log(result))
+  .catch((error) => console.error(error));",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "const myHeaders = new Headers();
+myHeaders.append("Accept", "application/json");
+myHeaders.append("X-Token", "it's");
+
+const raw = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}";
+
+const requestOptions = {
+  method: "POST",
+  headers: myHeaders,
+  body: raw,
+  redirect: "follow"
+};
+
+fetch("https://api.example.test/orders?limit=5", requestOptions)
+  .then((response) => response.text())
+  .then((result) => console.log(result))
+  .catch((error) => console.error(error));",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "const myHeaders = new Headers();
+myHeaders.append("Accept", "application/json");
+myHeaders.append("X-Token", "it's");
+
+const urlencoded = new URLSearchParams();
+urlencoded.append("a", "1");
+urlencoded.append("b", "two words");
+
+const requestOptions = {
+  method: "POST",
+  headers: myHeaders,
+  body: urlencoded,
+  redirect: "follow"
+};
+
+fetch("https://api.example.test/orders?limit=5", requestOptions)
+  .then((response) => response.text())
+  .then((result) => console.log(result))
+  .catch((error) => console.error(error));",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > javascript:XHR 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "var data = "<file contents here>";
+
+var xhr = new XMLHttpRequest();
+xhr.withCredentials = true;
+
+xhr.addEventListener("readystatechange", function() {
+  if(this.readyState === 4) {
+    console.log(this.responseText);
+  }
+});
+
+xhr.open("PUT", "https://api.example.test/orders?limit=5");
+xhr.setRequestHeader("Accept", "application/json");
+xhr.setRequestHeader("X-Token", "it's");
+
+xhr.send(data);",
+  },
+  "form data": {
+    "ok": true,
+    "text": "// WARNING: For POST requests, body is set to null by browsers.
+var data = new FormData();
+data.append("name", "Ada");
+data.append("plain", "Bob");
+data.append("avatar", fileInput.files[0], "photo.png");
+ data.append("docs", fileInput.files[0], "a.pdf");
+ data.append("docs", fileInput.files[0], "b.pdf");
+ 
+var xhr = new XMLHttpRequest();
+xhr.withCredentials = true;
+
+xhr.addEventListener("readystatechange", function() {
+  if(this.readyState === 4) {
+    console.log(this.responseText);
+  }
+});
+
+xhr.open("POST", "https://api.example.test/orders?limit=5");
+xhr.setRequestHeader("Accept", "application/json");
+xhr.setRequestHeader("X-Token", "it's");
+
+xhr.send(data);",
+  },
+  "get": {
+    "ok": true,
+    "text": "// WARNING: For GET requests, body is set to null by browsers.
+
+var xhr = new XMLHttpRequest();
+xhr.withCredentials = true;
+
+xhr.addEventListener("readystatechange", function() {
+  if(this.readyState === 4) {
+    console.log(this.responseText);
+  }
+});
+
+xhr.open("GET", "https://api.example.test/orders?limit=5");
+xhr.setRequestHeader("Accept", "application/json");
+xhr.setRequestHeader("X-Token", "it's");
+
+xhr.send();",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "// WARNING: For POST requests, body is set to null by browsers.
+var data = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}";
+
+var xhr = new XMLHttpRequest();
+xhr.withCredentials = true;
+
+xhr.addEventListener("readystatechange", function() {
+  if(this.readyState === 4) {
+    console.log(this.responseText);
+  }
+});
+
+xhr.open("POST", "https://api.example.test/orders?limit=5");
+xhr.setRequestHeader("Accept", "application/json");
+xhr.setRequestHeader("X-Token", "it's");
+
+xhr.send(data);",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "// WARNING: For POST requests, body is set to null by browsers.
+var data = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}";
+
+var xhr = new XMLHttpRequest();
+xhr.withCredentials = true;
+
+xhr.addEventListener("readystatechange", function() {
+  if(this.readyState === 4) {
+    console.log(this.responseText);
+  }
+});
+
+xhr.open("POST", "https://api.example.test/orders?limit=5");
+xhr.setRequestHeader("Accept", "application/json");
+xhr.setRequestHeader("X-Token", "it's");
+
+xhr.send(data);",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "// WARNING: For POST requests, body is set to null by browsers.
+var data = "a=1&b=two%20words";
+
+var xhr = new XMLHttpRequest();
+xhr.withCredentials = true;
+
+xhr.addEventListener("readystatechange", function() {
+  if(this.readyState === 4) {
+    console.log(this.responseText);
+  }
+});
+
+xhr.open("POST", "https://api.example.test/orders?limit=5");
+xhr.setRequestHeader("Accept", "application/json");
+xhr.setRequestHeader("X-Token", "it's");
+
+xhr.send(data);",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > javascript:jQuery 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "var settings = {
+  "url": "https://api.example.test/orders?limit=5",
+  "method": "PUT",
+  "timeout": 0,
+  "headers": {
+    "Accept": "application/json",
+    "X-Token": "it's",
+    "Content-Type": "text/plain"
+  },
+   "data": "<file contents here>"
+};
+
+$.ajax(settings).done(function (response) {
+  console.log(response);
+});",
+  },
+  "form data": {
+    "ok": true,
+    "text": "var form = new FormData();
+form.append("name", "Ada");
+form.append("plain", "Bob");
+form.append("avatar", fileInput.files[0], "photo.png");
+form.append("docs", fileInput.files[0], "a.pdf");
+form.append("docs", fileInput.files[0], "b.pdf");
+
+var settings = {
+  "url": "https://api.example.test/orders?limit=5",
+  "method": "POST",
+  "timeout": 0,
+  "headers": {
+    "Accept": "application/json",
+    "X-Token": "it's"
+  },
+  "processData": false,
+  "mimeType": "multipart/form-data",
+  "contentType": false,
+  "data": form
+};
+
+$.ajax(settings).done(function (response) {
+  console.log(response);
+});",
+  },
+  "get": {
+    "ok": true,
+    "text": "var settings = {
+  "url": "https://api.example.test/orders?limit=5",
+  "method": "GET",
+  "timeout": 0,
+  "headers": {
+    "Accept": "application/json",
+    "X-Token": "it's"
+  },
+};
+
+$.ajax(settings).done(function (response) {
+  console.log(response);
+});",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "var settings = {
+  "url": "https://api.example.test/orders?limit=5",
+  "method": "POST",
+  "timeout": 0,
+  "headers": {
+    "Accept": "application/json",
+    "X-Token": "it's"
+  },
+  "data": "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}",
+};
+
+$.ajax(settings).done(function (response) {
+  console.log(response);
+});",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "var settings = {
+  "url": "https://api.example.test/orders?limit=5",
+  "method": "POST",
+  "timeout": 0,
+  "headers": {
+    "Accept": "application/json",
+    "X-Token": "it's"
+  },
+  "data": "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}",
+};
+
+$.ajax(settings).done(function (response) {
+  console.log(response);
+});",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "var settings = {
+  "url": "https://api.example.test/orders?limit=5",
+  "method": "POST",
+  "timeout": 0,
+  "headers": {
+    "Accept": "application/json",
+    "X-Token": "it's"
+  },
+  "data": {
+    "a": "1",
+    "b": "two words"
+  }
+};
+
+$.ajax(settings).done(function (response) {
+  console.log(response);
+});",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > kotlin:Okhttp 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "val client = OkHttpClient()
+val mediaType = "text/plain".toMediaType()
+val body = File("data/report.bin").asRequestBody("application/octet-stream".toMediaType())
+val request = Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .put(body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build()
+val response = client.newCall(request).execute()",
+  },
+  "form data": {
+    "ok": true,
+    "text": "val client = OkHttpClient()
+val mediaType = "text/plain".toMediaType()
+val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+  .addFormDataPart("name", null,
+     "Ada".toRequestBody("text/plain".toMediaType()))
+  .addFormDataPart("plain","Bob")
+  .addFormDataPart("avatar","photo.png",
+    File("photo.png").asRequestBody("application/octet-stream".toMediaType()))
+  .addFormDataPart("docs","a.pdf",
+    File("a.pdf").asRequestBody("application/octet-stream".toMediaType()))
+  .addFormDataPart("docs","b.pdf",
+    File("b.pdf").asRequestBody("application/octet-stream".toMediaType()))
+  .build()
+val request = Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .post(body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build()
+val response = client.newCall(request).execute()",
+  },
+  "get": {
+    "ok": true,
+    "text": "val client = OkHttpClient()
+val request = Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build()
+val response = client.newCall(request).execute()",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "val client = OkHttpClient()
+val mediaType = "text/plain".toMediaType()
+val body = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}".toRequestBody(mediaType)
+val request = Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .post(body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build()
+val response = client.newCall(request).execute()",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "val client = OkHttpClient()
+val mediaType = "text/plain".toMediaType()
+val body = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}".toRequestBody(mediaType)
+val request = Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .post(body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build()
+val response = client.newCall(request).execute()",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "val client = OkHttpClient()
+val mediaType = "text/plain".toMediaType()
+val body = "a=1&b=two words".toRequestBody(mediaType)
+val request = Request.Builder()
+  .url("https://api.example.test/orders?limit=5")
+  .post(body)
+  .addHeader("Accept", "application/json")
+  .addHeader("X-Token", "it's")
+  .build()
+val response = client.newCall(request).execute()",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > nodejs:Axios 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "const axios = require('axios');
+let data = '<file contents here>';
+
+let config = {
+  method: 'put',
+  maxBodyLength: Infinity,
+  url: 'https://api.example.test/orders?limit=5',
+  headers: { 
+    'Accept': 'application/json', 
+    'X-Token': 'it\\'s', 
+    'Content-Type': 'text/plain'
+  },
+  data : data
+};
+
+axios.request(config)
+.then((response) => {
+  console.log(JSON.stringify(response.data));
+})
+.catch((error) => {
+  console.log(error);
+});
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "const axios = require('axios');
+const FormData = require('form-data');
+const fs = require('fs');
+let data = new FormData();
+data.append('name', 'Ada', {contentType: 'text/plain'});
+data.append('plain', 'Bob');
+data.append('avatar', fs.createReadStream('photo.png'));
+data.append('docs', fs.createReadStream('a.pdf'));
+data.append('docs', fs.createReadStream('b.pdf'));
+
+let config = {
+  method: 'post',
+  maxBodyLength: Infinity,
+  url: 'https://api.example.test/orders?limit=5',
+  headers: { 
+    'Accept': 'application/json', 
+    'X-Token': 'it\\'s', 
+    ...data.getHeaders()
+  },
+  data : data
+};
+
+axios.request(config)
+.then((response) => {
+  console.log(JSON.stringify(response.data));
+})
+.catch((error) => {
+  console.log(error);
+});
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "const axios = require('axios');
+
+let config = {
+  method: 'get',
+  maxBodyLength: Infinity,
+  url: 'https://api.example.test/orders?limit=5',
+  headers: { 
+    'Accept': 'application/json', 
+    'X-Token': 'it\\'s'
+  }
+};
+
+axios.request(config)
+.then((response) => {
+  console.log(JSON.stringify(response.data));
+})
+.catch((error) => {
+  console.log(error);
+});
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "const axios = require('axios');
+let data = '{"query":"{ viewer { id } }","variables":{"first":3}}';
+
+let config = {
+  method: 'post',
+  maxBodyLength: Infinity,
+  url: 'https://api.example.test/orders?limit=5',
+  headers: { 
+    'Accept': 'application/json', 
+    'X-Token': 'it\\'s'
+  },
+  data : data
+};
+
+axios.request(config)
+.then((response) => {
+  console.log(JSON.stringify(response.data));
+})
+.catch((error) => {
+  console.log(error);
+});
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "const axios = require('axios');
+let data = '{"id":7,"tags":["a","b"]}';
+
+let config = {
+  method: 'post',
+  maxBodyLength: Infinity,
+  url: 'https://api.example.test/orders?limit=5',
+  headers: { 
+    'Accept': 'application/json', 
+    'X-Token': 'it\\'s'
+  },
+  data : data
+};
+
+axios.request(config)
+.then((response) => {
+  console.log(JSON.stringify(response.data));
+})
+.catch((error) => {
+  console.log(error);
+});
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "const axios = require('axios');
+const qs = require('qs');
+let data = qs.stringify({
+  'a': '1',
+  'b': 'two words' 
+});
+
+let config = {
+  method: 'post',
+  maxBodyLength: Infinity,
+  url: 'https://api.example.test/orders?limit=5',
+  headers: { 
+    'Accept': 'application/json', 
+    'X-Token': 'it\\'s'
+  },
+  data : data
+};
+
+axios.request(config)
+.then((response) => {
+  console.log(JSON.stringify(response.data));
+})
+.catch((error) => {
+  console.log(error);
+});
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > nodejs:Native 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "var https = require('follow-redirects').https;
+var fs = require('fs');
+
+var options = {
+  'method': 'PUT',
+  'hostname': 'api.example.test',
+  'path': '/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s',
+    'Content-Type': 'text/plain'
+  },
+  'maxRedirects': 20
+};
+
+var req = https.request(options, function (res) {
+  var chunks = [];
+
+  res.on("data", function (chunk) {
+    chunks.push(chunk);
+  });
+
+  res.on("end", function (chunk) {
+    var body = Buffer.concat(chunks);
+    console.log(body.toString());
+  });
+
+  res.on("error", function (error) {
+    console.error(error);
+  });
+});
+
+var postData = "<file contents here>";
+
+req.write(postData);
+
+req.end();",
+  },
+  "form data": {
+    "ok": true,
+    "text": "var https = require('follow-redirects').https;
+var fs = require('fs');
+
+var options = {
+  'method': 'POST',
+  'hostname': 'api.example.test',
+  'path': '/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  },
+  'maxRedirects': 20
+};
+
+var req = https.request(options, function (res) {
+  var chunks = [];
+
+  res.on("data", function (chunk) {
+    chunks.push(chunk);
+  });
+
+  res.on("end", function (chunk) {
+    var body = Buffer.concat(chunks);
+    console.log(body.toString());
+  });
+
+  res.on("error", function (error) {
+    console.error(error);
+  });
+});
+
+var postData = "------WebKitFormBoundary7MA4YWxkTrZu0gW\\r\\nContent-Disposition: form-data; name=\\"name\\"\\r\\nContent-Type: text/plain\\r\\n\\r\\nAda\\r\\n------WebKitFormBoundary7MA4YWxkTrZu0gW\\r\\nContent-Disposition: form-data; name=\\"plain\\"\\r\\n\\r\\nBob\\r\\n------WebKitFormBoundary7MA4YWxkTrZu0gW\\r\\nContent-Disposition: form-data; name=\\"avatar\\"; filename=\\"photo.png\\"\\r\\nContent-Type: \\"{Insert_File_Content_Type}\\"\\r\\n\\r\\n" + fs.readFileSync('photo.png') + "\\r\\n------WebKitFormBoundary7MA4YWxkTrZu0gW\\r\\nContent-Disposition: form-data; name=\\"docs\\"; filename=\\"a.pdf\\"\\r\\nContent-Type: \\"{Insert_File_Content_Type}\\"\\r\\n\\r\\n" + fs.readFileSync('a.pdf') + "\\r\\n------WebKitFormBoundary7MA4YWxkTrZu0gW\\r\\nContent-Disposition: form-data; name=\\"docs\\"; filename=\\"b.pdf\\"\\r\\nContent-Type: \\"{Insert_File_Content_Type}\\"\\r\\n\\r\\n" + fs.readFileSync('b.pdf') + "\\r\\n------WebKitFormBoundary7MA4YWxkTrZu0gW--";
+
+req.setHeader('content-type', 'multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW');
+
+req.write(postData);
+
+req.end();",
+  },
+  "get": {
+    "ok": true,
+    "text": "var https = require('follow-redirects').https;
+var fs = require('fs');
+
+var options = {
+  'method': 'GET',
+  'hostname': 'api.example.test',
+  'path': '/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  },
+  'maxRedirects': 20
+};
+
+var req = https.request(options, function (res) {
+  var chunks = [];
+
+  res.on("data", function (chunk) {
+    chunks.push(chunk);
+  });
+
+  res.on("end", function (chunk) {
+    var body = Buffer.concat(chunks);
+    console.log(body.toString());
+  });
+
+  res.on("error", function (error) {
+    console.error(error);
+  });
+});
+
+req.end();",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "var https = require('follow-redirects').https;
+var fs = require('fs');
+
+var options = {
+  'method': 'POST',
+  'hostname': 'api.example.test',
+  'path': '/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  },
+  'maxRedirects': 20
+};
+
+var req = https.request(options, function (res) {
+  var chunks = [];
+
+  res.on("data", function (chunk) {
+    chunks.push(chunk);
+  });
+
+  res.on("end", function (chunk) {
+    var body = Buffer.concat(chunks);
+    console.log(body.toString());
+  });
+
+  res.on("error", function (error) {
+    console.error(error);
+  });
+});
+
+var postData =  "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}";
+
+req.write(postData);
+
+req.end();",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "var https = require('follow-redirects').https;
+var fs = require('fs');
+
+var options = {
+  'method': 'POST',
+  'hostname': 'api.example.test',
+  'path': '/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  },
+  'maxRedirects': 20
+};
+
+var req = https.request(options, function (res) {
+  var chunks = [];
+
+  res.on("data", function (chunk) {
+    chunks.push(chunk);
+  });
+
+  res.on("end", function (chunk) {
+    var body = Buffer.concat(chunks);
+    console.log(body.toString());
+  });
+
+  res.on("error", function (error) {
+    console.error(error);
+  });
+});
+
+var postData =  "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}";
+
+req.write(postData);
+
+req.end();",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "var https = require('follow-redirects').https;
+var fs = require('fs');
+
+var qs = require('querystring');
+
+var options = {
+  'method': 'POST',
+  'hostname': 'api.example.test',
+  'path': '/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  },
+  'maxRedirects': 20
+};
+
+var req = https.request(options, function (res) {
+  var chunks = [];
+
+  res.on("data", function (chunk) {
+    chunks.push(chunk);
+  });
+
+  res.on("end", function (chunk) {
+    var body = Buffer.concat(chunks);
+    console.log(body.toString());
+  });
+
+  res.on("error", function (error) {
+    console.error(error);
+  });
+});
+
+var postData = qs.stringify({
+  'a': '1',
+  'b': 'two words'
+});
+
+req.write(postData);
+
+req.end();",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > nodejs:Request 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "var request = require('request');
+var options = {
+  'method': 'PUT',
+  'url': 'https://api.example.test/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s',
+    'Content-Type': 'text/plain'
+  },
+  body: "<file contents here>"
+
+};
+request(options, function (error, response) {
+  if (error) throw new Error(error);
+  console.log(response.body);
+});
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "var request = require('request');
+var fs = require('fs');
+var options = {
+  'method': 'POST',
+  'url': 'https://api.example.test/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  },
+  formData: {
+    'name': 'Ada',
+    'plain': 'Bob',
+    'avatar': {
+      'value': fs.createReadStream('photo.png'),
+      'options': {
+        'filename': 'photo.png',
+        'contentType': null
+      }
+    },
+    'docs': [
+      fs.createReadStream('a.pdf'),
+      fs.createReadStream('b.pdf')
+    ]
+  }
+};
+request(options, function (error, response) {
+  if (error) throw new Error(error);
+  console.log(response.body);
+});
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "var request = require('request');
+var options = {
+  'method': 'GET',
+  'url': 'https://api.example.test/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  }
+};
+request(options, function (error, response) {
+  if (error) throw new Error(error);
+  console.log(response.body);
+});
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "var request = require('request');
+var options = {
+  'method': 'POST',
+  'url': 'https://api.example.test/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  },
+  body: '{"query":"{ viewer { id } }","variables":{"first":3}}'
+
+};
+request(options, function (error, response) {
+  if (error) throw new Error(error);
+  console.log(response.body);
+});
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "var request = require('request');
+var options = {
+  'method': 'POST',
+  'url': 'https://api.example.test/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  },
+  body: '{"id":7,"tags":["a","b"]}'
+
+};
+request(options, function (error, response) {
+  if (error) throw new Error(error);
+  console.log(response.body);
+});
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "var request = require('request');
+var options = {
+  'method': 'POST',
+  'url': 'https://api.example.test/orders?limit=5',
+  'headers': {
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  },
+  form: {
+    'a': '1',
+    'b': 'two words'
+  }
+};
+request(options, function (error, response) {
+  if (error) throw new Error(error);
+  console.log(response.body);
+});
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > nodejs:Unirest 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "var unirest = require('unirest');
+var req = unirest('PUT', 'https://api.example.test/orders?limit=5')
+  .headers({
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s',
+    'Content-Type': 'text/plain'
+  })
+.send("<file contents here>")
+  .end(function (res) { 
+    if (res.error) throw new Error(res.error); 
+    console.log(res.raw_body);
+  });
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "var unirest = require('unirest');
+var req = unirest('POST', 'https://api.example.test/orders?limit=5')
+  .headers({
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  })
+  .field('name', 'Ada')
+  .field('plain', 'Bob')
+  .attach('file', 'photo.png')
+  .attach('file', 'a.pdf')
+  .attach('file', 'b.pdf')
+  .end(function (res) { 
+    if (res.error) throw new Error(res.error); 
+    console.log(res.raw_body);
+  });
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "var unirest = require('unirest');
+var req = unirest('GET', 'https://api.example.test/orders?limit=5')
+  .headers({
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  })
+  .end(function (res) { 
+    if (res.error) throw new Error(res.error); 
+    console.log(res.raw_body);
+  });
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "var unirest = require('unirest');
+var req = unirest('POST', 'https://api.example.test/orders?limit=5')
+  .headers({
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  })
+  .send("{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}")
+  .end(function (res) { 
+    if (res.error) throw new Error(res.error); 
+    console.log(res.raw_body);
+  });
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "var unirest = require('unirest');
+var req = unirest('POST', 'https://api.example.test/orders?limit=5')
+  .headers({
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  })
+  .send("{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}")
+  .end(function (res) { 
+    if (res.error) throw new Error(res.error); 
+    console.log(res.raw_body);
+  });
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "var unirest = require('unirest');
+var req = unirest('POST', 'https://api.example.test/orders?limit=5')
+  .headers({
+    'Accept': 'application/json',
+    'X-Token': 'it\\'s'
+  })
+  .send('a=1')
+  .send('b=two words')
+  .end(function (res) { 
+    if (res.error) throw new Error(res.error); 
+    console.log(res.raw_body);
+  });
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > objective-c:NSURLSession 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "#import <Foundation/Foundation.h>
+
+dispatch_semaphore_t sema = dispatch_semaphore_create(0);
+
+NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://api.example.test/orders?limit=5"]
+  cachePolicy:NSURLRequestUseProtocolCachePolicy
+  timeoutInterval:0.0];
+NSDictionary *headers = @{
+  @"Accept": @"application/json",
+  @"X-Token": @"it's",
+  @"Content-Type": @"text/plain"
+};
+
+[request setAllHTTPHeaderFields:headers];
+
+[request setHTTPMethod:@"PUT"];
+
+NSURLSession *session = [NSURLSession sharedSession];
+NSURLSessionDataTask *dataTask = [session dataTaskWithRequest:request
+completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+  if (error) {
+    NSLog(@"%@", error);
+    dispatch_semaphore_signal(sema);
+  } else {
+    NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *) response;
+    NSError *parseError = nil;
+    NSDictionary *responseDictionary = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
+    NSLog(@"%@",responseDictionary);
+    dispatch_semaphore_signal(sema);
+  }
+}];
+[dataTask resume];
+dispatch_semaphore_wait(sema, DISPATCH_TIME_FOREVER);",
+  },
+  "form data": {
+    "ok": true,
+    "text": "#import <Foundation/Foundation.h>
+
+dispatch_semaphore_t sema = dispatch_semaphore_create(0);
+
+NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://api.example.test/orders?limit=5"]
+  cachePolicy:NSURLRequestUseProtocolCachePolicy
+  timeoutInterval:0.0];
+NSDictionary *headers = @{
+  @"Accept": @"application/json",
+  @"X-Token": @"it's"
+};
+
+[request setAllHTTPHeaderFields:headers];
+NSArray *parameters = @[
+  @{ @"name": @"name", @"value": @"Ada" }, 
+  @{ @"name": @"plain", @"value": @"Bob" }, 
+  @{ @"name": @"avatar", @"fileName": @"photo.png" }, 
+  @{ @"name": @"docs", @"fileName": @"a.pdf" }, 
+  @{ @"name": @"docs", @"fileName": @"b.pdf" } 
+];
+
+NSString *boundary = @"----WebKitFormBoundary7MA4YWxkTrZu0gW";
+NSError *error;
+NSMutableString *body = [NSMutableString string];
+
+for (NSDictionary *param in parameters) {
+  [body appendFormat:@"--%@\\r\\n", boundary];
+  if (param[@"fileName"]) {
+    [body appendFormat:@"Content-Disposition:form-data; name=\\"%@\\"; filename=\\"%@\\"\\r\\n", param[@"name"], param[@"fileName"]];
+    [body appendFormat:@"Content-Type: %@\\r\\n\\r\\n", param[@"contentType"]];
+    [body appendFormat:@"%@", [NSString stringWithContentsOfFile:param[@"fileName"] encoding:NSUTF8StringEncoding error:&error]];
+    if (error) {
+      NSLog(@"%@", error);
+    }
+  } else {
+    [body appendFormat:@"Content-Disposition:form-data; name=\\"%@\\"\\r\\n\\r\\n", param[@"name"]];
+    [body appendFormat:@"%@", param[@"value"]];
+  }
+}
+[body appendFormat:@"\\r\\n--%@--\\r\\n", boundary];
+NSData *postData = [body dataUsingEncoding:NSUTF8StringEncoding];
+[request setHTTPBody:postData];
+
+[request setHTTPMethod:@"POST"];
+
+NSURLSession *session = [NSURLSession sharedSession];
+NSURLSessionDataTask *dataTask = [session dataTaskWithRequest:request
+completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+  if (error) {
+    NSLog(@"%@", error);
+    dispatch_semaphore_signal(sema);
+  } else {
+    NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *) response;
+    NSError *parseError = nil;
+    NSDictionary *responseDictionary = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
+    NSLog(@"%@",responseDictionary);
+    dispatch_semaphore_signal(sema);
+  }
+}];
+[dataTask resume];
+dispatch_semaphore_wait(sema, DISPATCH_TIME_FOREVER);",
+  },
+  "get": {
+    "ok": true,
+    "text": "#import <Foundation/Foundation.h>
+
+dispatch_semaphore_t sema = dispatch_semaphore_create(0);
+
+NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://api.example.test/orders?limit=5"]
+  cachePolicy:NSURLRequestUseProtocolCachePolicy
+  timeoutInterval:0.0];
+NSDictionary *headers = @{
+  @"Accept": @"application/json",
+  @"X-Token": @"it's"
+};
+
+[request setAllHTTPHeaderFields:headers];
+
+[request setHTTPMethod:@"GET"];
+
+NSURLSession *session = [NSURLSession sharedSession];
+NSURLSessionDataTask *dataTask = [session dataTaskWithRequest:request
+completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+  if (error) {
+    NSLog(@"%@", error);
+    dispatch_semaphore_signal(sema);
+  } else {
+    NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *) response;
+    NSError *parseError = nil;
+    NSDictionary *responseDictionary = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
+    NSLog(@"%@",responseDictionary);
+    dispatch_semaphore_signal(sema);
+  }
+}];
+[dataTask resume];
+dispatch_semaphore_wait(sema, DISPATCH_TIME_FOREVER);",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "#import <Foundation/Foundation.h>
+
+dispatch_semaphore_t sema = dispatch_semaphore_create(0);
+
+NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://api.example.test/orders?limit=5"]
+  cachePolicy:NSURLRequestUseProtocolCachePolicy
+  timeoutInterval:0.0];
+NSDictionary *headers = @{
+  @"Accept": @"application/json",
+  @"X-Token": @"it's"
+};
+
+[request setAllHTTPHeaderFields:headers];
+NSData *postData = [[NSData alloc] initWithData:[@"{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}" dataUsingEncoding:NSUTF8StringEncoding]];
+[request setHTTPBody:postData];
+
+[request setHTTPMethod:@"POST"];
+
+NSURLSession *session = [NSURLSession sharedSession];
+NSURLSessionDataTask *dataTask = [session dataTaskWithRequest:request
+completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+  if (error) {
+    NSLog(@"%@", error);
+    dispatch_semaphore_signal(sema);
+  } else {
+    NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *) response;
+    NSError *parseError = nil;
+    NSDictionary *responseDictionary = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
+    NSLog(@"%@",responseDictionary);
+    dispatch_semaphore_signal(sema);
+  }
+}];
+[dataTask resume];
+dispatch_semaphore_wait(sema, DISPATCH_TIME_FOREVER);",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "#import <Foundation/Foundation.h>
+
+dispatch_semaphore_t sema = dispatch_semaphore_create(0);
+
+NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://api.example.test/orders?limit=5"]
+  cachePolicy:NSURLRequestUseProtocolCachePolicy
+  timeoutInterval:0.0];
+NSDictionary *headers = @{
+  @"Accept": @"application/json",
+  @"X-Token": @"it's"
+};
+
+[request setAllHTTPHeaderFields:headers];
+NSData *postData = [[NSData alloc] initWithData:[@"{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}" dataUsingEncoding:NSUTF8StringEncoding]];
+[request setHTTPBody:postData];
+
+[request setHTTPMethod:@"POST"];
+
+NSURLSession *session = [NSURLSession sharedSession];
+NSURLSessionDataTask *dataTask = [session dataTaskWithRequest:request
+completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+  if (error) {
+    NSLog(@"%@", error);
+    dispatch_semaphore_signal(sema);
+  } else {
+    NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *) response;
+    NSError *parseError = nil;
+    NSDictionary *responseDictionary = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
+    NSLog(@"%@",responseDictionary);
+    dispatch_semaphore_signal(sema);
+  }
+}];
+[dataTask resume];
+dispatch_semaphore_wait(sema, DISPATCH_TIME_FOREVER);",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "#import <Foundation/Foundation.h>
+
+dispatch_semaphore_t sema = dispatch_semaphore_create(0);
+
+NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://api.example.test/orders?limit=5"]
+  cachePolicy:NSURLRequestUseProtocolCachePolicy
+  timeoutInterval:0.0];
+NSDictionary *headers = @{
+  @"Accept": @"application/json",
+  @"X-Token": @"it's"
+};
+
+[request setAllHTTPHeaderFields:headers];
+NSMutableData *postData = [[NSMutableData alloc] initWithData:[@"a=1" dataUsingEncoding:NSUTF8StringEncoding]];
+[postData appendData:[@"&b=two words" dataUsingEncoding:NSUTF8StringEncoding]];
+[request setHTTPBody:postData];
+
+[request setHTTPMethod:@"POST"];
+
+NSURLSession *session = [NSURLSession sharedSession];
+NSURLSessionDataTask *dataTask = [session dataTaskWithRequest:request
+completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+  if (error) {
+    NSLog(@"%@", error);
+    dispatch_semaphore_signal(sema);
+  } else {
+    NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *) response;
+    NSError *parseError = nil;
+    NSDictionary *responseDictionary = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
+    NSLog(@"%@",responseDictionary);
+    dispatch_semaphore_signal(sema);
+  }
+}];
+[dataTask resume];
+dispatch_semaphore_wait(sema, DISPATCH_TIME_FOREVER);",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > ocaml:Cohttp 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "open Lwt
+open Cohttp
+open Cohttp_lwt_unix
+
+let postData = ref "<file contents here>";;
+
+let reqBody = 
+  let uri = Uri.of_string "https://api.example.test/orders?limit=5" in
+  let headers = Header.init ()
+    |> fun h -> Header.add h "Accept" "application/json"
+    |> fun h -> Header.add h "X-Token" "it's"
+    |> fun h -> Header.add h "Content-Type" "text/plain"
+  in
+  let body = Cohttp_lwt.Body.of_string !postData in
+
+  Client.call ~headers ~body \`PUT uri >>= fun (_resp, body) ->
+  body |> Cohttp_lwt.Body.to_string >|= fun body -> body
+
+let () =
+  let respBody = Lwt_main.run reqBody in
+  print_endline (respBody)",
+  },
+  "form data": {
+    "ok": true,
+    "text": "open Lwt
+open Cohttp
+open Cohttp_lwt_unix
+
+let parameters = [|
+  [| ("name", "name"); ("value", "Ada"); ("contentType", "text/plain") |];
+  [| ("name", "plain"); ("value", "Bob") |];
+  [| ("name", "avatar"); ("fileName", "photo.png") |];
+  [| ("name", "docs"); ("fileName", "a.pdf") |];
+  [| ("name", "docs"); ("fileName", "b.pdf") |]
+|];;
+let boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW";;
+let postData = ref "";;
+
+for x = 0 to Array.length parameters - 1 do
+  let (_, paramName) = parameters.(x).(0) in
+  let (paramType, _) = parameters.(x).(1) in
+  let accum = "--" ^ boundary ^ "\\r\\n" ^ "Content-Disposition: form-data; name=\\"" ^ paramName ^ "\\"" in
+  if paramType = "value" then (
+    let (_, paramValue) = parameters.(x).(1) in
+    postData := if Array.length parameters.(x) == 3 then (
+      let (_, contentType) = parameters.(x).(2) in
+      !postData ^ accum ^ "\\r\\n" ^ "Content-Type: " ^ contentType ^ "\\r\\n\\r\\n" ^ paramValue ^ "\\r\\n"
+    ) else (
+      !postData ^ accum ^ "\\r\\n\\r\\n" ^ paramValue ^ "\\r\\n"
+    );
+  )
+  else if paramType = "fileName" then (
+    let (_, filepath) = parameters.(x).(1) in
+    postData := !postData ^ accum ^ "; filename=\\""^ filepath ^"\\"\\r\\n";
+    let ch = open_in filepath in
+      let fileContent = really_input_string ch (in_channel_length ch) in
+      close_in ch;
+    postData := !postData ^ "Content-Type: {content-type header}\\r\\n\\r\\n"^ fileContent ^"\\r\\n";
+  )
+done;;
+postData := !postData ^ "--" ^ boundary ^ "--"
+
+let reqBody = 
+  let uri = Uri.of_string "https://api.example.test/orders?limit=5" in
+  let headers = Header.init ()
+    |> fun h -> Header.add h "Accept" "application/json"
+    |> fun h -> Header.add h "X-Token" "it's"
+    |> fun h -> Header.add h "content-type" "multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW"
+  in
+  let body = Cohttp_lwt.Body.of_string !postData in
+
+  Client.call ~headers ~body \`POST uri >>= fun (_resp, body) ->
+  body |> Cohttp_lwt.Body.to_string >|= fun body -> body
+
+let () =
+  let respBody = Lwt_main.run reqBody in
+  print_endline (respBody)",
+  },
+  "get": {
+    "ok": true,
+    "text": "open Lwt
+open Cohttp
+open Cohttp_lwt_unix
+
+let reqBody = 
+  let uri = Uri.of_string "https://api.example.test/orders?limit=5" in
+  let headers = Header.init ()
+    |> fun h -> Header.add h "Accept" "application/json"
+    |> fun h -> Header.add h "X-Token" "it's"
+  in
+  Client.call ~headers \`GET uri >>= fun (_resp, body) ->
+  body |> Cohttp_lwt.Body.to_string >|= fun body -> body
+
+let () =
+  let respBody = Lwt_main.run reqBody in
+  print_endline (respBody)",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "open Lwt
+open Cohttp
+open Cohttp_lwt_unix
+
+let postData = ref "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}";;
+
+let reqBody = 
+  let uri = Uri.of_string "https://api.example.test/orders?limit=5" in
+  let headers = Header.init ()
+    |> fun h -> Header.add h "Accept" "application/json"
+    |> fun h -> Header.add h "X-Token" "it's"
+  in
+  let body = Cohttp_lwt.Body.of_string !postData in
+
+  Client.call ~headers ~body \`POST uri >>= fun (_resp, body) ->
+  body |> Cohttp_lwt.Body.to_string >|= fun body -> body
+
+let () =
+  let respBody = Lwt_main.run reqBody in
+  print_endline (respBody)",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "open Lwt
+open Cohttp
+open Cohttp_lwt_unix
+
+let postData = ref "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}";;
+
+let reqBody = 
+  let uri = Uri.of_string "https://api.example.test/orders?limit=5" in
+  let headers = Header.init ()
+    |> fun h -> Header.add h "Accept" "application/json"
+    |> fun h -> Header.add h "X-Token" "it's"
+  in
+  let body = Cohttp_lwt.Body.of_string !postData in
+
+  Client.call ~headers ~body \`POST uri >>= fun (_resp, body) ->
+  body |> Cohttp_lwt.Body.to_string >|= fun body -> body
+
+let () =
+  let respBody = Lwt_main.run reqBody in
+  print_endline (respBody)",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "open Lwt
+open Cohttp
+open Cohttp_lwt_unix
+
+let postData = ref "a=1&b=two%20words";;
+
+let reqBody = 
+  let uri = Uri.of_string "https://api.example.test/orders?limit=5" in
+  let headers = Header.init ()
+    |> fun h -> Header.add h "Accept" "application/json"
+    |> fun h -> Header.add h "X-Token" "it's"
+  in
+  let body = Cohttp_lwt.Body.of_string !postData in
+
+  Client.call ~headers ~body \`POST uri >>= fun (_resp, body) ->
+  body |> Cohttp_lwt.Body.to_string >|= fun body -> body
+
+let () =
+  let respBody = Lwt_main.run reqBody in
+  print_endline (respBody)",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > php:Guzzle 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "<?php
+$client = new Client();
+$headers = [
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+];
+$body = '<file contents here>';
+$request = new Request('PUT', 'https://api.example.test/orders?limit=5', $headers, $body);
+$res = $client->sendAsync($request)->wait();
+echo $res->getBody();
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "<?php
+$client = new Client();
+$headers = [
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+];
+$options = [
+  'multipart' => [
+    [
+      'name' => 'name',
+      'contents' => 'Ada'
+    ],
+    [
+      'name' => 'plain',
+      'contents' => 'Bob'
+    ],
+    [
+      'name' => 'avatar',
+      'contents' => Utils::tryFopen('photo.png', 'r'),
+      'filename' => 'photo.png',
+      'headers'  => [
+        'Content-Type' => '<Content-type header>'
+      ]
+    ],
+    [
+      'name' => 'docs',
+      'contents' => Utils::tryFopen('a.pdf', 'r'),
+      'filename' => 'a.pdf',
+      'headers'  => [
+        'Content-Type' => '<Content-type header>'
+      ]
+    ],
+    [
+      'name' => 'docs',
+      'contents' => Utils::tryFopen('b.pdf', 'r'),
+      'filename' => 'b.pdf',
+      'headers'  => [
+        'Content-Type' => '<Content-type header>'
+      ]
+    ]
+]];
+$request = new Request('POST', 'https://api.example.test/orders?limit=5', $headers);
+$res = $client->sendAsync($request, $options)->wait();
+echo $res->getBody();
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "<?php
+$client = new Client();
+$headers = [
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+];
+$request = new Request('GET', 'https://api.example.test/orders?limit=5', $headers);
+$res = $client->sendAsync($request)->wait();
+echo $res->getBody();
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "<?php
+$client = new Client();
+$headers = [
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+];
+$body = '{"query":"{ viewer { id } }","variables":{"first":3}}';
+$request = new Request('POST', 'https://api.example.test/orders?limit=5', $headers, $body);
+$res = $client->sendAsync($request)->wait();
+echo $res->getBody();
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "<?php
+$client = new Client();
+$headers = [
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+];
+$body = '{"id":7,"tags":["a","b"]}';
+$request = new Request('POST', 'https://api.example.test/orders?limit=5', $headers, $body);
+$res = $client->sendAsync($request)->wait();
+echo $res->getBody();
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "<?php
+$client = new Client();
+$headers = [
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+];
+$options = [
+'form_params' => [
+  'a' => '1',
+  'b' => 'two words'
+]];
+$request = new Request('POST', 'https://api.example.test/orders?limit=5', $headers);
+$res = $client->sendAsync($request, $options)->wait();
+echo $res->getBody();
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > php:HTTP_Request2 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "<?php
+require_once 'HTTP/Request2.php';
+$request = new HTTP_Request2();
+$request->setUrl('https://api.example.test/orders?limit=5');
+$request->setMethod(HTTP_Request2::METHOD_PUT);
+$request->setConfig(array(
+  'follow_redirects' => TRUE
+));
+$request->setHeader(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s',
+  'Content-Type' => 'text/plain'
+));
+$request->setBody('<file contents here>');
+try {
+  $response = $request->send();
+  if ($response->getStatus() == 200) {
+    echo $response->getBody();
+  }
+  else {
+    echo 'Unexpected HTTP status: ' . $response->getStatus() . ' ' .
+    $response->getReasonPhrase();
+  }
+}
+catch(HTTP_Request2_Exception $e) {
+  echo 'Error: ' . $e->getMessage();
+}",
+  },
+  "form data": {
+    "ok": true,
+    "text": "<?php
+require_once 'HTTP/Request2.php';
+$request = new HTTP_Request2();
+$request->setUrl('https://api.example.test/orders?limit=5');
+$request->setMethod(HTTP_Request2::METHOD_POST);
+$request->setConfig(array(
+  'follow_redirects' => TRUE
+));
+$request->setHeader(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+$request->addPostParameter(array(
+  'name' => 'Ada',
+  'plain' => 'Bob'
+));
+$request->addUpload('avatar', 'photo.png', 'photo.png', '<Content-Type Header>');
+$request->addUpload('docs', 'a.pdf', 'a.pdf', '<Content-Type Header>');
+$request->addUpload('docs', 'b.pdf', 'b.pdf', '<Content-Type Header>');
+try {
+  $response = $request->send();
+  if ($response->getStatus() == 200) {
+    echo $response->getBody();
+  }
+  else {
+    echo 'Unexpected HTTP status: ' . $response->getStatus() . ' ' .
+    $response->getReasonPhrase();
+  }
+}
+catch(HTTP_Request2_Exception $e) {
+  echo 'Error: ' . $e->getMessage();
+}",
+  },
+  "get": {
+    "ok": true,
+    "text": "<?php
+require_once 'HTTP/Request2.php';
+$request = new HTTP_Request2();
+$request->setUrl('https://api.example.test/orders?limit=5');
+$request->setMethod(HTTP_Request2::METHOD_GET);
+$request->setConfig(array(
+  'follow_redirects' => TRUE
+));
+$request->setHeader(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+try {
+  $response = $request->send();
+  if ($response->getStatus() == 200) {
+    echo $response->getBody();
+  }
+  else {
+    echo 'Unexpected HTTP status: ' . $response->getStatus() . ' ' .
+    $response->getReasonPhrase();
+  }
+}
+catch(HTTP_Request2_Exception $e) {
+  echo 'Error: ' . $e->getMessage();
+}",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "<?php
+require_once 'HTTP/Request2.php';
+$request = new HTTP_Request2();
+$request->setUrl('https://api.example.test/orders?limit=5');
+$request->setMethod(HTTP_Request2::METHOD_POST);
+$request->setConfig(array(
+  'follow_redirects' => TRUE
+));
+$request->setHeader(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+$request->setBody('{"query":"{ viewer { id } }","variables":{"first":3}}');
+try {
+  $response = $request->send();
+  if ($response->getStatus() == 200) {
+    echo $response->getBody();
+  }
+  else {
+    echo 'Unexpected HTTP status: ' . $response->getStatus() . ' ' .
+    $response->getReasonPhrase();
+  }
+}
+catch(HTTP_Request2_Exception $e) {
+  echo 'Error: ' . $e->getMessage();
+}",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "<?php
+require_once 'HTTP/Request2.php';
+$request = new HTTP_Request2();
+$request->setUrl('https://api.example.test/orders?limit=5');
+$request->setMethod(HTTP_Request2::METHOD_POST);
+$request->setConfig(array(
+  'follow_redirects' => TRUE
+));
+$request->setHeader(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+$request->setBody('{"id":7,"tags":["a","b"]}');
+try {
+  $response = $request->send();
+  if ($response->getStatus() == 200) {
+    echo $response->getBody();
+  }
+  else {
+    echo 'Unexpected HTTP status: ' . $response->getStatus() . ' ' .
+    $response->getReasonPhrase();
+  }
+}
+catch(HTTP_Request2_Exception $e) {
+  echo 'Error: ' . $e->getMessage();
+}",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "<?php
+require_once 'HTTP/Request2.php';
+$request = new HTTP_Request2();
+$request->setUrl('https://api.example.test/orders?limit=5');
+$request->setMethod(HTTP_Request2::METHOD_POST);
+$request->setConfig(array(
+  'follow_redirects' => TRUE
+));
+$request->setHeader(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+$request->addPostParameter(array(
+  'a' => '1',
+  'b' => 'two words'
+));
+try {
+  $response = $request->send();
+  if ($response->getStatus() == 200) {
+    echo $response->getBody();
+  }
+  else {
+    echo 'Unexpected HTTP status: ' . $response->getStatus() . ' ' .
+    $response->getReasonPhrase();
+  }
+}
+catch(HTTP_Request2_Exception $e) {
+  echo 'Error: ' . $e->getMessage();
+}",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > php:cURL 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, array(
+  CURLOPT_URL => 'https://api.example.test/orders?limit=5',
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_ENCODING => '',
+  CURLOPT_MAXREDIRS => 10,
+  CURLOPT_TIMEOUT => 0,
+  CURLOPT_FOLLOWLOCATION => true,
+  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+  CURLOPT_CUSTOMREQUEST => 'PUT',
+  CURLOPT_POSTFIELDS => "<file contents here>",
+  CURLOPT_HTTPHEADER => array(
+    'Accept: application/json',
+    'X-Token: it\\'s',
+    'Content-Type: text/plain'
+  ),
+));
+
+$response = curl_exec($curl);
+
+curl_close($curl);
+echo $response;
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, array(
+  CURLOPT_URL => 'https://api.example.test/orders?limit=5',
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_ENCODING => '',
+  CURLOPT_MAXREDIRS => 10,
+  CURLOPT_TIMEOUT => 0,
+  CURLOPT_FOLLOWLOCATION => true,
+  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+  CURLOPT_CUSTOMREQUEST => 'POST',
+  CURLOPT_POSTFIELDS => array('name' => 'Ada','plain' => 'Bob','avatar'=> new CURLFILE('photo.png'),'docs'=> new CURLFILE('a.pdf'),'docs'=> new CURLFILE('b.pdf')),
+  CURLOPT_HTTPHEADER => array(
+    'Accept: application/json',
+    'X-Token: it\\'s'
+  ),
+));
+
+$response = curl_exec($curl);
+
+curl_close($curl);
+echo $response;
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, array(
+  CURLOPT_URL => 'https://api.example.test/orders?limit=5',
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_ENCODING => '',
+  CURLOPT_MAXREDIRS => 10,
+  CURLOPT_TIMEOUT => 0,
+  CURLOPT_FOLLOWLOCATION => true,
+  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+  CURLOPT_CUSTOMREQUEST => 'GET',
+  CURLOPT_HTTPHEADER => array(
+    'Accept: application/json',
+    'X-Token: it\\'s'
+  ),
+));
+
+$response = curl_exec($curl);
+
+curl_close($curl);
+echo $response;
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, array(
+  CURLOPT_URL => 'https://api.example.test/orders?limit=5',
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_ENCODING => '',
+  CURLOPT_MAXREDIRS => 10,
+  CURLOPT_TIMEOUT => 0,
+  CURLOPT_FOLLOWLOCATION => true,
+  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+  CURLOPT_CUSTOMREQUEST => 'POST',
+  CURLOPT_POSTFIELDS =>'{"query":"{ viewer { id } }","variables":{"first":3}}',
+  CURLOPT_HTTPHEADER => array(
+    'Accept: application/json',
+    'X-Token: it\\'s'
+  ),
+));
+
+$response = curl_exec($curl);
+
+curl_close($curl);
+echo $response;
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, array(
+  CURLOPT_URL => 'https://api.example.test/orders?limit=5',
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_ENCODING => '',
+  CURLOPT_MAXREDIRS => 10,
+  CURLOPT_TIMEOUT => 0,
+  CURLOPT_FOLLOWLOCATION => true,
+  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+  CURLOPT_CUSTOMREQUEST => 'POST',
+  CURLOPT_POSTFIELDS =>'{"id":7,"tags":["a","b"]}',
+  CURLOPT_HTTPHEADER => array(
+    'Accept: application/json',
+    'X-Token: it\\'s'
+  ),
+));
+
+$response = curl_exec($curl);
+
+curl_close($curl);
+echo $response;
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, array(
+  CURLOPT_URL => 'https://api.example.test/orders?limit=5',
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_ENCODING => '',
+  CURLOPT_MAXREDIRS => 10,
+  CURLOPT_TIMEOUT => 0,
+  CURLOPT_FOLLOWLOCATION => true,
+  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+  CURLOPT_CUSTOMREQUEST => 'POST',
+  CURLOPT_POSTFIELDS => 'a=1&b=two%20words',
+  CURLOPT_HTTPHEADER => array(
+    'Accept: application/json',
+    'X-Token: it\\'s'
+  ),
+));
+
+$response = curl_exec($curl);
+
+curl_close($curl);
+echo $response;
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > php:pecl_http 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "<?php
+$client = new http\\Client;
+$request = new http\\Client\\Request;
+$request->setRequestUrl('https://api.example.test/orders?limit=5');
+$request->setRequestMethod('PUT');
+$body = new http\\Message\\Body;
+$body->append('<file contents here>');
+$request->setBody($body);
+$request->setOptions(array());
+$request->setHeaders(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s',
+  'Content-Type' => 'text/plain'
+));
+$client->enqueue($request)->send();
+$response = $client->getResponse();
+echo $response->getBody();
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "<?php
+$client = new http\\Client;
+$request = new http\\Client\\Request;
+$request->setRequestUrl('https://api.example.test/orders?limit=5');
+$request->setRequestMethod('POST');
+$body = new http\\Message\\Body;
+$body->addForm(array(
+  'name' => 'Ada',
+  'plain' => 'Bob'
+), array(
+    array('name' => 'avatar', 'type' => '<Content-type header>', 'file' => 'photo.png', 'data' => null),
+    array('name' => 'docs', 'type' => '<Content-type header>', 'file' => 'a.pdf', 'data' => null),
+    array('name' => 'docs', 'type' => '<Content-type header>', 'file' => 'b.pdf', 'data' => null)
+));
+$request->setBody($body);
+$request->setOptions(array());
+$request->setHeaders(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+$client->enqueue($request)->send();
+$response = $client->getResponse();
+echo $response->getBody();
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "<?php
+$client = new http\\Client;
+$request = new http\\Client\\Request;
+$request->setRequestUrl('https://api.example.test/orders?limit=5');
+$request->setRequestMethod('GET');
+$request->setOptions(array());
+$request->setHeaders(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+$client->enqueue($request)->send();
+$response = $client->getResponse();
+echo $response->getBody();
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "<?php
+$client = new http\\Client;
+$request = new http\\Client\\Request;
+$request->setRequestUrl('https://api.example.test/orders?limit=5');
+$request->setRequestMethod('POST');
+$body = new http\\Message\\Body;
+$body->append('{"query":"{ viewer { id } }","variables":{"first":3}}');
+$request->setBody($body);
+$request->setOptions(array());
+$request->setHeaders(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+$client->enqueue($request)->send();
+$response = $client->getResponse();
+echo $response->getBody();
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "<?php
+$client = new http\\Client;
+$request = new http\\Client\\Request;
+$request->setRequestUrl('https://api.example.test/orders?limit=5');
+$request->setRequestMethod('POST');
+$body = new http\\Message\\Body;
+$body->append('{"id":7,"tags":["a","b"]}');
+$request->setBody($body);
+$request->setOptions(array());
+$request->setHeaders(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+$client->enqueue($request)->send();
+$response = $client->getResponse();
+echo $response->getBody();
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "<?php
+$client = new http\\Client;
+$request = new http\\Client\\Request;
+$request->setRequestUrl('https://api.example.test/orders?limit=5');
+$request->setRequestMethod('POST');
+$body = new http\\Message\\Body;
+$body->append(new http\\QueryString(array(
+  'a' => '1',
+  'b' => 'two words')));$request->setBody($body);
+$request->setOptions(array());
+$request->setHeaders(array(
+  'Accept' => 'application/json',
+  'X-Token' => 'it\\'s'
+));
+$client->enqueue($request)->send();
+$response = $client->getResponse();
+echo $response->getBody();
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > powershell:RestMethod 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "$headers = New-Object "System.Collections.Generic.Dictionary[[String],[String]]"
+$headers.Add("Accept", "application/json")
+$headers.Add("X-Token", "it's")
+$headers.Add("Content-Type", "text/plain")
+
+$body = "<file-contents-here>"
+
+$response = Invoke-RestMethod 'https://api.example.test/orders?limit=5' -Method 'PUT' -Headers $headers -Body $body
+$response | ConvertTo-Json",
+  },
+  "form data": {
+    "ok": true,
+    "text": "$headers = New-Object "System.Collections.Generic.Dictionary[[String],[String]]"
+$headers.Add("Accept", "application/json")
+$headers.Add("X-Token", "it's")
+
+$multipartContent = [System.Net.Http.MultipartFormDataContent]::new()
+$stringHeader = [System.Net.Http.Headers.ContentDispositionHeaderValue]::new("form-data")
+$stringHeader.Name = "name"
+$stringContent = [System.Net.Http.StringContent]::new("Ada")
+$stringContent.Headers.ContentDisposition = $stringHeader
+$contentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::new("text/plain")
+$stringContent.Headers.ContentType = $contentType
+$multipartContent.Add($stringContent)
+
+$stringHeader = [System.Net.Http.Headers.ContentDispositionHeaderValue]::new("form-data")
+$stringHeader.Name = "plain"
+$stringContent = [System.Net.Http.StringContent]::new("Bob")
+$stringContent.Headers.ContentDisposition = $stringHeader
+$multipartContent.Add($stringContent)
+
+$multipartFile = 'photo.png'
+$FileStream = [System.IO.FileStream]::new($multipartFile, [System.IO.FileMode]::Open)
+$fileHeader = [System.Net.Http.Headers.ContentDispositionHeaderValue]::new("form-data")
+$fileHeader.Name = "avatar"
+$fileHeader.FileName = "photo.png"
+$fileContent = [System.Net.Http.StreamContent]::new($FileStream)
+$fileContent.Headers.ContentDisposition = $fileHeader
+$multipartContent.Add($fileContent)
+
+$multipartFile = 'a.pdf'
+$FileStream = [System.IO.FileStream]::new($multipartFile, [System.IO.FileMode]::Open)
+$fileHeader = [System.Net.Http.Headers.ContentDispositionHeaderValue]::new("form-data")
+$fileHeader.Name = "docs"
+$fileHeader.FileName = "a.pdf"
+$fileContent = [System.Net.Http.StreamContent]::new($FileStream)
+$fileContent.Headers.ContentDisposition = $fileHeader
+$multipartContent.Add($fileContent)
+
+$multipartFile = 'b.pdf'
+$FileStream = [System.IO.FileStream]::new($multipartFile, [System.IO.FileMode]::Open)
+$fileHeader = [System.Net.Http.Headers.ContentDispositionHeaderValue]::new("form-data")
+$fileHeader.Name = "docs"
+$fileHeader.FileName = "b.pdf"
+$fileContent = [System.Net.Http.StreamContent]::new($FileStream)
+$fileContent.Headers.ContentDisposition = $fileHeader
+$multipartContent.Add($fileContent)
+
+$body = $multipartContent
+
+$response = Invoke-RestMethod 'https://api.example.test/orders?limit=5' -Method 'POST' -Headers $headers -Body $body
+$response | ConvertTo-Json",
+  },
+  "get": {
+    "ok": true,
+    "text": "$headers = New-Object "System.Collections.Generic.Dictionary[[String],[String]]"
+$headers.Add("Accept", "application/json")
+$headers.Add("X-Token", "it's")
+
+$response = Invoke-RestMethod 'https://api.example.test/orders?limit=5' -Method 'GET' -Headers $headers
+$response | ConvertTo-Json",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "$headers = New-Object "System.Collections.Generic.Dictionary[[String],[String]]"
+$headers.Add("Accept", "application/json")
+$headers.Add("X-Token", "it's")
+
+$body = @"
+{\`"query\`":\`"{ viewer { id } }\`",\`"variables\`":{\`"first\`":3}}
+"@
+
+$response = Invoke-RestMethod 'https://api.example.test/orders?limit=5' -Method 'POST' -Headers $headers -Body $body
+$response | ConvertTo-Json",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "$headers = New-Object "System.Collections.Generic.Dictionary[[String],[String]]"
+$headers.Add("Accept", "application/json")
+$headers.Add("X-Token", "it's")
+
+$body = @"
+{\`"id\`":7,\`"tags\`":[\`"a\`",\`"b\`"]}
+"@
+
+$response = Invoke-RestMethod 'https://api.example.test/orders?limit=5' -Method 'POST' -Headers $headers -Body $body
+$response | ConvertTo-Json",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "$headers = New-Object "System.Collections.Generic.Dictionary[[String],[String]]"
+$headers.Add("Accept", "application/json")
+$headers.Add("X-Token", "it's")
+
+$body = "a=1&b=two%20words"
+
+$response = Invoke-RestMethod 'https://api.example.test/orders?limit=5' -Method 'POST' -Headers $headers -Body $body
+$response | ConvertTo-Json",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > python:Requests 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "import requests
+
+url = "https://api.example.test/orders?limit=5"
+
+payload = "<file contents here>"
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s',
+  'Content-Type': 'text/plain'
+}
+
+response = requests.request("PUT", url, headers=headers, data=payload)
+
+print(response.text)
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "import requests
+
+url = "https://api.example.test/orders?limit=5"
+
+payload = {'name': 'Ada',
+'plain': 'Bob'}
+files=[
+  ('avatar',('photo.png',open('photo.png','rb'),'image/png')),
+  ('docs',('a.pdf',open('a.pdf','rb'),'application/pdf')),
+  ('docs',('b.pdf',open('b.pdf','rb'),'application/pdf'))
+]
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+}
+
+response = requests.request("POST", url, headers=headers, data=payload, files=files)
+
+print(response.text)
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "import requests
+
+url = "https://api.example.test/orders?limit=5"
+
+payload = {}
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+}
+
+response = requests.request("GET", url, headers=headers, data=payload)
+
+print(response.text)
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "import requests
+
+url = "https://api.example.test/orders?limit=5"
+
+payload = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}"
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+}
+
+response = requests.request("POST", url, headers=headers, data=payload)
+
+print(response.text)
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "import requests
+
+url = "https://api.example.test/orders?limit=5"
+
+payload = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}"
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+}
+
+response = requests.request("POST", url, headers=headers, data=payload)
+
+print(response.text)
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "import requests
+
+url = "https://api.example.test/orders?limit=5"
+
+payload = 'a=1&b=two%20words'
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+}
+
+response = requests.request("POST", url, headers=headers, data=payload)
+
+print(response.text)
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > python:http.client 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "import http.client
+
+conn = http.client.HTTPSConnection("api.example.test")
+payload = "<file contents here>"
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s',
+  'Content-Type': 'text/plain'
+}
+conn.request("PUT", "/orders?limit=5", payload, headers)
+res = conn.getresponse()
+data = res.read()
+print(data.decode("utf-8"))",
+  },
+  "form data": {
+    "ok": true,
+    "text": "import http.client
+import mimetypes
+from codecs import encode
+
+conn = http.client.HTTPSConnection("api.example.test")
+dataList = []
+boundary = 'wL36Yn8afVp8Ag7AmP8qZ0SA4n1v9T'
+dataList.append(encode('--' + boundary))
+dataList.append(encode('Content-Disposition: form-data; name=name;'))
+
+dataList.append(encode('Content-Type: {}'.format('text/plain')))
+dataList.append(encode(''))
+
+dataList.append(encode("Ada"))
+dataList.append(encode('--' + boundary))
+dataList.append(encode('Content-Disposition: form-data; name=plain;'))
+
+dataList.append(encode('Content-Type: {}'.format('text/plain')))
+dataList.append(encode(''))
+
+dataList.append(encode("Bob"))
+dataList.append(encode('--' + boundary))
+dataList.append(encode('Content-Disposition: form-data; name=avatar; filename={0}'.format('photo.png')))
+
+fileType = mimetypes.guess_type('photo.png')[0] or 'application/octet-stream'
+dataList.append(encode('Content-Type: {}'.format(fileType)))
+dataList.append(encode(''))
+
+with open('photo.png', 'rb') as f:
+  dataList.append(f.read())
+dataList.append(encode('--' + boundary))
+dataList.append(encode('Content-Disposition: form-data; name=docs; filename={0}'.format('a.pdf')))
+
+fileType = mimetypes.guess_type('a.pdf')[0] or 'application/octet-stream'
+dataList.append(encode('Content-Type: {}'.format(fileType)))
+dataList.append(encode(''))
+
+with open('a.pdf', 'rb') as f:
+  dataList.append(f.read())
+dataList.append(encode('--' + boundary))
+dataList.append(encode('Content-Disposition: form-data; name=docs; filename={0}'.format('b.pdf')))
+
+fileType = mimetypes.guess_type('b.pdf')[0] or 'application/octet-stream'
+dataList.append(encode('Content-Type: {}'.format(fileType)))
+dataList.append(encode(''))
+
+with open('b.pdf', 'rb') as f:
+  dataList.append(f.read())
+dataList.append(encode('--'+boundary+'--'))
+dataList.append(encode(''))
+body = b'\\r\\n'.join(dataList)
+payload = body
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s',
+  'Content-type': 'multipart/form-data; boundary={}'.format(boundary)
+}
+conn.request("POST", "/orders?limit=5", payload, headers)
+res = conn.getresponse()
+data = res.read()
+print(data.decode("utf-8"))",
+  },
+  "get": {
+    "ok": true,
+    "text": "import http.client
+
+conn = http.client.HTTPSConnection("api.example.test")
+payload = ''
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+}
+conn.request("GET", "/orders?limit=5", payload, headers)
+res = conn.getresponse()
+data = res.read()
+print(data.decode("utf-8"))",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "import http.client
+
+conn = http.client.HTTPSConnection("api.example.test")
+payload = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}"
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+}
+conn.request("POST", "/orders?limit=5", payload, headers)
+res = conn.getresponse()
+data = res.read()
+print(data.decode("utf-8"))",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "import http.client
+
+conn = http.client.HTTPSConnection("api.example.test")
+payload = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}"
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+}
+conn.request("POST", "/orders?limit=5", payload, headers)
+res = conn.getresponse()
+data = res.read()
+print(data.decode("utf-8"))",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "import http.client
+
+conn = http.client.HTTPSConnection("api.example.test")
+payload = 'a=1&b=two%20words'
+headers = {
+  'Accept': 'application/json',
+  'X-Token': 'it\\'s'
+}
+conn.request("POST", "/orders?limit=5", payload, headers)
+res = conn.getresponse()
+data = res.read()
+print(data.decode("utf-8"))",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > r:RCurl 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "library(RCurl)
+headers = c(
+  "Accept" = "application/json",
+  "X-Token" = "it's"
+)
+params = "<file contents here>";
+res <- httpPUT("https://api.example.test/orders?limit=5", params, httpheader = headers, followlocation = TRUE)
+cat(res)",
+  },
+  "form data": {
+    "ok": true,
+    "text": "library(RCurl)
+headers = c(
+  "Accept" = "application/json",
+  "X-Token" = "it's"
+)
+params = c(
+  "name" = "Ada",
+  "plain" = "Bob"
+)
+file0 = fileUpload(
+  filename = path.expand('photo.png'))
+file1 = fileUpload(
+  filename = path.expand('a.pdf'))
+file2 = fileUpload(
+  filename = path.expand('b.pdf'))
+res <- postForm("https://api.example.test/orders?limit=5", file = file0, file = file1, file = file2, .params = params, .opts=list(httpheader = headers, followlocation = TRUE), style = "httppost")
+cat(res)",
+  },
+  "get": {
+    "ok": true,
+    "text": "library(RCurl)
+headers = c(
+  "Accept" = "application/json",
+  "X-Token" = "it's"
+)
+res <- getURL("https://api.example.test/orders?limit=5", .opts=list(httpheader = headers, followlocation = TRUE))
+cat(res)",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "library(RCurl)
+headers = c(
+  "Accept" = "application/json",
+  "X-Token" = "it's"
+)
+params = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}"
+res <- postForm("https://api.example.test/orders?limit=5", .opts=list(postfields = params, httpheader = headers, followlocation = TRUE), style = "httppost")
+cat(res)",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "library(RCurl)
+headers = c(
+  "Accept" = "application/json",
+  "X-Token" = "it's"
+)
+params = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}"
+res <- postForm("https://api.example.test/orders?limit=5", .opts=list(postfields = params, httpheader = headers, followlocation = TRUE), style = "httppost")
+cat(res)",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "library(RCurl)
+headers = c(
+  "Accept" = "application/json",
+  "X-Token" = "it's"
+)
+params = c(
+  "a" = "1",
+  "b" = "two words"
+)
+res <- postForm("https://api.example.test/orders?limit=5", .opts=list(postfields = params, httpheader = headers, followlocation = TRUE), style = "httppost")
+cat(res)",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > r:httr 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "library(httr)
+
+headers = c(
+  'Accept' = 'application/json',
+  'X-Token' = 'it\\'s'
+)
+
+body = upload_file('<file contents here>')
+
+res <- VERB("PUT", url = "https://api.example.test/orders?limit=5", body = body, add_headers(headers))
+
+cat(content(res, 'text'))",
+  },
+  "form data": {
+    "ok": true,
+    "text": "library(httr)
+
+headers = c(
+  'Accept' = 'application/json',
+  'X-Token' = 'it\\'s'
+)
+
+body = list(
+  'name' = 'Ada',
+  'plain' = 'Bob',
+  'avatar' = upload_file('photo.png'),
+  'docs' = upload_file('a.pdf'),
+  'docs' = upload_file('b.pdf')
+)
+
+res <- VERB("POST", url = "https://api.example.test/orders?limit=5", body = body, add_headers(headers), encode = 'multipart')
+
+cat(content(res, 'text'))",
+  },
+  "get": {
+    "ok": true,
+    "text": "library(httr)
+
+headers = c(
+  'Accept' = 'application/json',
+  'X-Token' = 'it\\'s'
+)
+
+res <- VERB("GET", url = "https://api.example.test/orders?limit=5", add_headers(headers))
+
+cat(content(res, 'text'))",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "library(httr)
+
+headers = c(
+  'Accept' = 'application/json',
+  'X-Token' = 'it\\'s'
+)
+
+body = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}"
+
+res <- VERB("POST", url = "https://api.example.test/orders?limit=5", body = body, add_headers(headers))
+
+cat(content(res, 'text'))",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "library(httr)
+
+headers = c(
+  'Accept' = 'application/json',
+  'X-Token' = 'it\\'s'
+)
+
+body = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}"
+
+res <- VERB("POST", url = "https://api.example.test/orders?limit=5", body = body, add_headers(headers))
+
+cat(content(res, 'text'))",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "library(httr)
+
+headers = c(
+  'Accept' = 'application/json',
+  'X-Token' = 'it\\'s'
+)
+
+body = list(
+  'a' = '1',
+  'b' = 'two words'
+)
+
+res <- VERB("POST", url = "https://api.example.test/orders?limit=5", body = body, add_headers(headers), encode = 'form')
+
+cat(content(res, 'text'))",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > ruby:Net::HTTP 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "require "uri"
+require "net/http"
+
+url = URI("https://api.example.test/orders?limit=5")
+
+https = Net::HTTP.new(url.host, url.port)
+https.use_ssl = true
+
+request = Net::HTTP::Put.new(url)
+request["Accept"] = "application/json"
+request["X-Token"] = "it's"
+request["Content-Type"] = "text/plain"
+request.body = "<file contents here>"
+
+response = https.request(request)
+puts response.read_body
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "require "uri"
+require "net/http"
+
+url = URI("https://api.example.test/orders?limit=5")
+
+https = Net::HTTP.new(url.host, url.port)
+https.use_ssl = true
+
+request = Net::HTTP::Post.new(url)
+request["Accept"] = "application/json"
+request["X-Token"] = "it's"
+form_data = [['name', 'Ada'],['plain', 'Bob'],['avatar', File.open('photo.png')],['docs', File.open('a.pdf')],['docs', File.open('b.pdf')]]
+request.set_form form_data, 'multipart/form-data'
+response = https.request(request)
+puts response.read_body
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "require "uri"
+require "net/http"
+
+url = URI("https://api.example.test/orders?limit=5")
+
+https = Net::HTTP.new(url.host, url.port)
+https.use_ssl = true
+
+request = Net::HTTP::Get.new(url)
+request["Accept"] = "application/json"
+request["X-Token"] = "it's"
+
+response = https.request(request)
+puts response.read_body
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "require "uri"
+require "net/http"
+
+url = URI("https://api.example.test/orders?limit=5")
+
+https = Net::HTTP.new(url.host, url.port)
+https.use_ssl = true
+
+request = Net::HTTP::Post.new(url)
+request["Accept"] = "application/json"
+request["X-Token"] = "it's"
+request.body = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}"
+
+response = https.request(request)
+puts response.read_body
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "require "uri"
+require "net/http"
+
+url = URI("https://api.example.test/orders?limit=5")
+
+https = Net::HTTP.new(url.host, url.port)
+https.use_ssl = true
+
+request = Net::HTTP::Post.new(url)
+request["Accept"] = "application/json"
+request["X-Token"] = "it's"
+request.body = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}"
+
+response = https.request(request)
+puts response.read_body
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "require "uri"
+require "net/http"
+
+url = URI("https://api.example.test/orders?limit=5")
+
+https = Net::HTTP.new(url.host, url.port)
+https.use_ssl = true
+
+request = Net::HTTP::Post.new(url)
+request["Accept"] = "application/json"
+request["X-Token"] = "it's"
+request.body = "a=1&b=two%20words"
+
+response = https.request(request)
+puts response.read_body
+",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > rust:reqwest 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+  let client = reqwest::Client::builder()
+    .build()?;
+
+  let mut headers = reqwest::header::HeaderMap::new();
+  headers.insert("Accept", "application/json".parse()?);
+  headers.insert("X-Token", "it's".parse()?);
+  headers.insert("Content-Type", "text/plain".parse()?);
+
+  let bytes = std::fs::read("data/report.bin")?;
+
+  let request = client.request(reqwest::Method::PUT, "https://api.example.test/orders?limit=5")
+    .headers(headers)
+    .body(bytes);
+
+  let response = request.send().await?;
+  let body = response.text().await?;
+
+  println!("{}", body);
+
+  Ok(())
+}",
+  },
+  "form data": {
+    "ok": true,
+    "text": "#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+  let client = reqwest::Client::builder()
+    .build()?;
+
+  let mut headers = reqwest::header::HeaderMap::new();
+  headers.insert("Accept", "application/json".parse()?);
+  headers.insert("X-Token", "it's".parse()?);
+
+  let mut form_param1_headers = reqwest::header::HeaderMap::new();
+  form_param1_headers.insert("Content-Type", "text/plain".parse()?);
+
+  let mut form_param2_headers = reqwest::header::HeaderMap::new();
+  form_param2_headers.insert("Content-Type", "image/png".parse()?);
+
+  let form = reqwest::multipart::Form::new()
+    .part("name", reqwest::multipart::Part::text("Ada").headers(form_param1_headers))
+    .text("plain", "Bob")
+    .part("avatar", reqwest::multipart::Part::bytes(std::fs::read("photo.png")?).file_name("photo.png").headers(form_param2_headers))
+    .part("docs", reqwest::multipart::Part::bytes(std::fs::read("a.pdf")?).file_name("a.pdf"))
+    .part("docs", reqwest::multipart::Part::bytes(std::fs::read("b.pdf")?).file_name("b.pdf"));
+
+  let request = client.request(reqwest::Method::POST, "https://api.example.test/orders?limit=5")
+    .headers(headers)
+    .multipart(form);
+
+  let response = request.send().await?;
+  let body = response.text().await?;
+
+  println!("{}", body);
+
+  Ok(())
+}",
+  },
+  "get": {
+    "ok": true,
+    "text": "#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+  let client = reqwest::Client::builder()
+    .build()?;
+
+  let mut headers = reqwest::header::HeaderMap::new();
+  headers.insert("Accept", "application/json".parse()?);
+  headers.insert("X-Token", "it's".parse()?);
+
+  let request = client.request(reqwest::Method::GET, "https://api.example.test/orders?limit=5")
+    .headers(headers);
+
+  let response = request.send().await?;
+  let body = response.text().await?;
+
+  println!("{}", body);
+
+  Ok(())
+}",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+  let client = reqwest::Client::builder()
+    .build()?;
+
+  let mut headers = reqwest::header::HeaderMap::new();
+  headers.insert("Accept", "application/json".parse()?);
+  headers.insert("X-Token", "it's".parse()?);
+
+  let data = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}";
+
+  let request = client.request(reqwest::Method::POST, "https://api.example.test/orders?limit=5")
+    .headers(headers)
+    .body(data);
+
+  let response = request.send().await?;
+  let body = response.text().await?;
+
+  println!("{}", body);
+
+  Ok(())
+}",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+  let client = reqwest::Client::builder()
+    .build()?;
+
+  let mut headers = reqwest::header::HeaderMap::new();
+  headers.insert("Accept", "application/json".parse()?);
+  headers.insert("X-Token", "it's".parse()?);
+
+  let data = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}";
+
+  let request = client.request(reqwest::Method::POST, "https://api.example.test/orders?limit=5")
+    .headers(headers)
+    .body(data);
+
+  let response = request.send().await?;
+  let body = response.text().await?;
+
+  println!("{}", body);
+
+  Ok(())
+}",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+  let client = reqwest::Client::builder()
+    .build()?;
+
+  let mut headers = reqwest::header::HeaderMap::new();
+  headers.insert("Accept", "application/json".parse()?);
+  headers.insert("X-Token", "it's".parse()?);
+
+  let mut params = std::collections::HashMap::new();
+  params.insert("a", "1");
+  params.insert("b", "two words");
+
+  let request = client.request(reqwest::Method::POST, "https://api.example.test/orders?limit=5")
+    .headers(headers)
+    .form(&params);
+
+  let response = request.send().await?;
+  let body = response.text().await?;
+
+  println!("{}", body);
+
+  Ok(())
+}",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > shell:Httpie 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "cat data/report.bin | http  --follow --timeout 3600 PUT 'https://api.example.test/orders?limit=5' \\
+ Accept:'application/json' \\
+ X-Token:'it'\\''s'",
+  },
+  "form data": {
+    "ok": true,
+    "text": "http --ignore-stdin --form --follow --timeout 3600 POST 'https://api.example.test/orders?limit=5' \\
+ 'name'='Ada' \\
+ 'plain'='Bob' \\
+ 'avatar'@photo.png \\
+ 'docs'@a.pdf \\
+ 'docs'@b.pdf \\
+ Accept:'application/json' \\
+ X-Token:'it'\\''s'",
+  },
+  "get": {
+    "ok": true,
+    "text": "http --follow --timeout 3600 GET 'https://api.example.test/orders?limit=5' \\
+ Accept:'application/json' \\
+ X-Token:'it'\\''s'",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "printf '{"query":"{ viewer { id } }","variables":{"first":3}}'| http  --follow --timeout 3600 POST 'https://api.example.test/orders?limit=5' \\
+ Accept:'application/json' \\
+ X-Token:'it'\\''s'",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "printf '{"id":7,"tags":["a","b"]}'| http  --follow --timeout 3600 POST 'https://api.example.test/orders?limit=5' \\
+ Accept:'application/json' \\
+ X-Token:'it'\\''s'",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "http --ignore-stdin --form --follow --timeout 3600 POST 'https://api.example.test/orders?limit=5' \\
+ 'a'='1' \\
+ 'b'='two words' \\
+ Accept:'application/json' \\
+ X-Token:'it'\\''s'",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > shell:wget 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "wget --no-check-certificate --quiet \\
+  --method PUT \\
+  --timeout=0 \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s' \\
+  --header 'Content-Type: text/plain' \\
+  --body-file='data/report.bin' \\
+   'https://api.example.test/orders?limit=5'",
+  },
+  "form data": {
+    "ok": true,
+    "text": "# wget doesn't support file upload via form data, use curl -F \\
+wget --no-check-certificate --quiet \\
+  --method POST \\
+  --timeout=0 \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s' \\
+  --body-data 'name=Ada&plain=Bob' \\
+   'https://api.example.test/orders?limit=5'",
+  },
+  "get": {
+    "ok": true,
+    "text": "wget --no-check-certificate --quiet \\
+  --method GET \\
+  --timeout=0 \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s' \\
+   'https://api.example.test/orders?limit=5'",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "wget --no-check-certificate --quiet \\
+  --method POST \\
+  --timeout=0 \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s' \\
+  --body-data '{"query":"{ viewer { id } }","variables":{"first":3}}' \\
+   'https://api.example.test/orders?limit=5'",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "wget --no-check-certificate --quiet \\
+  --method POST \\
+  --timeout=0 \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s' \\
+  --body-data '{"id":7,"tags":["a","b"]}' \\
+   'https://api.example.test/orders?limit=5'",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "wget --no-check-certificate --quiet \\
+  --method POST \\
+  --timeout=0 \\
+  --header 'Accept: application/json' \\
+  --header 'X-Token: it'\\''s' \\
+  --body-data 'a=1&b=two%20words' \\
+   'https://api.example.test/orders?limit=5'",
+  },
+}
+`;
+
+exports[`snapshots of every target for the reference requests > swift:URLSession 1`] = `
+{
+  "binary": {
+    "ok": true,
+    "text": "let parameters = "<file contents here>"
+let postData = parameters.data(using: .utf8)
+
+var request = URLRequest(url: URL(string: "https://api.example.test/orders?limit=5")!,timeoutInterval: Double.infinity)
+request.addValue("application/json", forHTTPHeaderField: "Accept")
+request.addValue("it's", forHTTPHeaderField: "X-Token")
+request.addValue("text/plain", forHTTPHeaderField: "Content-Type")
+
+request.httpMethod = "PUT"
+request.httpBody = postData
+
+let task = URLSession.shared.dataTask(with: request) { data, response, error in 
+  guard let data = data else {
+    print(String(describing: error))
+    return
+  }
+  print(String(data: data, encoding: .utf8)!)
+}
+
+task.resume()
+",
+  },
+  "form data": {
+    "ok": true,
+    "text": "let parameters = [
+  [
+    "key": "name",
+    "value": "Ada",
+    "type": "text",
+    "contentType": "text/plain"
+  ],
+  [
+    "key": "plain",
+    "value": "Bob",
+    "type": "text"
+  ],
+  [
+    "key": "avatar",
+    "src": "photo.png",
+    "type": "file"
+  ],
+  [
+    "key": "docs",
+    "src": "a.pdf",
+    "type": "file"
+  ],
+  [
+    "key": "docs",
+    "src": "b.pdf",
+    "type": "file"
+  ]] as [[String: Any]]
+
+let boundary = "Boundary-\\(UUID().uuidString)"
+var body = Data()
+var error: Error? = nil
+for param in parameters {
+  if param["disabled"] != nil { continue }
+  let paramName = param["key"]!
+  body += Data("--\\(boundary)\\r\\n".utf8)
+  body += Data("Content-Disposition:form-data; name=\\"\\(paramName)\\"".utf8)
+  if param["contentType"] != nil {
+    body += Data("\\r\\nContent-Type: \\(param["contentType"] as! String)".utf8)
+  }
+  let paramType = param["type"] as! String
+  if paramType == "text" {
+    let paramValue = param["value"] as! String
+    body += Data("\\r\\n\\r\\n\\(paramValue)\\r\\n".utf8)
+  } else {
+    let paramSrc = param["src"] as! String
+    let fileURL = URL(fileURLWithPath: paramSrc)
+    if let fileContent = try? Data(contentsOf: fileURL) {
+      body += Data("; filename=\\"\\(paramSrc)\\"\\r\\n".utf8)
+      body += Data("Content-Type: \\"content-type header\\"\\r\\n".utf8)
+      body += Data("\\r\\n".utf8)
+      body += fileContent
+      body += Data("\\r\\n".utf8)
+    }
+  }
+}
+body += Data("--\\(boundary)--\\r\\n".utf8);
+let postData = body
+
+
+var request = URLRequest(url: URL(string: "https://api.example.test/orders?limit=5")!,timeoutInterval: Double.infinity)
+request.addValue("application/json", forHTTPHeaderField: "Accept")
+request.addValue("it's", forHTTPHeaderField: "X-Token")
+request.addValue("multipart/form-data; boundary=\\(boundary)", forHTTPHeaderField: "Content-Type")
+
+request.httpMethod = "POST"
+request.httpBody = postData
+
+let task = URLSession.shared.dataTask(with: request) { data, response, error in 
+  guard let data = data else {
+    print(String(describing: error))
+    return
+  }
+  print(String(data: data, encoding: .utf8)!)
+}
+
+task.resume()
+",
+  },
+  "get": {
+    "ok": true,
+    "text": "var request = URLRequest(url: URL(string: "https://api.example.test/orders?limit=5")!,timeoutInterval: Double.infinity)
+request.addValue("application/json", forHTTPHeaderField: "Accept")
+request.addValue("it's", forHTTPHeaderField: "X-Token")
+
+request.httpMethod = "GET"
+
+let task = URLSession.shared.dataTask(with: request) { data, response, error in 
+  guard let data = data else {
+    print(String(describing: error))
+    return
+  }
+  print(String(data: data, encoding: .utf8)!)
+}
+
+task.resume()
+",
+  },
+  "graphql": {
+    "ok": true,
+    "text": "let parameters = "{\\"query\\":\\"{ viewer { id } }\\",\\"variables\\":{\\"first\\":3}}"
+let postData = parameters.data(using: .utf8)
+
+var request = URLRequest(url: URL(string: "https://api.example.test/orders?limit=5")!,timeoutInterval: Double.infinity)
+request.addValue("application/json", forHTTPHeaderField: "Accept")
+request.addValue("it's", forHTTPHeaderField: "X-Token")
+
+request.httpMethod = "POST"
+request.httpBody = postData
+
+let task = URLSession.shared.dataTask(with: request) { data, response, error in 
+  guard let data = data else {
+    print(String(describing: error))
+    return
+  }
+  print(String(data: data, encoding: .utf8)!)
+}
+
+task.resume()
+",
+  },
+  "raw json": {
+    "ok": true,
+    "text": "let parameters = "{\\"id\\":7,\\"tags\\":[\\"a\\",\\"b\\"]}"
+let postData = parameters.data(using: .utf8)
+
+var request = URLRequest(url: URL(string: "https://api.example.test/orders?limit=5")!,timeoutInterval: Double.infinity)
+request.addValue("application/json", forHTTPHeaderField: "Accept")
+request.addValue("it's", forHTTPHeaderField: "X-Token")
+
+request.httpMethod = "POST"
+request.httpBody = postData
+
+let task = URLSession.shared.dataTask(with: request) { data, response, error in 
+  guard let data = data else {
+    print(String(describing: error))
+    return
+  }
+  print(String(data: data, encoding: .utf8)!)
+}
+
+task.resume()
+",
+  },
+  "url encoded": {
+    "ok": true,
+    "text": "let parameters = "a=1&b=two%20words"
+let postData =  parameters.data(using: .utf8)
+
+var request = URLRequest(url: URL(string: "https://api.example.test/orders?limit=5")!,timeoutInterval: Double.infinity)
+request.addValue("application/json", forHTTPHeaderField: "Accept")
+request.addValue("it's", forHTTPHeaderField: "X-Token")
+
+request.httpMethod = "POST"
+request.httpBody = postData
+
+let task = URLSession.shared.dataTask(with: request) { data, response, error in 
+  guard let data = data else {
+    print(String(describing: error))
+    return
+  }
+  print(String(data: data, encoding: .utf8)!)
+}
+
+task.resume()
+",
+  },
+}
+`;

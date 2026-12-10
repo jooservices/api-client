@@ -52,6 +52,9 @@ const text = (key: string, section: string, maxLength: number, value: string): S
   default: value,
 });
 
+/** An option the application remembers for a feature (not shown in the settings window): the tab is `state`. */
+const remembered = (definition: SettingDefinition): SettingDefinition => ({ ...definition, tab: 'state' });
+
 /** A theme option: the names are the themes of the interface (`ui/` THEMES), not a setting of this module. */
 const themeChoice = (key: string, options: readonly string[], value: string): SettingDefinition => ({
   key,
@@ -115,6 +118,13 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   themeChoice('theme.fixed', ['light', 'light-contrast', 'dark', 'dark-contrast'], 'light'),
   toggle('update.autoDownload', 'update', 'update', true),
   toggle('coach.search', 'state', 'coach', false),
+  remembered(text('snippet.target', 'snippet', 60, 'curl:cURL')),
+  remembered(choice('snippet.indentType', 'snippet', ['space', 'tab'], 'space')),
+  remembered(integer('snippet.indentCount', 'snippet', 1, 8, 2)),
+  toggle('snippet.trimBody', 'state', 'snippet', true),
+  toggle('snippet.followRedirects', 'state', 'snippet', true),
+  remembered(integer('snippet.timeoutMs', 'snippet', 0, 3_600_000, 0)),
+  toggle('snippet.includeCookies', 'state', 'snippet', true),
   toggle('shortcuts.enabled', 'shortcuts', 'global', true),
   ...SHORTCUT_COMMANDS.map((command): SettingDefinition => ({
     key: `${SHORTCUT_PREFIX}${command.id}`,

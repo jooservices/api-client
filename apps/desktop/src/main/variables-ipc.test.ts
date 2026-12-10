@@ -8,7 +8,7 @@ import { registerCollectionChannels } from './collections-ipc.js';
 import { registerExecution, type ExecutionHost, type SendNotes } from './execution-ipc.js';
 import type { ExecutorClient } from './executor/client.js';
 import { ResponseBodies } from './response-bodies.js';
-import { createMessageResolver, registerVariableChannels } from './variables-ipc.js';
+import { createMaskingResolver, createMessageResolver, registerVariableChannels } from './variables-ipc.js';
 
 /** No environment exists; for the tests that build their own services. */
 const noEnvironments = new Environments({
@@ -368,5 +368,30 @@ describe('variables overview and value changes', () => {
       await h.call('variables.setValue', { ...where, environmentId: environment.id, name: 'nope', value: 'x' }),
     ).toEqual({ ok: false, problem: 'UNKNOWN' });
     expect(await h.call('variables.setValue', { name: 'nope', value: 'x' })).toEqual({ ok: false, problem: 'UNKNOWN' });
+  });
+});
+
+describe('the masking resolver', () => {
+  const secret = {
+    name: 'token',
+    initialValue: 'abc',
+    currentValue: 'abc',
+    enabled: true,
+    description: '',
+    type: 'secret' as const,
+  };
+  const host = { ...secret, name: 'host', initialValue: 'a.test', currentValue: 'a.test', type: 'default' as const };
+  const store: ScopeVariableStore = { list: () => [secret, host], save: () => undefined };
+  const services = { variables: new Variables(store), environments: noEnvironments, collectionOf: () => undefined };
+  const message = { requestId: 'r', method: 'GET', url: 'https://{{host}}/?t={{token}}', headers: [] };
+
+  it('Given a mask, when a message is resolved, then a secret variable gives the mask and the others their values', () => {
+    const resolve = createMaskingResolver(services);
+    expect(resolve({ ...message, workspaceId: 'w' }, '********').value.url).toBe('https://a.test/?t=********');
+  });
+
+  it('Given no mask, when a message is resolved, then every variable gives its value', () => {
+    const resolve = createMaskingResolver(services);
+    expect(resolve({ ...message, workspaceId: 'w' }, undefined).value.url).toBe('https://a.test/?t=abc');
   });
 });

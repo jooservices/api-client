@@ -204,6 +204,17 @@ describe('variables use cases', () => {
     expect(variables.resolveRequest({ url: '{{n}}' }, { workspaceId: 'w1' }).value).toEqual({ url: 'global' });
   });
 
+  it('Given a secret variable, when a request is resolved with a mask, then the secret gives the mask and the others their values', () => {
+    const store = new MemoryStore();
+    store.save(global, [variable('token', 'abc123', { type: 'secret' }), variable('host', 'a.test')]);
+    const variables = new Variables(store);
+    const request = { url: 'https://{{host}}/?t={{token}}' };
+    expect(variables.resolveRequestMasked(request, { workspaceId: 'w1' }, '********').value).toEqual({
+      url: 'https://a.test/?t=********',
+    });
+    expect(variables.resolveRequest(request, { workspaceId: 'w1' }).value).toEqual({ url: 'https://a.test/?t=abc123' });
+  });
+
   it('Given a context without ids, when resolved, then the stored scopes are empty', () => {
     expect(new Variables(new MemoryStore()).resolveText('{{n}}', {}).report.undefinedNames).toEqual(['n']);
   });

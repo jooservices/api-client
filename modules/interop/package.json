@@ -8,6 +8,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@api-client/requests": "workspace:*"
+    "@api-client/requests": "workspace:*",
+    "postman-code-generators": "2.1.1",
+    "postman-collection": "5.3.1"
   }
 }
