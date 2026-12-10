@@ -8,7 +8,10 @@ import {
   INHERIT_CONFIG,
   MASK,
   NO_AUTH_CONFIG,
+  apiKeyStrategy,
   authorize,
+  authorizeQuery,
+  basicStrategy,
   bearerStrategy,
   checkFields,
   defaultAuthRegistry,
@@ -41,6 +44,72 @@ class MemoryStore implements AuthStore {
 const registry = (): AuthRegistry => defaultAuthRegistry();
 
 describeAuthContract(registry(), bearerStrategy, { valid: { token: 'tok-123' } });
+describeAuthContract(registry(), basicStrategy, { valid: { username: 'user', password: 'pass' } });
+describeAuthContract(registry(), apiKeyStrategy, { valid: { key: 'X-Key', value: 'k1', in: 'header' } });
+
+const apiKey = (fields: Record<string, string>): AuthConfig => ({ type: 'apikey', fields });
+
+describe('Basic Auth', () => {
+  it('Given a username and a password, then Authorization carries Basic base64(username:password)', () => {
+    const config: AuthConfig = { type: 'basic', fields: { username: 'user', password: 'pass' } };
+    expect(authorize(registry(), config, CONTEXT)).toEqual([{ name: 'Authorization', value: 'Basic dXNlcjpwYXNz' }]);
+  });
+
+  it('Given non-ASCII text and empty fields, then the text is encoded as UTF-8 and a missing field is empty', () => {
+    const utf8: AuthConfig = { type: 'basic', fields: { username: 'é', password: 'ü' } };
+    expect(authorize(registry(), utf8, CONTEXT)[0]?.value).toBe(`Basic ${Buffer.from('é:ü').toString('base64')}`);
+    expect(authorize(registry(), { type: 'basic', fields: {} }, CONTEXT)[0]?.value).toBe('Basic Og==');
+  });
+
+  it('Given Basic, then it sends no query parameter', () => {
+    const config: AuthConfig = { type: 'basic', fields: { username: 'u', password: 'p' } };
+    expect(authorizeQuery(registry(), config, CONTEXT)).toEqual([]);
+  });
+});
+
+describe('API Key', () => {
+  it('Given Add to Header, then the header is sent and no query parameter is added', () => {
+    const config = apiKey({ key: 'X-Key', value: 'k1', in: 'header' });
+    expect(authorize(registry(), config, CONTEXT)).toEqual([{ name: 'X-Key', value: 'k1' }]);
+    expect(authorizeQuery(registry(), config, CONTEXT)).toEqual([]);
+  });
+
+  it('Given no place chosen, then the key goes to the header', () => {
+    expect(authorize(registry(), apiKey({ key: 'X-Key' }), CONTEXT)).toEqual([{ name: 'X-Key', value: '' }]);
+  });
+
+  it('Given Add to Query Params, then the parameter is added and no header is sent', () => {
+    const config = apiKey({ key: 'key', value: 'k2', in: 'query' });
+    expect(authorize(registry(), config, CONTEXT)).toEqual([]);
+    expect(authorizeQuery(registry(), config, CONTEXT)).toEqual([{ name: 'key', value: 'k2' }]);
+    expect(authorizeQuery(registry(), apiKey({ key: 'key', in: 'query' }), CONTEXT)).toEqual([
+      { name: 'key', value: '' },
+    ]);
+  });
+
+  it('Given an invalid configuration, then a typed error is thrown', () => {
+    for (const fields of [{ in: 'cookie', key: 'k' }, { in: 'header' }, { key: 'bad name', in: 'header' }]) {
+      expect(() => authorize(registry(), apiKey(fields), CONTEXT)).toThrow(AuthError);
+    }
+    expect(() => authorizeQuery(registry(), apiKey({ key: '', in: 'query' }), CONTEXT)).toThrow(AuthError);
+  });
+
+  it('Given a query name with spaces, then it is accepted for the query', () => {
+    expect(authorizeQuery(registry(), apiKey({ key: 'my key', value: 'v', in: 'query' }), CONTEXT)).toHaveLength(1);
+  });
+});
+
+describe('authorizeQuery', () => {
+  it('Given none or inherit, then nothing is added; given an unknown type, then it is refused', () => {
+    expect(authorizeQuery(registry(), NO_AUTH_CONFIG, CONTEXT)).toEqual([]);
+    expect(authorizeQuery(registry(), INHERIT_CONFIG, CONTEXT)).toEqual([]);
+    expect(() => authorizeQuery(registry(), { type: 'oauth2', fields: {} }, CONTEXT)).toThrow(AuthError);
+  });
+
+  it('Given a bearer, then it has no query', () => {
+    expect(authorizeQuery(registry(), bearer('t'), CONTEXT)).toEqual([]);
+  });
+});
 
 describe('the auth type catalogue', () => {
   it('Given the dropdown, then it lists the 14 types of the business requirements in order, each with help text and a link', () => {

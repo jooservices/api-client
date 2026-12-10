@@ -6,6 +6,12 @@ export interface AuthHeader {
   readonly value: string;
 }
 
+/** A query parameter an authorization type appends to the URL (an API key sent in the query). */
+export interface AuthQuery {
+  readonly name: string;
+  readonly value: string;
+}
+
 /** What a strategy may need besides the fields, passed in so that a fixed time and nonce give a fixed output. */
 export interface AuthContext {
   readonly now: Date;
@@ -27,6 +33,8 @@ export interface AuthStrategy {
   /** Throws `AuthError('INVALID_CONFIG')` for fields the type does not know or values that cannot be sent. */
   validate(fields: Readonly<Record<string, string>>): void;
   headers(fields: Readonly<Record<string, string>>, context: AuthContext): readonly AuthHeader[];
+  /** The query parameters the type appends to the URL; a type that only sends headers leaves it out. */
+  query?(fields: Readonly<Record<string, string>>, context: AuthContext): readonly AuthQuery[];
 }
 
 /** The stored authorization of requests, folders and collections, by the id of the element that owns it. */

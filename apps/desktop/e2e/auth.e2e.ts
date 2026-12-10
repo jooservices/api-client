@@ -35,10 +35,10 @@ test('Given a collection with Bearer {{token}} and a request that inherits, then
   const type = shop.getByLabel('Auth Type');
   await expect(type.getByRole('option')).toHaveText([
     'No Auth',
-    `API Key${UNAVAILABLE}`,
+    'API Key',
     'Bearer Token',
     `JWT Bearer${UNAVAILABLE}`,
-    `Basic Auth${UNAVAILABLE}`,
+    'Basic Auth',
     `Digest Auth${UNAVAILABLE}`,
     `OAuth 1.0${UNAVAILABLE}`,
     `OAuth 2.0${UNAVAILABLE}`,

@@ -9,6 +9,7 @@ export {
   snapshotOf,
   valueStage,
   type Authorizer,
+  type QueryAuthorizer,
   type PrepareStage,
   type SendInput,
   type StageName,

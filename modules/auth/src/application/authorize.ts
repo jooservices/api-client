@@ -1,5 +1,5 @@
 import { INHERIT, AuthError, type AuthConfig } from '../domain/index.js';
-import type { AuthContext, AuthHeader } from './ports.js';
+import type { AuthContext, AuthHeader, AuthQuery } from './ports.js';
 import type { AuthRegistry } from './registry.js';
 
 /**
@@ -11,6 +11,14 @@ export function authorize(registry: AuthRegistry, config: AuthConfig, context: A
   const strategy = registry.require(config.type);
   strategy.validate(config.fields);
   return strategy.headers(config.fields, context);
+}
+
+/** The query parameters a configuration appends to the URL; the types that send only headers add none. */
+export function authorizeQuery(registry: AuthRegistry, config: AuthConfig, context: AuthContext): readonly AuthQuery[] {
+  if (config.type === 'none' || config.type === INHERIT) return [];
+  const strategy = registry.require(config.type);
+  strategy.validate(config.fields);
+  return strategy.query?.(config.fields, context) ?? [];
 }
 
 /** What the hidden headers view shows for a configuration; a configuration that cannot be sent shows nothing. */
