@@ -24,6 +24,8 @@ export interface NetworkInfo {
   readonly remoteAddress?: string;
   readonly tlsProtocol?: string;
   readonly cipher?: string;
+  /** The client certificate that was configured for the URL, by host and port; absent when none was. */
+  readonly clientCertificate?: string;
   readonly certificate?: {
     readonly subject: string;
     readonly issuer: string;

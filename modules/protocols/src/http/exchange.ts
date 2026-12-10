@@ -6,6 +6,7 @@ import {
   type ExecutionContext,
   type ExecutionEvent,
   type HttpOptions,
+  type TlsProvider,
 } from '@api-client/execution';
 import { errorCode, errorKind, errorMessage } from './error-map.js';
 import { EventQueue } from './event-queue.js';
@@ -34,6 +35,8 @@ export class Exchange {
   private finished = false;
   private followed = 0;
   private destroy: Destroy = () => undefined;
+  /** The client certificate chosen for the hop that is on the wire (the last one, when redirects were followed). */
+  private clientCertificate: string | undefined;
   private timer: NodeJS.Timeout | undefined;
 
   public constructor(
@@ -41,6 +44,7 @@ export class Exchange {
     private readonly signal: AbortSignal,
     private readonly queue: EventQueue<ExecutionEvent>,
     private readonly jar: CookieJar | undefined,
+    private readonly tls?: TlsProvider,
   ) {
     this.options = { ...DEFAULT_HTTP_OPTIONS, ...context.http };
   }
@@ -100,10 +104,12 @@ export class Exchange {
 
   private send(requested: Hop): void {
     const hop = this.withCookies(requested);
+    const material = this.tls?.forUrl(hop.url);
+    this.clientCertificate = hop.url.protocol === 'https:' ? material?.certificateLabel : undefined;
     try {
       this.destroy = openHop(
         hop,
-        { http: this.options, tls: tlsOptions(this.context.verifyTls, this.options) },
+        { http: this.options, tls: tlsOptions(this.context.verifyTls, this.options, material) },
         {
           onSocket: (socket) => {
             this.timings(socket);
@@ -173,7 +179,10 @@ export class Exchange {
       // (Authorization, Cookie) is masked in events.
       headers: incoming.headers,
       firstByteMs: Math.round(performance.now() - this.started),
-      network: networkOf(incoming.socket),
+      network: {
+        ...networkOf(incoming.socket),
+        ...(this.clientCertificate === undefined ? {} : { clientCertificate: this.clientCertificate }),
+      },
     });
     let size = 0;
     this.queue.onDrain = () => {

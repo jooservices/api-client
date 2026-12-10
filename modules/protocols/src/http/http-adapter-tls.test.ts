@@ -1,27 +1,11 @@
 import { createServer as createHttps, type Server } from 'node:https';
 import type { AddressInfo } from 'node:net';
-import type { ExecutionContext, ExecutionEvent } from '@api-client/execution';
 import { startCorpusServer } from '@api-client/testing';
 import { generate } from 'selfsigned';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { errorCode } from './error-map.js';
 import { HttpAdapter } from '../index.js';
-
-const context = (url: string, extra: Partial<ExecutionContext> = {}): ExecutionContext => ({
-  requestId: 'r',
-  protocol: 'http',
-  method: 'GET',
-  url,
-  headers: [],
-  timeoutMs: 5000,
-  ...extra,
-});
-
-async function drain(adapter: HttpAdapter, ctx: ExecutionContext): Promise<ExecutionEvent[]> {
-  const events: ExecutionEvent[] = [];
-  for await (const event of adapter.execute(ctx, new AbortController().signal)) events.push(event);
-  return events;
-}
+import { context, drain } from './adapter-harness.js';
 
 describe('network information and TLS', () => {
   let secure: Server;

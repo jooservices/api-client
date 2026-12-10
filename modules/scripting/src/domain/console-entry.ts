@@ -18,6 +18,8 @@ export interface NetworkDetails {
   readonly remoteAddress?: string | undefined;
   readonly tlsProtocol?: string | undefined;
   readonly cipher?: string | undefined;
+  /** The client certificate that was configured for the host, by host and port. */
+  readonly clientCertificate?: string | undefined;
   readonly httpVersion?: string | undefined;
 }
 
