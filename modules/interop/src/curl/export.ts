@@ -10,10 +10,7 @@ import {
   type Param,
 } from '@api-client/requests';
 
-/** Bash single quotes hold everything literally; a quote inside is written as `'\''`. */
-function quote(text: string): string {
-  return `'${text.replace(/'/g, `'\\''`)}'`;
-}
+import { shellQuote as quote } from '../shell-quote.js';
 
 const usable = (row: Param): boolean => row.enabled && row.key !== '';
 

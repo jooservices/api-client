@@ -5,9 +5,12 @@
   "type": "module",
   "description": "Importers, exporters, code generators",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./snippet": "./src/snippet/index.ts"
   },
   "dependencies": {
-    "@api-client/requests": "workspace:*"
+    "@api-client/requests": "workspace:*",
+    "postman-code-generators": "2.1.1",
+    "postman-collection": "5.3.1"
   }
 }

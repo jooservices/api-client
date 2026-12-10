@@ -11,6 +11,7 @@ import { createWorkspacesApi } from './features/workspaces/api.js';
 import { createSavedApi } from './features/request/saved-api.js';
 import { createExecutionApi } from './features/request/execution-api.js';
 import { createChangelogApi } from './features/changelog/api.js';
+import { createSnippetApi } from './features/code/api.js';
 import { createHomeApi } from './features/home/api.js';
 import { createSearchApi } from './features/search/api.js';
 import { createConsoleApi } from './features/console/api.js';
@@ -60,6 +61,7 @@ export function App({
   const cookies = useMemo(() => createCookiesApi(bridge.invoke), [bridge]);
   const certificates = useMemo(() => createCertificatesApi(bridge.invoke), [bridge]);
   const changelog = useMemo(() => createChangelogApi(bridge.invoke), [bridge]);
+  const snippets = useMemo(() => createSnippetApi(bridge.invoke), [bridge]);
   const home = useMemo(() => createHomeApi(bridge.invoke), [bridge]);
   const search = useMemo(() => createSearchApi(bridge.invoke), [bridge]);
   const collections = useMemo(() => createCollectionsApi(bridge.invoke), [bridge]);
@@ -109,6 +111,7 @@ export function App({
         cookies={cookies}
         certificates={certificates}
         changelog={changelog}
+        snippets={snippets}
         home={home}
         search={search}
         onSettingsChanged={theme.refresh}

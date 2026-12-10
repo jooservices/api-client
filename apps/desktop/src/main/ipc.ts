@@ -1,3 +1,4 @@
+import { defaultSnippetRegistry } from '@api-client/interop/snippet';
 import type { ManageProfile, SessionService } from '@api-client/profiles';
 import type { Certificates, CookieJarService, HeaderPresets } from '@api-client/network';
 import { guardedIo, type CustomMethods, type History } from '@api-client/requests';
@@ -37,7 +38,8 @@ import { createTlsResolver, registerCertificateChannels } from './certificate-ip
 import { cookieExchange, registerCookieChannels } from './cookie-ipc.js';
 import { registerNetworkChannels } from './network-ipc.js';
 import { registerEnvironmentChannels } from './environments-ipc.js';
-import { createMessageResolver, registerVariableChannels } from './variables-ipc.js';
+import { createMaskingResolver, createMessageResolver, registerVariableChannels } from './variables-ipc.js';
+import { registerSnippetChannels } from './snippet-ipc.js';
 import type { CollectionServices } from './composition.js';
 import { registerCollectionChannels } from './collections-ipc.js';
 import { registerChangelogChannels } from './changelog-ipc.js';
@@ -147,6 +149,7 @@ export function registerIpc(
     skip: new SkipToday(),
     now: () => new Date(),
   };
+  const cookiesOf = cookieExchange(account.cookies, account.settings, () => openProfileId(session));
   const recordHistory = createSendObserver(history, profile, execution.host);
   const recordConsole = createConsoleObserver(requestConsole, execution.host);
   registerExecution(
@@ -162,7 +165,7 @@ export function registerIpc(
     createProtectionResolver(protection),
     createAuthResolver(collections.auth),
     guardedIo(execution.host, access, account.fileServices.embedded.readerFor(profile)),
-    cookieExchange(account.cookies, account.settings, () => openProfileId(session)),
+    cookiesOf,
     createTlsResolver(
       account.certificates,
       account.settings,
@@ -170,6 +173,15 @@ export function registerIpc(
       execution.host.readFile.bind(execution.host),
     ),
   );
+  registerSnippetChannels(router, {
+    registry: defaultSnippetRegistry(),
+    authRegistry: collections.auth.registry,
+    authorize: createAuthResolver(collections.auth),
+    resolve: createMaskingResolver(collections.variableServices),
+    cookies: cookiesOf,
+    settings: account.settings,
+    profileId: profile,
+  });
   registerAuthChannels(router, collections.auth);
   registerFileChannels(router, execution.host, account.fileServices, access, profile);
   registerCookieChannels(router, account.cookies, account.settings, profile);

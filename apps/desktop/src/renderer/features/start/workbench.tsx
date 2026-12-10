@@ -14,6 +14,7 @@ import type { SearchApi } from '../search/api.js';
 import type { SearchSupport } from '../../shell/use-search.js';
 import { ChangelogPanel } from '../changelog/changelog-panel.js';
 import type { CertificatesApi } from '../certificates/api.js';
+import type { SnippetApi } from '../code/api.js';
 import type { CookiesApi } from '../cookies/api.js';
 import type { PresetsApi } from '../request/presets-api.js';
 import type { AuthApi } from '../auth/api.js';
@@ -212,6 +213,7 @@ export function Workbench({
   certificates,
   examples,
   changelog,
+  snippets,
   home,
   search,
   appSettings,
@@ -246,6 +248,8 @@ export function Workbench({
   /** The client certificates of Settings > Certificates; without it that tab shows only the CA options. */
   readonly certificates?: CertificatesApi | undefined;
   readonly changelog: ChangelogApi;
+  /** The Code panel of the right sidebar. */
+  readonly snippets: SnippetApi;
   readonly home: HomeApi;
   /** The search box and find and replace of the open workspace. */
   readonly search: SearchApi;
@@ -308,6 +312,7 @@ export function Workbench({
               void actions.select(id);
             },
           }}
+          code={{ api: snippets }}
           rail={
             <ChangelogPanel api={changelog} collectionId={rootOf(tree)} refreshOn={tree.nodes} onReverted={refreshed} />
           }

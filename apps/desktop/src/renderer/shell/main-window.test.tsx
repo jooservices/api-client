@@ -97,6 +97,37 @@ describe('layout', () => {
   });
 });
 
+describe('the Code panel in the right rail', () => {
+  it('Given a source of snippets, when the Code button is pressed, then the rail is made wide and the panel shows the open request', async () => {
+    const code = {
+      api: {
+        targets: () =>
+          Promise.resolve([{ id: 'curl:cURL', language: 'curl', variant: 'cURL', label: 'cURL', syntax: 'x' }]),
+        state: () =>
+          Promise.resolve({
+            target: 'curl:cURL',
+            settings: {
+              indentType: 'space' as const,
+              indentCount: 2,
+              trimBody: true,
+              followRedirects: true,
+              timeoutMs: 0,
+              includeCookies: true,
+            },
+          }),
+        remember: () => Promise.resolve(),
+        generate: () => Promise.resolve({ ok: true as const, text: 'curl-snippet' }),
+      },
+    };
+    render(<MainWindow banner={null} code={code} />);
+    const rail = screen.getByRole('slider', { name: 'Resize the right rail' });
+    expect(rail.getAttribute('aria-valuenow')).toBe('48');
+    fireEvent.click(screen.getByRole('button', { name: 'Code' }));
+    expect(rail.getAttribute('aria-valuenow')).toBe('320');
+    expect(await screen.findByText('curl-snippet')).toBeTruthy();
+  });
+});
+
 describe('tabs', () => {
   it('Given the window, when it opens, then one new request tab is active; + and Ctrl+T open more', () => {
     render(<MainWindow banner={null} />);

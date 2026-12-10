@@ -60,6 +60,16 @@ export function createMessageResolver(
   return (message) => services.variables.resolveRequest(message, contextOf(services, message));
 }
 
+/** Like the message resolver, and a secret variable gives `mask` instead of its value when a mask is given. */
+export function createMaskingResolver(
+  services: VariableServices,
+): (message: SendInputMessage, mask: string | undefined) => Resolved<SendInputMessage> {
+  return (message, mask) =>
+    mask === undefined
+      ? services.variables.resolveRequest(message, contextOf(services, message))
+      : services.variables.resolveRequestMasked(message, contextOf(services, message), mask);
+}
+
 /** The stored scope a variable of the given kind lives in for this request; undefined when the request has none. */
 function refOf(context: ScopeContext, scope: 'global' | 'collection'): ScopeRef | undefined {
   if (scope === 'global') {

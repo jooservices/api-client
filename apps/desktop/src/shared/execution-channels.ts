@@ -21,7 +21,7 @@ const httpOptions = z.object({
   cipherSuites: z.array(z.string().regex(/^[A-Za-z0-9_-]+$/)).readonly(),
 });
 
-const sendInput = z.object({
+export const sendInput = z.object({
   requestId: z.string().min(1),
   method: z.string(),
   url: z.string(),

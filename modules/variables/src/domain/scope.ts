@@ -27,6 +27,19 @@ export class ScopeChain {
     this.indexed = PRECEDENCE.map((scope) => [scope, index(scopes[scope] ?? [])] as const);
   }
 
+  /** The same scopes with the value of every secret variable replaced by the mask, for text that may be shared. */
+  public maskingSecrets(mask: string): ScopeChain {
+    const scopes = Object.fromEntries(
+      this.indexed.map(([scope, byName]) => [
+        scope,
+        [...byName.values()].map((variable) =>
+          variable.type === 'secret' ? { ...variable, currentValue: mask } : variable,
+        ),
+      ]),
+    );
+    return new ScopeChain(scopes);
+  }
+
   /** The first enabled variable with the name; disabled variables are ignored. */
   public find(name: string): Found | undefined {
     for (const [scope, byName] of this.indexed) {
