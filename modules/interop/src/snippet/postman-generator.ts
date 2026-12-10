@@ -18,6 +18,8 @@ function libraryOptions(request: SnippetRequest, settings: SnippetSettings): Rec
     indentType: settings.indentType === 'tab' ? 'Tab' : 'Space',
     indentCount: settings.indentCount,
     requestTimeout: settings.timeoutMs,
+    // Two generators (cURL, Shell) take the timeout in seconds under another name.
+    requestTimeoutInSeconds: Math.ceil(settings.timeoutMs / 1000),
     trimRequestBody: settings.trimBody && !hasFilePart(request),
     followRedirect: settings.followRedirects,
   };

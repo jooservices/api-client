@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoSeriousViolations } from './axe.js';
 import { guest } from './collections-helpers.js';
 import { closeEditor, makeEnvironment, pick } from './environment-helpers.js';
 import { exit, killAll, urlBox } from './launch.js';
@@ -21,12 +22,15 @@ test('Given the Code panel, when a language is chosen and the request changes, t
     await urlBox(page).fill('https://api.example.test/orders');
     await expect(snippet(page)).toContainText('curl');
     await expect(snippet(page)).toContainText('https://api.example.test/orders');
+    // The headers the client makes by itself are not part of the request.
+    await expect(snippet(page)).not.toContainText('User-Agent');
     await page.getByLabel('Language').selectOption('python:Requests');
     await expect(snippet(page)).toContainText('requests.request');
     await urlBox(page).fill('https://api.example.test/changed');
     await expect(snippet(page)).toContainText('https://api.example.test/changed');
     await page.getByLabel('Language').selectOption('apiclient:CLI');
     await expect(snippet(page)).toContainText('apiclient request');
+    await expectNoSeriousViolations(page, 'Code panel');
   } finally {
     await exit(app);
   }

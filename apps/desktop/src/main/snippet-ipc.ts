@@ -1,6 +1,11 @@
 import { previewHeaders, type AuthRegistry } from '@api-client/auth';
 import type { Router } from '@api-client/ipc';
-import { snippetRequestOf, type SnippetRegistry, type SnippetResult, type SnippetSettings } from '@api-client/interop';
+import {
+  snippetRequestOf,
+  type SnippetRegistry,
+  type SnippetResult,
+  type SnippetSettings,
+} from '@api-client/interop/snippet';
 import { MemoryCookieJar } from '@api-client/network';
 import { NO_BODY } from '@api-client/requests';
 import type { SettingsService } from '@api-client/settings';

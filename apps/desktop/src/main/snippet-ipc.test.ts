@@ -1,5 +1,5 @@
 import { defaultAuthRegistry } from '@api-client/auth';
-import { defaultSnippetRegistry, DEFAULT_SNIPPET_SETTINGS } from '@api-client/interop';
+import { defaultSnippetRegistry, DEFAULT_SNIPPET_SETTINGS } from '@api-client/interop/snippet';
 import { Router } from '@api-client/ipc';
 import type { StoredCookie } from '@api-client/network';
 import { profileMigrations } from '@api-client/profiles';

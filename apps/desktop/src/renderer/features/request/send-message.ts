@@ -29,8 +29,12 @@ function authOf(
   return elementId === undefined && request.auth !== undefined ? { auth: request.auth } : {};
 }
 
-/** What the window sends to the main process for a request: a send, and the Code panel, read it the same way. */
-export function sendMessageOf(request: HttpRequest, origin: SendOrigin): SendInputMessage {
+/**
+ * What the window sends to the main process for a request: a send, and the Code panel, read it the same way. A send
+ * carries every header that is sent; with `writtenHeadersOnly` (the Code panel) only the headers the person wrote do,
+ * because the headers the client makes by itself (User-Agent, Host, the client token) are not part of the request.
+ */
+export function sendMessageOf(request: HttpRequest, origin: SendOrigin, writtenHeadersOnly = false): SendInputMessage {
   const url = urlToSend(request);
   const settings = settingsOf(request);
   const { entries } = resolveHeaders(request, {
@@ -46,7 +50,9 @@ export function sendMessageOf(request: HttpRequest, origin: SendOrigin): SendInp
     requestId: origin.requestId,
     method: request.method,
     url,
-    headers: sentEntries.filter((entry) => entry.origin !== 'body').map(({ name, value }) => ({ name, value })),
+    headers: sentEntries
+      .filter((entry) => (writtenHeadersOnly ? entry.origin === 'user' : entry.origin !== 'body'))
+      .map(({ name, value }) => ({ name, value })),
     body: request.body,
     generated: { contentType: generated('Content-Type'), contentLength: generated('Content-Length') },
     verifyTls: request.verifyTls,

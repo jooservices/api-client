@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Importers, exporters, code generators",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./snippet": "./src/snippet/index.ts"
   },
   "dependencies": {
     "@api-client/requests": "workspace:*",

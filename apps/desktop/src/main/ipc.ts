@@ -1,4 +1,4 @@
-import { defaultSnippetRegistry } from '@api-client/interop';
+import { defaultSnippetRegistry } from '@api-client/interop/snippet';
 import type { ManageProfile, SessionService } from '@api-client/profiles';
 import type { Certificates, CookieJarService, HeaderPresets } from '@api-client/network';
 import { guardedIo, type CustomMethods, type History } from '@api-client/requests';

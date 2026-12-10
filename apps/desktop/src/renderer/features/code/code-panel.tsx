@@ -211,7 +211,7 @@ function useSnippet(
     const timer = setTimeout(() => {
       api
         .generate({
-          request: sendMessageOf(request, { requestId: 'snippet', workspaceId, elementId, environmentId }),
+          request: sendMessageOf(request, { requestId: 'snippet', workspaceId, elementId, environmentId }, true),
           target,
           settings,
           reveal,
