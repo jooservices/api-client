@@ -37,3 +37,15 @@ export {
   type ClientCertificateSecret,
 } from './certificate.js';
 export { TlsMaterials, type LoadedClientCertificate, type TlsForUrl, type TlsMaterialData } from './tls-materials.js';
+export {
+  ProxyPolicy,
+  bypassMatches,
+  parseProxyAddress,
+  parseSystemResult,
+  type CustomProxy,
+  type EnvironmentProxy,
+  type ProxyPolicyData,
+  type ProxyServer,
+  type ProxyType,
+  type SystemProxy,
+} from './proxy.js';

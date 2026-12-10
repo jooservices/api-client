@@ -13,6 +13,7 @@ const ERROR_TITLES = {
   refused: 'The connection was refused',
   timeout: 'The request timed out',
   tls: 'The secure connection failed',
+  proxy: 'The proxy could not be used',
   network: 'The network request failed',
   invalid: 'The request is not valid',
   protected: 'The request needs a confirmation in a protected environment',

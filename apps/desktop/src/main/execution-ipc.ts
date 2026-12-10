@@ -16,6 +16,7 @@ import {
 } from '../shared/execution-channels.js';
 import { CertificateFileError } from '@api-client/network';
 import type { TlsResolver } from './certificate-ipc.js';
+import type { ProxyResolver } from './proxy-ipc.js';
 import type { CookieExchange, ExecutorClient } from './executor/client.js';
 import type { ResponseBodies } from './response-bodies.js';
 import type { Report, Resolved } from '@api-client/variables';
@@ -73,6 +74,8 @@ const NO_COOKIES: CookieResolver = () => undefined;
 
 const NO_TLS: TlsResolver = () => Promise.resolve(undefined);
 
+const NO_PROXY: ProxyResolver = () => Promise.resolve(undefined);
+
 const NO_VARIABLES: MessageResolver = (message) => ({ value: message, report: { undefinedNames: [], cycles: [] } });
 
 /** The certificates of a send, or the sentence that says which file could not be used. */
@@ -100,6 +103,7 @@ export function registerExecution(
   bodyIo: BodyIo = host,
   cookies: CookieResolver = NO_COOKIES,
   tlsMaterial: TlsResolver = NO_TLS,
+  proxyPolicy: ProxyResolver = NO_PROXY,
 ): void {
   router.register(executionSendChannel, async (message) => {
     const { value: resolved, report } = resolveVariables(authorize(message));
@@ -124,6 +128,7 @@ export function registerExecution(
       },
       cookies(message),
       tls.material,
+      await proxyPolicy(input.url),
     );
     await observe(message, result, input, { resolved, report });
     if (result.response === undefined) return result as Omit<ExecutionResult, 'response'>;

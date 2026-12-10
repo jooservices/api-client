@@ -53,4 +53,14 @@ CREATE TABLE cookie_allowed_domain (
 );
 CREATE UNIQUE INDEX client_certificate_target ON client_certificate (profile_id, host, coalesce(port, 0));`,
   },
+  {
+    version: 403,
+    name: 'proxy_credential',
+    sql: `CREATE TABLE proxy_credential (
+  id TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profile (id) ON DELETE CASCADE,
+  password TEXT NOT NULL
+);
+CREATE UNIQUE INDEX proxy_credential_profile ON proxy_credential (profile_id);`,
+  },
 ];

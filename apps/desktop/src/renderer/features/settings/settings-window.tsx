@@ -1,11 +1,13 @@
 import { Dialog, useI18n } from '@api-client/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CertificatesApi } from '../certificates/api.js';
+import type { ProxyApi } from '../proxy/api.js';
 import { CertificatesPanel } from './certificates-panel.js';
 import type { AppSettingsApi } from './api.js';
-import { settingsLater, settingsTabs, type TabId } from './copy.js';
+import { settingsTabs, type TabId } from './copy.js';
 import { InfoTab, type AboutState } from './info-tabs.js';
 import { OptionsTab } from './options-tab.js';
+import { ProxyPanel } from './proxy-panel.js';
 import { settingsIndex } from './settings-search.js';
 import { ShortcutsTab } from './shortcuts-tab.js';
 import { useAppSettings } from './use-app-settings.js';
@@ -18,6 +20,8 @@ export interface SettingsWindowProps {
   readonly onChanged?: (() => void) | undefined;
   /** The client certificates; without it the Certificates tab shows only the CA options. */
   readonly certificates?: CertificatesApi | undefined;
+  /** The proxy password; without it the Proxy tab shows only the options. */
+  readonly proxy?: ProxyApi | undefined;
 }
 
 /** The About data of the machine, loaded once when the window opens. */
@@ -41,12 +45,11 @@ function useAbout(api: AppSettingsApi): AboutState {
 }
 
 /** The settings window (Ctrl or Cmd and comma): General, Themes, Shortcuts, Data, Add-ons, Certificates, Proxy, Update, About. */
-export function SettingsWindow({ api, onClose, onChanged, certificates }: SettingsWindowProps): ReactNode {
+export function SettingsWindow({ api, onClose, onChanged, certificates, proxy }: SettingsWindowProps): ReactNode {
   const { t } = useI18n();
   const [tab, setTab] = useState<TabId>('general');
   const settings = useAppSettings(api, onChanged);
   const about = useAbout(api);
-  const later = settingsLater(t)[tab];
   const index = useMemo(() => settingsIndex(t), [t]);
   const [query, setQuery] = useState('');
   const match = index.search(query);
@@ -122,9 +125,9 @@ export function SettingsWindow({ api, onClose, onChanged, certificates }: Settin
         {tab === 'certificates' ? (
           <CertificatesPanel settings={settings} only={match.keys} certificates={certificates} />
         ) : null}
+        {tab === 'proxy' ? <ProxyPanel settings={settings} only={match.keys} proxy={proxy} /> : null}
         {tab === 'shortcuts' ? <ShortcutsTab settings={settings} only={match.keys} /> : null}
         <InfoTab tab={tab} about={about} api={api} settings={settings} />
-        {later === undefined ? null : <p>{later}</p>}
       </div>
       <button type="button" data-autofocus onClick={onClose}>
         {t('action.close')}

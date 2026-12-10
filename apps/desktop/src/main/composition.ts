@@ -17,12 +17,14 @@ import {
   profileMigrations,
   type KeychainStore,
 } from '@api-client/profiles';
-import { Certificates, CookieJarService, HeaderPresets } from '@api-client/network';
+import { Certificates, CookieJarService, HeaderPresets, ProxyCredentials } from '@api-client/network';
 import {
   CERTIFICATE_ENCRYPTED_COLUMN,
+  PROXY_ENCRYPTED_COLUMN,
   SqliteCertificateRepository,
   SqliteCookieRepository,
   SqliteHeaderPresetRepository,
+  SqliteProxyCredentialRepository,
   networkMigrations,
 } from '@api-client/network/adapters';
 import { SearchService } from '@api-client/search';
@@ -126,6 +128,20 @@ export function createCertificates(env: Env): Certificates {
     return key;
   });
   return new Certificates(repository, newIds);
+}
+
+/** The proxy passwords of the profiles, encrypted with the data key of the profile. */
+export function createProxyCredentials(env: Env): ProxyCredentials {
+  const repository = new SqliteProxyCredentialRepository(
+    openConnection(databasePath(env)),
+    (profileId) => {
+      const key = dataKeys.get(profileId);
+      if (key === undefined) throw new Error('There is no open session to decrypt the proxy password.');
+      return key;
+    },
+    newIds,
+  );
+  return new ProxyCredentials(repository);
 }
 
 /** The header presets of the profiles, kept in the same database as the sessions. */
@@ -282,7 +298,7 @@ export async function createSession(env: Env, keychain: KeychainStore): Promise<
       profiles: new SqliteProfileRepository(connection),
       mover: new SqliteGuestDataMover(connection, {
         ids,
-        encrypted: [AUTH_ENCRYPTED_COLUMN, CERTIFICATE_ENCRYPTED_COLUMN],
+        encrypted: [AUTH_ENCRYPTED_COLUMN, CERTIFICATE_ENCRYPTED_COLUMN, PROXY_ENCRYPTED_COLUMN],
       }),
       keys: dataKeys,
       hasher: new CryptoPasswordHasher(),

@@ -1,10 +1,10 @@
 import type { ExecutionEvent, ExecutionResult, SendInput } from '@api-client/execution';
-import type { CookieChange, StoredCookie, TlsMaterialData } from '@api-client/network';
+import type { CookieChange, ProxyPolicyData, StoredCookie, TlsMaterialData } from '@api-client/network';
 
 /**
  * From the main process to the executor. A send carries the cookies the request starts from; without them the cookie jar
  * is off for this request (the executor has no database, so the main process owns the stored cookies). It also carries
- * the CA and client certificates the request uses, already read from their files.
+ * the CA and client certificates the request uses, already read from their files, and the proxy policy it follows.
  */
 export type ToExecutor =
   | {
@@ -12,6 +12,7 @@ export type ToExecutor =
       readonly input: SendInput;
       readonly cookies?: readonly StoredCookie[];
       readonly tls?: TlsMaterialData;
+      readonly proxy?: ProxyPolicyData;
     }
   | { readonly type: 'cancel'; readonly requestId: string };
 

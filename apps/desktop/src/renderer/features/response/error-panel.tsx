@@ -10,6 +10,7 @@ const TITLES = {
   refused: 'The connection was refused',
   timeout: 'The request timed out',
   tls: 'The secure connection failed',
+  proxy: 'The proxy could not be used',
   network: 'The network request failed',
   invalid: 'The request is not valid',
   protected: 'The request needs a confirmation in a protected environment',
@@ -54,6 +55,18 @@ export function ErrorPanel({ error, verifyTls, onDisableVerification, onOpenCons
             </ul>
           </details>
         </>
+      ) : null}
+      {error.kind === 'proxy' ? (
+        <details open>
+          <summary>{t('response.troubleshooting')}</summary>
+          <ul>
+            <li>{t('response.proxyTipSettings')}</li>
+            <li>{t('response.proxyTipAuth')}</li>
+            <li>{t('response.proxyTipEnvironment')}</li>
+            <li>{t('response.proxyTipStartUnix')}</li>
+            <li>{t('response.proxyTipStartWindows')}</li>
+          </ul>
+        </details>
       ) : null}
     </section>
   );

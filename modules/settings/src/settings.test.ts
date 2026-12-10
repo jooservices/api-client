@@ -83,6 +83,29 @@ describe('the schema', () => {
     expect(problemWith(definitionOf('theme.dark') as never, 'light')).toBeDefined();
   });
 
+  it('Given the Proxy tab, when read, then the system proxy and the variables are on, the custom proxy is off and its values are checked', () => {
+    expect(defaults()).toMatchObject({
+      'proxy.useSystem': true,
+      'proxy.useEnvironment': true,
+      'proxy.customEnabled': false,
+      'proxy.forHttp': true,
+      'proxy.forHttps': true,
+      'proxy.type': 'http',
+      'proxy.host': '',
+      'proxy.port': 8080,
+      'proxy.authEnabled': false,
+      'proxy.username': '',
+      'proxy.bypass': '',
+    });
+    expect(SETTING_DEFINITIONS.filter((definition) => definition.tab === 'proxy')).toHaveLength(11);
+    expect(definitionOf('proxy.type')?.kind).toEqual({ kind: 'choice', options: ['http', 'socks4', 'socks5'] });
+    expect(problemWith(definitionOf('proxy.type') as never, 'https')).toBe('NOT_ALLOWED');
+    expect(problemWith(definitionOf('proxy.port') as never, 0)).toBe('OUT_OF_RANGE');
+    expect(problemWith(definitionOf('proxy.port') as never, 65_536)).toBe('OUT_OF_RANGE');
+    expect(problemWith(definitionOf('proxy.port') as never, 65_535)).toBeUndefined();
+    expect(problemWith(definitionOf('proxy.host') as never, 'h'.repeat(254))).toBe('TOO_LONG');
+  });
+
   it('Given a key, when looked up, then its definition is found and an unknown key is not', () => {
     expect(definitionOf('editor.fontSize')?.kind).toEqual({ kind: 'integer', min: 8, max: 32 });
     expect(definitionOf('nope')).toBeUndefined();

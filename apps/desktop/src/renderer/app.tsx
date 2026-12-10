@@ -16,6 +16,7 @@ import { createHomeApi } from './features/home/api.js';
 import { createSearchApi } from './features/search/api.js';
 import { createConsoleApi } from './features/console/api.js';
 import { createCertificatesApi } from './features/certificates/api.js';
+import { createProxyApi } from './features/proxy/api.js';
 import { createCookiesApi } from './features/cookies/api.js';
 import { createExamplesApi } from './features/examples/api.js';
 import { createHistoryApi } from './features/history/api.js';
@@ -60,6 +61,7 @@ export function App({
   const requestConsole = useMemo(() => createConsoleApi(bridge.invoke), [bridge]);
   const cookies = useMemo(() => createCookiesApi(bridge.invoke), [bridge]);
   const certificates = useMemo(() => createCertificatesApi(bridge.invoke), [bridge]);
+  const proxy = useMemo(() => createProxyApi(bridge.invoke), [bridge]);
   const changelog = useMemo(() => createChangelogApi(bridge.invoke), [bridge]);
   const snippets = useMemo(() => createSnippetApi(bridge.invoke), [bridge]);
   const home = useMemo(() => createHomeApi(bridge.invoke), [bridge]);
@@ -110,6 +112,7 @@ export function App({
         requestConsole={requestConsole}
         cookies={cookies}
         certificates={certificates}
+        proxy={proxy}
         changelog={changelog}
         snippets={snippets}
         home={home}

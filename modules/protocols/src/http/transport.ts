@@ -1,10 +1,11 @@
 import { connect as http2Connect, type OutgoingHttpHeaders } from 'node:http2';
-import { request as httpRequest } from 'node:http';
+import { request as httpRequest, type ClientRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { isIP, type Socket } from 'node:net';
 import type { Readable } from 'node:stream';
-import { connect as tlsConnect, type TLSSocket } from 'node:tls';
-import type { Header, HttpOptions } from '@api-client/execution';
+import { connect as tlsConnect } from 'node:tls';
+import type { Header, HttpOptions, ProxyTarget } from '@api-client/execution';
+import { isConnectError, openTunnel, proxyAuthorization, proxyUnreachable } from './proxy-tunnel.js';
 import { headersOfHttp2, headersOfRaw } from './response-info.js';
 import type { Hop } from './redirect.js';
 import type { TlsOptions } from './tls-options.js';
@@ -30,6 +31,8 @@ export interface TransportHandlers {
 export interface TransportSettings {
   readonly http: HttpOptions;
   readonly tls: TlsOptions;
+  /** The proxy this hop goes through; absent for a direct connection. */
+  readonly proxy?: ProxyTarget;
 }
 
 /** Stops the request and drops its connection. */
@@ -56,15 +59,8 @@ function withHost(hop: Hop): string[] {
   return sent.flatMap((header) => [header.name, header.value]);
 }
 
-function http1(hop: Hop, settings: TransportSettings, handlers: TransportHandlers, socket?: TLSSocket): Destroy {
-  const send = isHttps(hop.url) ? httpsRequest : httpRequest;
-  const request = send(hop.url, {
-    method: hop.method,
-    headers: withHost(hop),
-    ...settings.tls,
-    ...(settings.http.strictParser ? {} : { insecureHTTPParser: true }),
-    ...(socket === undefined ? {} : { createConnection: () => socket }),
-  });
+/** Wires a request to the handlers: the connection, the response head, a failure; the body is sent and it can be stopped. */
+function attach(request: ClientRequest, hop: Hop, handlers: TransportHandlers, socket: Socket | undefined): Destroy {
   if (socket === undefined) request.on('socket', handlers.onSocket);
   request.on('response', (response) => {
     handlers.onResponse({
@@ -81,6 +77,48 @@ function http1(hop: Hop, settings: TransportSettings, handlers: TransportHandler
   return () => {
     request.destroy();
   };
+}
+
+function http1(hop: Hop, settings: TransportSettings, handlers: TransportHandlers, socket?: Socket): Destroy {
+  const send = isHttps(hop.url) ? httpsRequest : httpRequest;
+  const request = send(hop.url, {
+    method: hop.method,
+    headers: withHost(hop),
+    ...settings.tls,
+    ...(settings.http.strictParser ? {} : { insecureHTTPParser: true }),
+    ...(socket === undefined ? {} : { createConnection: () => socket }),
+  });
+  return attach(request, hop, handlers, socket);
+}
+
+/** A plain HTTP request through an HTTP proxy: the proxy gets the whole address and makes the request itself. */
+function http1ViaProxy(
+  hop: Hop,
+  settings: TransportSettings,
+  proxy: ProxyTarget,
+  handlers: TransportHandlers,
+): Destroy {
+  const credentials = proxyAuthorization(proxy);
+  const request = httpRequest({
+    host: proxy.host,
+    port: proxy.port,
+    method: hop.method,
+    path: `${hop.url.origin}${hop.url.pathname}${hop.url.search}`,
+    headers: [...withHost(hop), ...(credentials === undefined ? [] : ['Proxy-Authorization', credentials])],
+    ...(settings.http.strictParser ? {} : { insecureHTTPParser: true }),
+  });
+  // An error of the connection itself, before any answer, is a failure of the proxy.
+  return attach(
+    request,
+    hop,
+    {
+      ...handlers,
+      onError: (error) => {
+        handlers.onError(isConnectError(error) ? proxyUnreachable(proxy, error) : error);
+      },
+    },
+    undefined,
+  );
 }
 
 /** HTTP/2 headers: lower-case names, a header that is written twice becomes a list, Host becomes :authority. */
@@ -100,7 +138,7 @@ function http2Headers(hop: Hop): OutgoingHttpHeaders {
   return headers;
 }
 
-function http2(hop: Hop, settings: TransportSettings, handlers: TransportHandlers, socket?: TLSSocket): Destroy {
+function http2(hop: Hop, settings: TransportSettings, handlers: TransportHandlers, socket?: Socket): Destroy {
   const session = http2Connect(
     hop.url.origin,
     socket === undefined ? settings.tls : { createConnection: () => socket },
@@ -128,14 +166,24 @@ function http2(hop: Hop, settings: TransportSettings, handlers: TransportHandler
   };
 }
 
-/** `auto` over TLS: the server picks HTTP/2 or HTTP/1.1 during the handshake (ALPN). */
-function negotiate(hop: Hop, settings: TransportSettings, handlers: TransportHandlers): Destroy {
+const portOf = (url: URL): number => Number(url.port) || (isHttps(url) ? 443 : 80);
+
+/** The protocols offered in the handshake: both for `auto`, the one the user chose otherwise. */
+const alpnOf = (httpVersion: HttpOptions['httpVersion']): string[] =>
+  httpVersion === 'http1' ? ['http/1.1'] : httpVersion === 'http2' ? ['h2'] : ['h2', 'http/1.1'];
+
+/**
+ * TLS to an https URL: the server picks HTTP/2 or HTTP/1.1 during the handshake (ALPN). Through a proxy the handshake runs
+ * over the tunnel the proxy opened.
+ */
+function negotiate(hop: Hop, settings: TransportSettings, handlers: TransportHandlers, tunnel?: Socket): Destroy {
   const host = hostOf(hop.url);
   const socket = tlsConnect({
     host,
-    port: Number(hop.url.port) || 443,
+    port: portOf(hop.url),
     ...(isIP(host) === 0 ? { servername: host } : {}),
-    ALPNProtocols: ['h2', 'http/1.1'],
+    ALPNProtocols: alpnOf(settings.http.httpVersion),
+    ...(tunnel === undefined ? {} : { socket: tunnel }),
     ...settings.tls,
   });
   handlers.onSocket(socket);
@@ -145,17 +193,45 @@ function negotiate(hop: Hop, settings: TransportSettings, handlers: TransportHan
   socket.once('error', handlers.onError);
   socket.once('secureConnect', () => {
     socket.removeListener('error', handlers.onError);
-    destroy =
-      socket.alpnProtocol === 'h2' ? http2(hop, settings, handlers, socket) : http1(hop, settings, handlers, socket);
+    const http2Chosen = settings.http.httpVersion === 'http2' || socket.alpnProtocol === 'h2';
+    destroy = http2Chosen ? http2(hop, settings, handlers, socket) : http1(hop, settings, handlers, socket);
   });
   return () => {
     destroy();
   };
 }
 
+/** A request whose connection is a tunnel the proxy opens first; stopping it before the tunnel exists drops the tunnel. */
+function tunnelled(hop: Hop, settings: TransportSettings, proxy: ProxyTarget, handlers: TransportHandlers): Destroy {
+  let cancelled = false;
+  let destroy: Destroy = () => undefined;
+  openTunnel(proxy, hostOf(hop.url), portOf(hop.url)).then(
+    (tunnel) => {
+      if (cancelled) tunnel.destroy();
+      else if (isHttps(hop.url)) destroy = negotiate(hop, settings, handlers, tunnel);
+      else if (settings.http.httpVersion === 'http2') destroy = http2(hop, settings, handlers, tunnel);
+      else destroy = http1(hop, settings, handlers, tunnel);
+    },
+    (error: unknown) => {
+      if (!cancelled) handlers.onError(error);
+    },
+  );
+  return () => {
+    cancelled = true;
+    destroy();
+  };
+}
+
+/** Starts one request through the proxy: asked for the whole address when the URL is plain http, else through a tunnel. */
+function throughProxy(hop: Hop, settings: TransportSettings, proxy: ProxyTarget, handlers: TransportHandlers): Destroy {
+  const direct = proxy.type === 'http' && !isHttps(hop.url) && settings.http.httpVersion !== 'http2';
+  return direct ? http1ViaProxy(hop, settings, proxy, handlers) : tunnelled(hop, settings, proxy, handlers);
+}
+
 /** Starts one request on the transport the HTTP version setting asks for; returns the function that stops it. */
 export function openHop(hop: Hop, settings: TransportSettings, handlers: TransportHandlers): Destroy {
   const { httpVersion } = settings.http;
+  if (settings.proxy !== undefined) return throughProxy(hop, settings, settings.proxy, handlers);
   if (httpVersion === 'http2') return http2(hop, settings, handlers);
   if (httpVersion === 'auto' && isHttps(hop.url)) return negotiate(hop, settings, handlers);
   return http1(hop, settings, handlers);
