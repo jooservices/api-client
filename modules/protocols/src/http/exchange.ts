@@ -6,6 +6,7 @@ import {
   type ExecutionContext,
   type ExecutionEvent,
   type HttpOptions,
+  type ProxyProvider,
   type TlsProvider,
 } from '@api-client/execution';
 import { errorCode, errorKind, errorMessage } from './error-map.js';
@@ -45,6 +46,7 @@ export class Exchange {
     private readonly queue: EventQueue<ExecutionEvent>,
     private readonly jar: CookieJar | undefined,
     private readonly tls?: TlsProvider,
+    private readonly proxies?: ProxyProvider,
   ) {
     this.options = { ...DEFAULT_HTTP_OPTIONS, ...context.http };
   }
@@ -106,10 +108,15 @@ export class Exchange {
     const hop = this.withCookies(requested);
     const material = this.tls?.forUrl(hop.url);
     this.clientCertificate = hop.url.protocol === 'https:' ? material?.certificateLabel : undefined;
+    const proxy = this.proxies?.forUrl(hop.url);
     try {
       this.destroy = openHop(
         hop,
-        { http: this.options, tls: tlsOptions(this.context.verifyTls, this.options, material) },
+        {
+          http: this.options,
+          tls: tlsOptions(this.context.verifyTls, this.options, material),
+          ...(proxy === undefined ? {} : { proxy }),
+        },
         {
           onSocket: (socket) => {
             this.timings(socket);

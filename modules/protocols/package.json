@@ -8,11 +8,12 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@api-client/execution": "workspace:*"
+    "@api-client/execution": "workspace:*",
+    "socks": "2.8.11"
   },
   "devDependencies": {
+    "@api-client/network": "workspace:*",
     "@api-client/requests": "workspace:*",
-    "@api-client/testing": "workspace:*",
-    "@api-client/network": "workspace:*"
+    "@api-client/testing": "workspace:*"
   }
 }

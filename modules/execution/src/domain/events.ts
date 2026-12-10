@@ -1,7 +1,7 @@
 import type { Protection } from './protection.js';
 import type { RequestAgent } from './request-agent.js';
 
-export type ErrorKind = 'dns' | 'refused' | 'timeout' | 'tls' | 'network' | 'invalid' | 'protected';
+export type ErrorKind = 'dns' | 'refused' | 'timeout' | 'tls' | 'proxy' | 'network' | 'invalid' | 'protected';
 
 /** A typed failure: the response pane shows its kind and message. */
 export class ExecutionError extends Error {

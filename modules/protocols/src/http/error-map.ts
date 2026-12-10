@@ -13,14 +13,19 @@ const TLS_CODES = new Set([
   'HOSTNAME_MISMATCH',
 ]);
 
+/** The kinds a Node error code maps to, in the order they are tried; anything else is a network error. */
+const KINDS: readonly (readonly [(code: string) => boolean, ErrorKind])[] = [
+  [(code) => code.startsWith('PROXY_'), 'proxy'],
+  [(code) => DNS.has(code), 'dns'],
+  [(code) => code === 'ECONNREFUSED', 'refused'],
+  [(code) => TIMEOUT.has(code), 'timeout'],
+  [(code) => TLS_CODES.has(code) || code.startsWith('ERR_TLS') || code.startsWith('ERR_SSL'), 'tls'],
+];
+
 /** Maps a Node network error to the typed error the response pane shows. */
 export function errorKind(error: unknown): ErrorKind {
-  const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
-  if (DNS.has(code)) return 'dns';
-  if (code === 'ECONNREFUSED') return 'refused';
-  if (TIMEOUT.has(code)) return 'timeout';
-  if (TLS_CODES.has(code) || code.startsWith('ERR_TLS') || code.startsWith('ERR_SSL')) return 'tls';
-  return 'network';
+  const code = errorCode(error) ?? '';
+  return KINDS.find(([matches]) => matches(code))?.[1] ?? 'network';
 }
 
 export function errorMessage(error: unknown): string {
