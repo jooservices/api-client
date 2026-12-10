@@ -1,7 +1,7 @@
 import { SHORTCUT_COMMANDS, SHORTCUT_PREFIX } from './shortcuts.js';
 
 /** The tabs of the settings window that hold options stored in the profile. */
-export type SettingsTab = 'general' | 'themes' | 'update' | 'shortcuts' | 'state';
+export type SettingsTab = 'general' | 'themes' | 'certificates' | 'update' | 'shortcuts' | 'state';
 
 export type SettingValue = boolean | number | string;
 
@@ -62,7 +62,7 @@ const themeChoice = (key: string, options: readonly string[], value: string): Se
 });
 
 /**
- * Every option of the settings window with its default (BR FR-APP-07-1 to FR-APP-07-6 and FR-APP-07-10). The keys are
+ * Every option of the settings window with its default (BR FR-APP-07-1 to FR-APP-07-6, FR-APP-07-8 and FR-APP-07-10). The keys are
  * stable: they are stored with the profile and read by the features the options control.
  */
 export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
@@ -101,6 +101,14 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   toggle('application.notificationBadge', 'general', 'application', true),
   toggle('application.checkForUpdates', 'general', 'application', true),
   toggle('application.hardwareAcceleration', 'general', 'application', true),
+  toggle('certificates.caEnabled', 'certificates', 'ca', false),
+  {
+    key: 'certificates.caPath',
+    tab: 'certificates',
+    section: 'ca',
+    kind: { kind: 'text', maxLength: 1024 },
+    default: '',
+  },
   toggle('theme.sync', 'themes', 'theme', true),
   themeChoice('theme.light', ['light', 'light-contrast'], 'light'),
   themeChoice('theme.dark', ['dark', 'dark-contrast'], 'dark'),

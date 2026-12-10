@@ -26,7 +26,6 @@ export function settingsTabs(t: Translate): readonly TabCopy[] {
 /** The tabs whose content arrives with a later story, and the story that delivers it. */
 export function settingsLater(t: Translate): Readonly<Partial<Record<TabId, string>>> {
   return {
-    certificates: t('appSettings.later.certificates'),
     proxy: t('appSettings.later.proxy'),
   };
 }
@@ -42,6 +41,7 @@ export function settingsSections(t: Translate): Readonly<Record<string, string>>
     application: t('appSettings.section.application'),
     update: t('appSettings.section.update'),
     theme: t('appSettings.section.theme'),
+    ca: t('appSettings.section.ca'),
   };
 }
 
@@ -79,6 +79,14 @@ function requestLabels(t: Translate): Readonly<Record<string, Label>> {
     'request.cookiesPerWorkspace': {
       label: t('appSettings.option.request.cookiesPerWorkspace'),
       hint: t('appSettings.option.request.cookiesPerWorkspaceHint'),
+    },
+    'certificates.caEnabled': {
+      label: t('appSettings.option.certificates.caEnabled'),
+      hint: t('appSettings.option.certificates.caEnabledHint'),
+    },
+    'certificates.caPath': {
+      label: t('appSettings.option.certificates.caPath'),
+      hint: t('appSettings.option.certificates.caPathHint'),
     },
     'request.responseFormat': {
       label: t('appSettings.option.request.responseFormat'),

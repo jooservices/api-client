@@ -22,6 +22,7 @@ const entry = z.object({
     remoteAddress: z.string().optional(),
     tlsProtocol: z.string().optional(),
     cipher: z.string().optional(),
+    clientCertificate: z.string().optional(),
     httpVersion: z.string().optional(),
   }),
   requestHeaders: z.array(header).readonly(),

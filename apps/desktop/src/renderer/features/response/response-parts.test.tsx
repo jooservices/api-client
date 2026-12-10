@@ -56,6 +56,7 @@ describe('ResponseSummary', () => {
       remoteAddress: '93.184.216.34:443',
       tlsProtocol: 'TLSv1.3',
       cipher: 'TLS_AES_256_GCM_SHA384',
+      clientCertificate: 'api.test:8443',
       certificate: {
         subject: 'example.com',
         issuer: 'CA',
@@ -73,6 +74,7 @@ describe('ResponseSummary', () => {
       '93.184.216.34:443',
       'TLSv1.3',
       'TLS_AES_256_GCM_SHA384',
+      'Client certificateapi.test:8443',
       'example.com',
       'AA:BB',
     ]) {

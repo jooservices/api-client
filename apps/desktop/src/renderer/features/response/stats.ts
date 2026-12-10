@@ -120,6 +120,12 @@ const CERTIFICATE_PROBLEMS: Readonly<Record<string, string>> = {
   CERT_NOT_YET_VALID: 'The certificate of the server is not valid yet.',
   ERR_TLS_CERT_ALTNAME_INVALID: 'The certificate does not match the host name of the URL.',
   HOSTNAME_MISMATCH: 'The certificate does not match the host name of the URL.',
+  ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED:
+    'The server asks for a client certificate. Add one for this host in Settings > Certificates.',
+  ERR_SSL_SSLV3_ALERT_BAD_CERTIFICATE:
+    'The server did not accept the client certificate. Check the certificate and the passphrase in Settings > Certificates.',
+  ERR_SSL_TLSV1_ALERT_UNKNOWN_CA:
+    'The server does not trust the authority of the client certificate. Check the certificate in Settings > Certificates.',
 };
 
 /** A plain explanation of a TLS error; the code is Node's (for example CERT_HAS_EXPIRED). */

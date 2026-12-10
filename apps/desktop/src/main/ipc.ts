@@ -1,5 +1,5 @@
 import type { ManageProfile, SessionService } from '@api-client/profiles';
-import type { CookieJarService, HeaderPresets } from '@api-client/network';
+import type { Certificates, CookieJarService, HeaderPresets } from '@api-client/network';
 import { guardedIo, type CustomMethods, type History } from '@api-client/requests';
 import { ConsoleService } from '@api-client/scripting';
 import { HomeService, type WorkspaceService } from '@api-client/workspaces';
@@ -33,6 +33,7 @@ import type { Versions } from './about.js';
 import { APP_ORIGIN } from './app-protocol.js';
 import { appearance } from './appearance.js';
 import { createAuthResolver, registerAuthChannels } from './auth-ipc.js';
+import { createTlsResolver, registerCertificateChannels } from './certificate-ipc.js';
 import { cookieExchange, registerCookieChannels } from './cookie-ipc.js';
 import { registerNetworkChannels } from './network-ipc.js';
 import { registerEnvironmentChannels } from './environments-ipc.js';
@@ -96,6 +97,7 @@ export function registerIpc(
     readonly files: ArchiveFiles;
     readonly settings: SettingsService;
     readonly cookies: CookieJarService;
+    readonly certificates: Certificates;
     readonly about: AboutSource;
     readonly fileServices: FileServices;
   },
@@ -161,10 +163,17 @@ export function registerIpc(
     createAuthResolver(collections.auth),
     guardedIo(execution.host, access, account.fileServices.embedded.readerFor(profile)),
     cookieExchange(account.cookies, account.settings, () => openProfileId(session)),
+    createTlsResolver(
+      account.certificates,
+      account.settings,
+      () => openProfileId(session),
+      execution.host.readFile.bind(execution.host),
+    ),
   );
   registerAuthChannels(router, collections.auth);
   registerFileChannels(router, execution.host, account.fileServices, access, profile);
   registerCookieChannels(router, account.cookies, account.settings, profile);
+  registerCertificateChannels(router, account.certificates, execution.host, profile);
   registerProtectionChannels(router, protection);
   registerVariableChannels(router, collections.variableServices);
   registerEnvironmentChannels(router, collections.variableServices);

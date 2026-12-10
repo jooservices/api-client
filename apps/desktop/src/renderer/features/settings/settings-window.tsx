@@ -1,8 +1,10 @@
 import { Dialog, useI18n } from '@api-client/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { CertificatesApi } from '../certificates/api.js';
+import { CertificatesPanel } from './certificates-panel.js';
 import type { AppSettingsApi } from './api.js';
 import { settingsLater, settingsTabs, type TabId } from './copy.js';
-import { AboutTab, AddonsTab, DataTab, UpdateTab, type AboutState } from './info-tabs.js';
+import { InfoTab, type AboutState } from './info-tabs.js';
 import { OptionsTab } from './options-tab.js';
 import { settingsIndex } from './settings-search.js';
 import { ShortcutsTab } from './shortcuts-tab.js';
@@ -14,6 +16,8 @@ export interface SettingsWindowProps {
   readonly onClose: () => void;
   /** Called after an option changed, so that the features that follow it can read it again. */
   readonly onChanged?: (() => void) | undefined;
+  /** The client certificates; without it the Certificates tab shows only the CA options. */
+  readonly certificates?: CertificatesApi | undefined;
 }
 
 /** The About data of the machine, loaded once when the window opens. */
@@ -37,7 +41,7 @@ function useAbout(api: AppSettingsApi): AboutState {
 }
 
 /** The settings window (Ctrl or Cmd and comma): General, Themes, Shortcuts, Data, Add-ons, Certificates, Proxy, Update, About. */
-export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps): ReactNode {
+export function SettingsWindow({ api, onClose, onChanged, certificates }: SettingsWindowProps): ReactNode {
   const { t } = useI18n();
   const [tab, setTab] = useState<TabId>('general');
   const settings = useAppSettings(api, onChanged);
@@ -115,18 +119,11 @@ export function SettingsWindow({ api, onClose, onChanged }: SettingsWindowProps)
             only={match.keys}
           />
         ) : null}
-        {tab === 'shortcuts' ? <ShortcutsTab settings={settings} only={match.keys} /> : null}
-        {tab === 'data' ? <DataTab about={about} api={api} /> : null}
-        {tab === 'addons' ? <AddonsTab /> : null}
-        {tab === 'update' ? <UpdateTab about={about} settings={settings} /> : null}
-        {tab === 'about' ? (
-          <AboutTab
-            about={about}
-            onOpenLogs={() => {
-              void api.openLogs();
-            }}
-          />
+        {tab === 'certificates' ? (
+          <CertificatesPanel settings={settings} only={match.keys} certificates={certificates} />
         ) : null}
+        {tab === 'shortcuts' ? <ShortcutsTab settings={settings} only={match.keys} /> : null}
+        <InfoTab tab={tab} about={about} api={api} settings={settings} />
         {later === undefined ? null : <p>{later}</p>}
       </div>
       <button type="button" data-autofocus onClick={onClose}>

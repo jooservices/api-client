@@ -11,8 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cookieExchange, registerCookieChannels } from './cookie-ipc.js';
 import { createCookies, createSession, createSettings, createWorkspaces } from './composition.js';
 import { registerExecution, type ExecutionHost } from './execution-ipc.js';
-import { ExecutorClient, type Child } from './executor/client.js';
-import { startWorker } from './executor/worker.js';
+import { inProcessExecutor } from './test-support/in-process-executor.js';
 import { ResponseBodies } from './response-bodies.js';
 
 const HTTP = {
@@ -39,37 +38,6 @@ const host: ExecutionHost = {
   chooseDirectory: () => Promise.resolve(undefined),
   writeBodyFile: () => Promise.resolve('/tmp/x'),
 };
-
-/** The real executor worker, running in this process behind the same message protocol as the utility process. */
-function inProcessExecutor(bodyDirectory: string): ExecutorClient {
-  return new ExecutorClient(() => {
-    let toWorker: (message: { data: unknown }) => void = () => undefined;
-    let fromWorker: (message: unknown) => void = () => undefined;
-    startWorker(
-      {
-        postMessage: (message) => {
-          queueMicrotask(() => {
-            fromWorker(message);
-          });
-        },
-        on: (_event, listener) => {
-          toWorker = listener;
-        },
-      },
-      bodyDirectory,
-    );
-    const child: Child = {
-      postMessage: (message) => {
-        toWorker({ data: message });
-      },
-      on: (event: string, listener: (message?: unknown) => void) => {
-        if (event === 'message') fromWorker = listener;
-      },
-      kill: () => true,
-    };
-    return child;
-  });
-}
 
 interface SendExtra {
   readonly host?: string;

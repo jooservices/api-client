@@ -2,7 +2,7 @@ import { useI18n } from '@api-client/ui';
 import type { ReactNode } from 'react';
 import type { About, AppSettingsApi } from './api.js';
 import { EmbeddedFilesSection } from './embedded-files-section.js';
-import { settingsAddons } from './copy.js';
+import { settingsAddons, type TabId } from './copy.js';
 import { OptionsTab } from './options-tab.js';
 import type { UseAppSettings } from './use-app-settings.js';
 
@@ -14,13 +14,7 @@ function Waiting({ state }: { readonly state: 'loading' | 'failed' }): ReactNode
 }
 
 /** The Update tab: the version, check now, release notes and the automatic download option. */
-export function UpdateTab({
-  about,
-  settings,
-}: {
-  readonly about: AboutState;
-  readonly settings: UseAppSettings;
-}): ReactNode {
+function UpdateTab({ about, settings }: { readonly about: AboutState; readonly settings: UseAppSettings }): ReactNode {
   const { t } = useI18n();
   return (
     <section aria-label={t('appSettings.tab.update')}>
@@ -43,13 +37,7 @@ export function UpdateTab({
 }
 
 /** The About tab: version, build, licence notices of the shipped components and the logs folder link. */
-export function AboutTab({
-  about,
-  onOpenLogs,
-}: {
-  readonly about: AboutState;
-  readonly onOpenLogs: () => void;
-}): ReactNode {
+function AboutTab({ about, onOpenLogs }: { readonly about: AboutState; readonly onOpenLogs: () => void }): ReactNode {
   const { t } = useI18n();
   if (typeof about === 'string') return <Waiting state={about} />;
   return (
@@ -77,7 +65,7 @@ export function AboutTab({
 }
 
 /** The Data tab: where the database is and the embedded test data files; import and export arrive with their own story. */
-export function DataTab({ about, api }: { readonly about: AboutState; readonly api: AppSettingsApi }): ReactNode {
+function DataTab({ about, api }: { readonly about: AboutState; readonly api: AppSettingsApi }): ReactNode {
   const { t } = useI18n();
   if (typeof about === 'string') return <Waiting state={about} />;
   return (
@@ -90,7 +78,7 @@ export function DataTab({ about, api }: { readonly about: AboutState; readonly a
 }
 
 /** The Add-ons tab: the command line, the browser capture extension and the editor extension, and how to install each. */
-export function AddonsTab(): ReactNode {
+function AddonsTab(): ReactNode {
   const { t } = useI18n();
   return (
     <section aria-label={t('appSettings.tab.addons')}>
@@ -104,4 +92,41 @@ export function AddonsTab(): ReactNode {
       </ul>
     </section>
   );
+}
+
+/** The tabs that only show information about the installation: Data, Add-ons, Update and About; nothing for the others. */
+export function InfoTab({
+  tab,
+  about,
+  api,
+  settings,
+}: {
+  readonly tab: TabId;
+  readonly about: AboutState;
+  readonly api: AppSettingsApi;
+  readonly settings: UseAppSettings;
+}): ReactNode {
+  switch (tab) {
+    case 'data':
+      return <DataTab about={about} api={api} />;
+    case 'addons':
+      return <AddonsTab />;
+    case 'update':
+      return <UpdateTab about={about} settings={settings} />;
+    case 'about':
+      return (
+        <AboutTab
+          about={about}
+          onOpenLogs={() => {
+            void api.openLogs();
+          }}
+        />
+      );
+    case 'general':
+    case 'themes':
+    case 'shortcuts':
+    case 'certificates':
+    case 'proxy':
+      return null;
+  }
 }

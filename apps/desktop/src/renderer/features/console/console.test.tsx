@@ -21,7 +21,7 @@ const view = (id: string, overrides: Partial<ConsoleView['entry']> = {}, masked 
     statusCode: 200,
     statusMessage: 'OK',
     totalMs: 12,
-    network: { remoteAddress: '10.0.0.1:443', httpVersion: '1.1' },
+    network: { remoteAddress: '10.0.0.1:443', httpVersion: '1.1', clientCertificate: 'api.test:8443' },
     requestHeaders: [{ name: 'Authorization', value: masked ? '***' : 'Bearer real-secret' }],
     responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
     responseBody: { text: '{"ok":true}', sizeBytes: 11, omitted: 'none' },
@@ -174,6 +174,7 @@ describe('console drawer', () => {
     }
     expect(screen.getByText('Remote address: 10.0.0.1:443')).toBeTruthy();
     expect(screen.getByText('HTTP version: 1.1')).toBeTruthy();
+    expect(screen.getByText('Client certificate: api.test:8443')).toBeTruthy();
   });
 
   it('Given an entry without details, headers or bodies, when expanded, then it says so', async () => {

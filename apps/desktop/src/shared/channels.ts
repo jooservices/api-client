@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authChannels } from './auth-channels.js';
 import { changelogChannels } from './changelog-channels.js';
 import { consoleChannels } from './console-channels.js';
+import { certificateChannels } from './certificate-channels.js';
 import { cookieChannels } from './cookie-channels.js';
 import { exampleChannels } from './example-channels.js';
 import { executionChannels } from './execution-channels.js';
@@ -60,6 +61,7 @@ export const channels = [
   ...fileChannels,
   ...networkChannels,
   ...cookieChannels,
+  ...certificateChannels,
   ...collectionChannels,
   ...historyChannels,
   ...savedRequestChannels,

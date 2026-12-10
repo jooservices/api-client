@@ -11,6 +11,7 @@ import {
   createCustomMethods,
   createEmbeddedFiles,
   createHistory,
+  createCertificates,
   createCookies,
   createHeaderPresets,
   createManageProfile,
@@ -123,6 +124,7 @@ export async function start(): Promise<void> {
         defaultDirectory: join(app.getPath('documents'), 'API Client'),
       },
       cookies: createCookies(process.env),
+      certificates: createCertificates(process.env),
       about: {
         build: `${process.platform} ${process.arch}, Electron ${process.versions.electron}`,
         databasePath: databasePath(process.env),

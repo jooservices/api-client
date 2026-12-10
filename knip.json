@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreBinaries": ["gitleaks"],
+  "ignoreBinaries": ["gitleaks", "openssl"],
   "workspaces": {
     ".": {
       "entry": ["tools/*.mjs", "tests/**/*.test.mjs", "tools/codegen.ts"],

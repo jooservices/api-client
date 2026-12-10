@@ -232,6 +232,13 @@ describe('response statistics', () => {
 
   it('Given a TLS error code, when explained, then known codes have a plain explanation and others show the message', () => {
     expect(explainTlsError('CERT_HAS_EXPIRED', 'x')).toContain('expired');
+    for (const code of [
+      'ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED',
+      'ERR_SSL_SSLV3_ALERT_BAD_CERTIFICATE',
+      'ERR_SSL_TLSV1_ALERT_UNKNOWN_CA',
+    ]) {
+      expect(explainTlsError(code, 'x')).toContain('Settings > Certificates');
+    }
     expect(explainTlsError('DEPTH_ZERO_SELF_SIGNED_CERT', 'x')).toContain('self-signed');
     expect(explainTlsError('SOMETHING_ELSE', 'raw message')).toBe('The secure connection failed: raw message');
     expect(explainTlsError(undefined, 'raw message')).toBe('The secure connection failed: raw message');
